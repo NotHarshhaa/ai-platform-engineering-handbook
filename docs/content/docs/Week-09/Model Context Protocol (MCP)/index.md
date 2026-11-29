@@ -1,10 +1,8 @@
 ---
 title: "Model Context Protocol (MCP)"
-description: "AI Platform Engineering Handbook - Week 9 - Model Context Protocol (MCP)"
+description: "Connect AI applications to external tools and data sources using the standardized Model Context Protocol client-server architecture."
 weight: 81
 toc: true
----
-
 ---
 
 ## 1. MCP Fundamentals

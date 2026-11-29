@@ -1,13 +1,9 @@
 ---
 title: "Production Deployment & Scaling"
-description: "AI Platform Engineering Handbook - Week 16 - Production Deployment & Scaling"
+description: "Deploy and scale customer-facing AI products with traffic routing, load balancing, horizontal autoscaling, and cost optimization."
 weight: 153
 toc: true
 ---
-
----
-
-# Production Deployment & Scaling
 
 ## The Big Picture First
 

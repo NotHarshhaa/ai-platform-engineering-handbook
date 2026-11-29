@@ -1,13 +1,9 @@
 ---
 title: "Production AI Serving"
-description: "AI Platform Engineering Handbook - Week 13 - Production AI Serving"
-weight: 123
+description: "Maximize inference throughput and minimize latency using continuous batching, PagedAttention, vLLM, TensorRT, and TensorRT-LLM."
+weight: 122
 toc: true
 ---
-
----
-
-# Production AI Serving
 
 ## The Big Picture First
 

@@ -1,10 +1,8 @@
 ---
 title: "Agent Memory Systems"
-description: "AI Platform Engineering Handbook - Week 9 - Agent Memory Systems"
+description: "Design short-term, long-term, episodic, and semantic memory layers that preserve context and personalization across agent sessions."
 weight: 80
 toc: true
----
-
 ---
 
 ## 1. Short-term Memory

@@ -1,10 +1,8 @@
 ---
 title: "Data Validation, LLM Ops & Monitoring"
-description: "AI Platform Engineering Handbook - Week 3 - MLOps Engineering"
+description: "Protect ML systems against silent failures using schema validation, data quality checks, statistical data drift detection, and concept drift monitoring."
 weight: 40
 toc: true
----
-
 ---
 
 ## 1. Data Quality Validation Concepts

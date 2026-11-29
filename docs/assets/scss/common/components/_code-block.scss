@@ -161,15 +161,19 @@
   background: var(--code-bg);
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  // Wide code scrolls horizontally (wheel, trackpad, touch swipe), but the
-  // scrollbar itself is hidden so no horizontal bar shows up anywhere on the
-  // site. The pre inside is the element that actually scrolls, so both need
-  // the treatment.
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--code-scrollbar-thumb) transparent;
 
   &::-webkit-scrollbar {
-    display: none;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--code-scrollbar-thumb);
   }
 
   // Hide Doks legacy copy button if inserted inside .highlight
@@ -191,11 +195,19 @@
     border: none !important;
     border-radius: 0 !important;
     overflow-x: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--code-scrollbar-thumb) transparent;
 
     &::-webkit-scrollbar {
-      display: none;
+      height: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: var(--code-scrollbar-thumb);
     }
   }
 

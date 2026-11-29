@@ -1,10 +1,8 @@
 ---
 title: "Security & Governance"
-description: "AI Platform Engineering Handbook - Week 5 - AI Platform Integration"
+description: "Embed DevSecOps across AI platforms with hardened CI/CD pipelines, container signing, Kubernetes security policies, and secrets governance."
 weight: 30
 toc: true
----
-
 ---
 
 ## 1. DevSecOps Principles

@@ -1,13 +1,9 @@
 ---
 title: "AI Governance & Compliance"
-description: "AI Platform Engineering Handbook - Week 12 - AI Governance & Compliance"
-weight: 111
+description: "Establish responsible AI governance frameworks, risk management controls, audit trails, and regulatory compliance for enterprise AI systems."
+weight: 113
 toc: true
 ---
-
----
-
-# AI Governance & Compliance
 
 ## The Big Picture First
 

@@ -1,50 +1,72 @@
 {{ define "main" }}
+{{ $weeks := slice }}
+{{ $moduleCount := 0 }}
+{{ $totalMinutes := 0 }}
+{{ with site.GetPage "/docs" }}
+  {{ $weeks = .Sections.ByWeight }}
+  {{ range $weeks }}
+    {{ $moduleCount = add $moduleCount (len .RegularPages) }}
+    {{ range .RegularPages }}{{ $totalMinutes = add $totalMinutes .ReadingTime }}{{ end }}
+  {{ end }}
+{{ end }}
+{{ $hours := int (math.Ceil (div (float $totalMinutes) 60.0)) }}
 <div class="handbook-home">
   <section class="handbook-hero">
     <div class="handbook-shell handbook-hero__grid">
       <div class="handbook-hero__copy">
-        <p class="eyebrow"><span class="eyebrow__signal"></span> 17-week production curriculum</p>
+        <p class="eyebrow"><span class="eyebrow__signal"></span> {{ len $weeks }}-week production curriculum</p>
         <h1>Engineer the platforms that power <em>AI at scale.</em></h1>
         <p class="handbook-hero__lede">A practical handbook for moving from cloud-native foundations to MLOps, RAG, agentic systems, AI security, and production infrastructure.</p>
         <div class="handbook-hero__actions">
           <a class="handbook-button handbook-button--primary" href="/docs/week-01/advanced-git-cicd-engineering/">Start with DevOps <span aria-hidden="true">→</span></a>
-          <a class="handbook-button handbook-button--quiet" href="#roadmap">View all 17 weeks <span aria-hidden="true">↓</span></a>
+          <a class="handbook-button handbook-button--quiet" href="#roadmap">View all {{ len $weeks }} weeks <span aria-hidden="true">↓</span></a>
         </div>
+        <div class="handbook-home__continue" data-handbook-continue data-continue-label="Resume module:"></div>
         <dl class="handbook-stats" aria-label="Handbook at a glance">
-          <div><dt>17</dt><dd>weeks of curriculum</dd></div>
-          <div><dt>97</dt><dd>learning days</dd></div>
-          <div><dt>1</dt><dd>connected path</dd></div>
+          <div><dt>{{ len $weeks }}</dt><dd>weeks of curriculum</dd></div>
+          <div><dt>{{ $moduleCount }}</dt><dd>deep-dive modules</dd></div>
+          <div><dt>~{{ $hours }}h</dt><dd>reading material</dd></div>
         </dl>
       </div>
-      <div class="handbook-hero__visual" aria-label="Learning path from DevOps to enterprise AI">
+      <div class="handbook-hero__visual sera-panel" aria-label="Learning path from DevOps to enterprise AI">
         <div class="hero-stages">
-          <div class="hero-stage hero-stage--active">
+          <a class="hero-stage hero-stage--active" href="/docs/week-01/">
             <span class="hero-stage__num">01</span>
-            <span class="hero-stage__name">DevOps Foundations</span>
-            <span class="hero-stage__detail">CI/CD, containers, Kubernetes</span>
-          </div>
-          <div class="hero-stage hero-stage--active">
+            <span class="hero-stage__body">
+              <span class="hero-stage__name">DevOps Foundations <span class="hero-stage__arrow" aria-hidden="true">↗</span></span>
+              <span class="hero-stage__detail">Weeks 01–03 · CI/CD, containers, Kubernetes, MLOps</span>
+            </span>
+          </a>
+          <a class="hero-stage hero-stage--active" href="/docs/week-04/">
             <span class="hero-stage__num">02</span>
-            <span class="hero-stage__name">MLOps & Platform</span>
-            <span class="hero-stage__detail">ML lifecycle, IaC, GitOps</span>
-          </div>
-          <div class="hero-stage hero-stage--active">
+            <span class="hero-stage__body">
+              <span class="hero-stage__name">Platform &amp; GitOps <span class="hero-stage__arrow" aria-hidden="true">↗</span></span>
+              <span class="hero-stage__detail">Weeks 04–05 · Terraform, ArgoCD, IDP, AI platforms</span>
+            </span>
+          </a>
+          <a class="hero-stage hero-stage--active" href="/docs/week-06/">
             <span class="hero-stage__num">03</span>
-            <span class="hero-stage__name">Generative AI & RAG</span>
-            <span class="hero-stage__detail">LLMs, embeddings, retrieval</span>
-          </div>
-          <div class="hero-stage hero-stage--active">
+            <span class="hero-stage__body">
+              <span class="hero-stage__name">Generative AI &amp; RAG <span class="hero-stage__arrow" aria-hidden="true">↗</span></span>
+              <span class="hero-stage__detail">Weeks 06–07 · LLMs, embeddings, vector DBs, retrieval</span>
+            </span>
+          </a>
+          <a class="hero-stage hero-stage--active" href="/docs/week-08/">
             <span class="hero-stage__num">04</span>
-            <span class="hero-stage__name">Agents & LLMOps</span>
-            <span class="hero-stage__detail">Memory, tools, MCP, observability</span>
-          </div>
-          <div class="hero-stage hero-stage--active">
+            <span class="hero-stage__body">
+              <span class="hero-stage__name">Agents &amp; LLMOps <span class="hero-stage__arrow" aria-hidden="true">↗</span></span>
+              <span class="hero-stage__detail">Weeks 08–11 · Memory, tools, MCP, observability</span>
+            </span>
+          </a>
+          <a class="hero-stage hero-stage--active" href="/docs/week-12/">
             <span class="hero-stage__num">05</span>
-            <span class="hero-stage__name">Enterprise AI Systems</span>
-            <span class="hero-stage__detail">Security, infrastructure, product delivery</span>
-          </div>
+            <span class="hero-stage__body">
+              <span class="hero-stage__name">Enterprise AI Systems <span class="hero-stage__arrow" aria-hidden="true">↗</span></span>
+              <span class="hero-stage__detail">Weeks 12–17 · Security, GPUs, fine-tuning, delivery</span>
+            </span>
+          </a>
           <div class="hero-status">
-            <span class="status-dot"></span> Curriculum online <strong>•</strong> Start anywhere
+            <span class="status-dot"></span> Curriculum online <strong>•</strong> Start anywhere · Progress saved locally
           </div>
         </div>
       </div>
@@ -89,11 +111,11 @@
           <a href="/docs/week-08/">Explore Weeks 8–11 <span aria-hidden="true">→</span></a>
         </article>
         <article class="roadmap-card roadmap-card--scale">
-          <div class="roadmap-card__top"><span class="roadmap-index">12 — 16</span><span class="roadmap-badge">Scale</span></div>
+          <div class="roadmap-card__top"><span class="roadmap-index">12 — 17</span><span class="roadmap-badge">Scale</span></div>
           <h3>Trusted production AI</h3>
-          <p>Take AI systems to production with security, GPU infrastructure, optimized serving, fine-tuning, and product delivery.</p>
-          <ul><li>AI security, red teaming &amp; governance</li><li>GPU systems, vLLM &amp; distributed serving</li><li>PEFT, alignment &amp; AI product engineering</li></ul>
-          <a href="/docs/week-12/">Explore Weeks 12–16 <span aria-hidden="true">→</span></a>
+          <p>Take AI systems to production with security, GPU infrastructure, optimized serving, fine-tuning, multimodal AI, and forward deployed delivery.</p>
+          <ul><li>AI security, red teaming &amp; governance</li><li>GPU systems, vLLM &amp; distributed serving</li><li>PEFT, multimodal &amp; customer delivery</li></ul>
+          <a href="/docs/week-12/">Explore Weeks 12–17 <span aria-hidden="true">→</span></a>
         </article>
       </div>
     </div>

@@ -1,13 +1,9 @@
 ---
 title: "Distributed AI Infrastructure"
-description: "AI Platform Engineering Handbook - Week 13 - Distributed AI Infrastructure"
-weight: 121
+description: "Scale model training and serving across multi-node GPU clusters with Ray, Ray Serve, Ray Train, and distributed scheduling."
+weight: 123
 toc: true
 ---
-
----
-
-# Distributed AI Infrastructure
 
 ## The Big Picture First
 

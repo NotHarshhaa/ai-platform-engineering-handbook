@@ -1,11 +1,9 @@
 ---
 title: "Advanced Git & CI/CD Engineering"
-description: "AI Platform Engineering Handbook - Week 1 - Advanced DevOps"
+description: "Master Git internals, branching strategies, history rewriting, and multi-stage CI/CD pipeline design with secrets, caching, and automated rollbacks."
 weight: 10
 toc: true
 slug: "advanced-git-cicd-engineering"
----
-
 ---
 
 ## ADVANCED GIT ENGINEERING

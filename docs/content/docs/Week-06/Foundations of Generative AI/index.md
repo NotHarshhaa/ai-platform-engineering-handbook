@@ -1,10 +1,8 @@
 ---
 title: "Foundations of Generative AI"
-description: "AI Platform Engineering Handbook - Week 6 - Foundations of Generative AI"
-weight: 50
+description: "Trace the evolution from classical AI to transformers, self-attention mechanisms, tokenization, and modern large language model architectures."
+weight: 51
 toc: true
----
-
 ---
 
 ## 1. Evolution of AI → ML → Deep Learning → Generative AI

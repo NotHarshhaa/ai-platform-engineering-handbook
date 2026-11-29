@@ -1,10 +1,8 @@
 ---
 title: "ML Lifecycle & Experiment Tracking"
-description: "AI Platform Engineering Handbook - Week 3 - MLOps Engineering"
+description: "Structure end-to-end ML lifecycles from problem framing and data versioning to reproducible experiment tracking and model lineage."
 weight: 10
 toc: true
----
-
 ---
 
 ## 1. Machine Learning Lifecycle Overview

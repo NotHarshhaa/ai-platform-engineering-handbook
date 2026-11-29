@@ -1,10 +1,8 @@
 ---
 title: "AI Safety, Guardrails & Governance"
-description: "AI Platform Engineering Handbook - Week 10 - AI Safety, Guardrails & Governance"
+description: "Enforce input and output safety guardrails including prompt injection checks, PII redaction, toxicity detection, and content moderation."
 weight: 91
 toc: true
----
-
 ---
 
 ## 1. AI Guardrails

@@ -1,13 +1,9 @@
 ---
 title: "Customer Problem Discovery & Technical Scoping"
-description: "AI Platform Engineering Handbook - Week 17 - Customer Problem Discovery & Technical Scoping"
+description: "Lead forward deployed technical scoping, customer discovery interviews, constraint mapping, and architecture specification for enterprise AI."
 weight: 161
 toc: true
 ---
-
----
-
-# Customer Problem Discovery & Technical Scoping
 
 ## The Big Picture First
 

@@ -1,10 +1,8 @@
 ---
 title: "Prompt Engineering"
-description: "AI Platform Engineering Handbook - Week 6 - Prompt Engineering"
-weight: 50
+description: "Design reliable prompts using zero-shot, one-shot, few-shot, chain-of-thought, and structured instruction patterns for consistent LLM outputs."
+weight: 53
 toc: true
----
-
 ---
 
 ## 1. Prompt Engineering Fundamentals

@@ -77,14 +77,16 @@
   }
 
   #toc a {
+    position: relative;
     display: block;
-    padding: 0.35rem 0.4rem;
+    padding: 0.35rem 0.4rem 0.35rem 0.55rem;
+    border-left: 2px solid transparent;
     border-radius: 0;
     color: var(--sera-muted);
     font-size: 0.72rem;
     line-height: 1.37;
     text-decoration: none;
-    transition: color 0.15s ease, background-color 0.15s ease;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 
     &:hover,
     &.active {
@@ -99,6 +101,10 @@
         var(--sera-hatch) 2px,
         var(--sera-hatch) 3px
       );
+    }
+
+    &.active {
+      border-left-color: var(--sera-fg);
     }
   }
 }
@@ -148,6 +154,7 @@
   details summary {
     min-height: 2.7rem;
     padding: 0.7rem 2.5rem 0.7rem 1rem;
+    border-bottom: 0 !important;
     color: var(--sera-fg);
     font-size: 0.78rem;
     font-weight: 700;

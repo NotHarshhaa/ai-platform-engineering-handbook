@@ -1,13 +1,9 @@
 ---
 title: "GPU Computing Fundamentals"
-description: "AI Platform Engineering Handbook - Week 13 - GPU Computing Fundamentals"
-weight: 122
+description: "Understand GPU architecture, CUDA execution models, memory bandwidth bottlenecks, and CPU-vs-GPU tradeoffs for AI workloads."
+weight: 121
 toc: true
 ---
-
----
-
-# GPU Computing Fundamentals
 
 ## The Big Picture First
 

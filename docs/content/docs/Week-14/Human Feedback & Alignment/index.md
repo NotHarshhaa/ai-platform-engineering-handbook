@@ -1,13 +1,9 @@
 ---
 title: "Human Feedback & Alignment"
-description: "AI Platform Engineering Handbook - Week 14 - Human Feedback & Alignment"
-weight: 132
+description: "Align language models with human preferences using Reinforcement Learning from Human Feedback (RLHF), Direct Preference Optimization (DPO), and safety tuning."
+weight: 133
 toc: true
 ---
-
----
-
-# Human Feedback & Alignment
 
 ## The Big Picture First
 

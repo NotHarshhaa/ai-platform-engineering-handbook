@@ -90,6 +90,12 @@ const purgecss = purgeCSSPlugin({
             'handbook-ring__track',
             'handbook-ring__bar',
             'handbook-ring__label',
+            'sidebar-week-count',
+            'is-done',
+            'is-active',
+            'search-toggle--with-kbd',
+            'search-toggle__kbd',
+            'search-result__section',
             // Code block classes
             'code-block',
             'code-block__header',

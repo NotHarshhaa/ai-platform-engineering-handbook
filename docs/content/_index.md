@@ -22,23 +22,23 @@ A comprehensive 104-day journey through Advanced DevOps, Python for AI, MLOps, P
 
 ## Weeks
 
-- [Week 1](/docs/Week-01/) - Advanced DevOps Foundations
-- [Week 2](/docs/Week-02/) - Python for AI & AI Engineering
-- [Week 3](/docs/Week-03/) - MLOps Engineering
-- [Week 4](/docs/Week-04/) - Platform Engineering
-- [Week 5](/docs/Week-05/) - AI Platform Integration
-- [Week 6](/docs/Week-06/) - Generative AI Fundamentals
-- [Week 7](/docs/Week-07/) - Retrieval Augmented Generation (RAG)
-- [Week 8](/docs/Week-08/) - AI Agents & Agentic AI
-- [Week 9](/docs/Week-09/) - Agent Memory, Tools & MCP
-- [Week 10](/docs/Week-10/) - AI Engineering & LLMOps
-- [Week 11](/docs/Week-11/) - Enterprise Agentic Systems
-- [Week 12](/docs/Week-12/) - AI Security & AI Red Teaming
-- [Week 13](/docs/Week-13/) - AI Infrastructure Engineering
-- [Week 14](/docs/Week-14/) - Fine-Tuning & LLM Customization
-- [Week 15](/docs/Week-15/) - Multimodal AI Engineering
-- [Week 16](/docs/Week-16/) - AI Product Engineering & Real-World Projects
-- [Week 17](/docs/Week-17/) - Forward Deployed Engineering
+- [Week 1](/docs/week-01/) - Advanced DevOps Foundations
+- [Week 2](/docs/week-02/) - Python for AI & AI Engineering
+- [Week 3](/docs/week-03/) - MLOps Engineering
+- [Week 4](/docs/week-04/) - Platform Engineering
+- [Week 5](/docs/week-05/) - AI Platform Integration
+- [Week 6](/docs/week-06/) - Generative AI Fundamentals
+- [Week 7](/docs/week-07/) - Retrieval Augmented Generation (RAG)
+- [Week 8](/docs/week-08/) - AI Agents & Agentic AI
+- [Week 9](/docs/week-09/) - Agent Memory, Tools & MCP
+- [Week 10](/docs/week-10/) - AI Engineering & LLMOps
+- [Week 11](/docs/week-11/) - Enterprise Agentic Systems
+- [Week 12](/docs/week-12/) - AI Security & AI Red Teaming
+- [Week 13](/docs/week-13/) - AI Infrastructure Engineering
+- [Week 14](/docs/week-14/) - Fine-Tuning & LLM Customization
+- [Week 15](/docs/week-15/) - Multimodal AI Engineering
+- [Week 16](/docs/week-16/) - AI Product Engineering & Real-World Projects
+- [Week 17](/docs/week-17/) - Forward Deployed Engineering
 
 
 ---

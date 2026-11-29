@@ -1,10 +1,8 @@
 ---
 title: "Career Positioning & Branding"
-description: "AI Platform Engineering Handbook - Week 5 - AI Platform Integration"
+description: "Position your DevOps, MLOps, and AI platform engineering experience through targeted resumes, architecture case studies, and technical branding."
 weight: 40
 toc: true
----
-
 ---
 
 ## 1. Resume Structuring for AI Infrastructure Roles

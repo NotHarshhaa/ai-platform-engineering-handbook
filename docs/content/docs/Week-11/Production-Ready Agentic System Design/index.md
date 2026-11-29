@@ -1,13 +1,9 @@
 ---
 title: "Production-Ready Agentic System Design"
-description: "AI Platform Engineering Handbook - Week 11 - Production-Ready Agentic System Design"
+description: "Architect end-to-end production agentic systems engineered for high availability, horizontal scalability, fault tolerance, and observability."
 weight: 102
 toc: true
 ---
-
----
-
-# Production-Ready Agentic System Design
 
 ## 1. End-to-End Agentic System Design
 

@@ -1,13 +1,9 @@
 ---
 title: "Building Enterprise AI Applications"
-description: "AI Platform Engineering Handbook - Week 16 - Building Enterprise AI Applications"
+description: "Architect enterprise chatbots, domain copilots, and production RAG applications integrated with authentication, permissions, and workflows."
 weight: 152
 toc: true
 ---
-
----
-
-# Building Enterprise AI Applications
 
 ## The Big Picture First
 

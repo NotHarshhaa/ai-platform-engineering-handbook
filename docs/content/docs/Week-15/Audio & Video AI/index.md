@@ -1,13 +1,9 @@
 ---
 title: "Audio & Video AI"
-description: "AI Platform Engineering Handbook - Week 15 - Audio & Video AI"
+description: "Engineer speech-to-text, text-to-speech, speaker recognition, and temporal video understanding models for multimodal applications."
 weight: 142
 toc: true
 ---
-
----
-
-# Audio & Video AI
 
 ## The Big Picture First
 

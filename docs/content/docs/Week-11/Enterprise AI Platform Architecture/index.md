@@ -1,13 +1,9 @@
 ---
 title: "Enterprise AI Platform Architecture"
-description: "AI Platform Engineering Handbook - Week 11 - Enterprise AI Platform Architecture"
+description: "Design organization-wide AI platforms with centralized AI gateways, multi-model routing, rate limiting, and shared AI service meshes."
 weight: 101
 toc: true
 ---
-
----
-
-# Enterprise AI Platform Architecture
 
 ## 1. Enterprise AI Architecture
 

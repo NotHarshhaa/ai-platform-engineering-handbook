@@ -1,10 +1,8 @@
 ---
 title: "Internal Developer Platform (IDP)"
-description: "AI Platform Engineering Handbook - Week 4 - Platform Engineering"
+description: "Design internal developer platforms and golden paths that reduce cognitive load while standardizing security, compliance, and self-service delivery."
 weight: 30
 toc: true
----
-
 ---
 
 ## 1. Platform Engineering Fundamentals

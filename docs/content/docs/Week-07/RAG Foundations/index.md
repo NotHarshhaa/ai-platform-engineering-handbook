@@ -1,10 +1,8 @@
 ---
 title: "RAG Foundations"
-description: "AI Platform Engineering Handbook - Week 7 - RAG Foundations"
+description: "Build retrieval-augmented generation pipelines using dense vector embeddings, semantic chunking, and embedding models to ground LLM responses."
 weight: 60
 toc: true
----
-
 ---
 
 ## 1. What is RAG

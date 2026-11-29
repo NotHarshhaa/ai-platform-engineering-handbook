@@ -83,6 +83,69 @@
     display: none;
   }
 
+  .page-header #ai-dropdown .dropdown-menu {
+    min-width: 12.5rem;
+    padding: 0.3rem;
+    border: 1px solid var(--sera-border);
+    border-radius: 0;
+    background: var(--sera-card);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+  }
+
+  .page-header #ai-dropdown .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 0;
+    color: var(--sera-fg);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    svg {
+      flex: 0 0 auto;
+      margin: 0 !important;
+    }
+
+    &:hover,
+    &:focus {
+      background: var(--sera-soft);
+      color: var(--sera-fg);
+    }
+  }
+
+  .page-header #ai-dropdown .dropdown-divider {
+    margin: 0.3rem 0;
+    border-top: 1px solid var(--sera-border);
+  }
+
+  .page-header-crumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.65rem;
+    color: var(--sera-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+
+    a {
+      color: var(--sera-muted);
+      font-weight: 700;
+      text-decoration: none;
+
+      &:hover {
+        color: var(--sera-fg);
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+      }
+    }
+  }
+
   > p,
   > ul,
   > ol,
@@ -112,6 +175,16 @@
     font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.2;
+
+    // Neutralize Doks' 6rem negative-margin pseudo-element spacer which
+    // overlaps preceding text/buttons; scroll-margin-top in _global.scss handles
+    // sticky-header anchor offset cleanly without blocking pointer events.
+    &[id]::before {
+      display: none;
+      content: none;
+      height: 0;
+      margin-top: 0;
+    }
   }
 
   > h2 {
@@ -188,17 +261,63 @@
     border-radius: 0;
     border-collapse: separate;
     border-spacing: 0;
+    background: var(--sera-card);
+    color: var(--sera-fg);
+    --bs-table-bg: var(--sera-card);
+    --bs-table-color: var(--sera-fg);
+    --bs-table-border-color: var(--sera-border);
+    --bs-table-striped-bg: var(--sera-soft);
+    --bs-table-hover-bg: var(--sera-hatch-bg);
   }
 
   th {
-    background: var(--sera-soft);
-    color: var(--sera-fg);
+    background: var(--sera-soft) !important;
+    color: var(--sera-fg) !important;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.02em;
   }
 
   th,
   td {
-    padding: 0.65rem 0.8rem;
-    border-color: var(--sera-border);
+    padding: 0.65rem 0.85rem;
+    border-color: var(--sera-border) !important;
+    background-color: transparent;
+    color: inherit;
+  }
+
+  tr:nth-child(even) td {
+    background: color-mix(in srgb, var(--sera-soft) 55%, transparent);
+  }
+
+  // Details / accordion blocks in markdown content
+  details:not(.toc-mobile-sticky details) {
+    margin: 1.5rem 0;
+    padding: 0.65rem 1rem;
+    border: 1px solid var(--sera-border);
+    border-radius: 0;
+    background: var(--sera-card);
+
+    summary {
+      position: relative;
+      display: block;
+      width: calc(100% + 2rem);
+      margin: -0.65rem -1rem 0;
+      padding: 0.65rem 2.25rem 0.65rem 1rem;
+      color: var(--sera-fg);
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+
+      &:hover {
+        background: var(--sera-soft);
+      }
+    }
+
+    &[open] > summary {
+      margin-bottom: 0.75rem;
+      border-bottom: 1px solid var(--sera-border);
+    }
   }
 
   .anchor {
@@ -280,4 +399,77 @@
   .docs-content > h2 {
     margin-top: 2.5rem;
   }
+}
+
+// =============================================================================
+// Error (404) & Legal pages
+// =============================================================================
+.error-page,
+.legal-page {
+  width: 100%;
+  max-width: 820px;
+  margin: clamp(2.5rem, 6vw, 4.5rem) auto;
+  padding-inline: var(--sera-container-pad);
+}
+
+.error-page__card {
+  padding: clamp(2rem, 4vw, 3.5rem);
+}
+
+.error-page__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  color: var(--sera-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.error-page__dot {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  background: var(--sera-fg);
+}
+
+.error-page__card h1 {
+  margin: 0 0 1rem;
+  color: var(--sera-fg);
+  font-size: clamp(2rem, 4vw, 3.1rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.error-page__lede {
+  max-width: 36rem;
+  margin: 0 0 2rem;
+  color: var(--sera-muted);
+  font-size: 1.02rem;
+  line-height: 1.65;
+}
+
+.error-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+
+  kbd {
+    margin-left: 0.35rem;
+    padding: 0.12rem 0.38rem;
+    border: 1px solid var(--sera-border);
+    border-radius: 0;
+    background: var(--sera-soft);
+    color: var(--sera-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.68rem;
+  }
+}
+
+.legal-page__card {
+  margin-bottom: 0;
 }

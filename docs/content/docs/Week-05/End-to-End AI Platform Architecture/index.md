@@ -1,10 +1,8 @@
 ---
 title: "End-to-End AI Platform Architecture"
-description: "AI Platform Engineering Handbook - Week 5 - AI Platform Integration"
+description: "Architect cloud-native AI platforms integrating microservices, event-driven ML pipelines, training orchestration, validation, and model serving."
 weight: 10
 toc: true
----
-
 ---
 
 ## 1. Cloud-Native AI System Architecture

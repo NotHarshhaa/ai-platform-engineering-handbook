@@ -1,10 +1,8 @@
 ---
 title: "AI Agent Fundamentals"
-description: "AI Platform Engineering Handbook - Week 8 - AI Agent Fundamentals"
+description: "Learn how autonomous AI agents combine perception, reasoning loops, planning, and action execution to accomplish multi-step goals."
 weight: 70
 toc: true
----
-
 ---
 
 ## 1. What is an AI Agent

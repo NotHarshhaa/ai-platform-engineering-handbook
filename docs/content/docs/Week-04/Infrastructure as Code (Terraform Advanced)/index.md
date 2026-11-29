@@ -1,10 +1,8 @@
 ---
 title: "Infrastructure as Code (Terraform Advanced)"
-description: "AI Platform Engineering Handbook - Week 4 - Platform Engineering"
+description: "Provision repeatable cloud infrastructure with Terraform state management, modular architecture, workspaces, and policy-driven deployments."
 weight: 10
 toc: true
----
-
 ---
 
 ## 1. Infrastructure as Code Principles

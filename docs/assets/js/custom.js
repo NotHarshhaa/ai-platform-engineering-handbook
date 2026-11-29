@@ -1,436 +1,797 @@
-// Documentation sidebar toggle
+// Shared handbook utilities & state
 (() => {
-    const storageKey = 'docs-sidebar-hidden';
+  'use strict';
 
-    const getStoredState = () => {
-        try {
-            return window.localStorage.getItem(storageKey) === 'true';
-        } catch {
-            return false;
-        }
-    };
+  const PROGRESS_KEY = 'handbook-progress';
+  const BOOKMARKS_KEY = 'handbook-bookmarks';
+  const LAST_KEY = 'handbook-last';
+  const SIDEBAR_KEY = 'docs-sidebar-hidden';
+  const THEME_KEY = 'theme';
+  const RING_CIRCUMFERENCE = 97.4; // r = 15.5 on a 36x36 viewBox
 
-    const storeState = (isHidden) => {
-        try {
-            window.localStorage.setItem(storageKey, String(isHidden));
-        } catch {
-            // The control still works when storage is unavailable or blocked.
-        }
-    };
+  const ICON_SIDEBAR =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="0" /><path d="M9 4v16" /><path d="M13 12h4" /></svg>';
+  const CHECK_SVG =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l6 6L20 6" /></svg>';
+  const BADGE_CHECK_SVG =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l6 6L20 6" /></svg>';
+  const STAR_SVG =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.75l-6.172 3.655l1.179 -6.873l-5.004 -4.867l6.9 -1.002l3.097 -6.163l3.096 6.163l6.9 1.002l-5.004 4.867l1.179 6.873z" /></svg>';
 
-    // Drawn icons (tabler outline) so they match the theme's icon set in weight
-    // and stroke. The sidebar toggle uses a panel glyph on both states — the
-    // label carries the action, and an X glyph read like a close button.
-    const ICON_SIDEBAR = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="0" /><path d="M9 4v16" /><path d="M13 12h4" /></svg>';
+  const isModulePath = (path) => /^\/docs\/week-\d+\/[^/]+\/$/.test(path || '');
+  const isWeekPath = (path) => /^\/docs\/week-\d+\/$/.test(path || '');
 
-    const initSidebarToggle = () => {
-        const sidebar = document.querySelector('.docs-sidebar');
-        const pageHeader = document.querySelector('.docs-content .page-header');
+  const normalizePath = (raw = window.location.pathname) => {
+    let path = raw || '/';
+    if (!path.endsWith('/')) path += '/';
+    return path;
+  };
 
-        if (!sidebar || !pageHeader) return;
-        if (pageHeader.querySelector('.docs-sidebar-toggle')) return;
+  const escapeHtml = (value) =>
+    String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-        sidebar.id = 'docs-sidebar';
-
-        const button = document.createElement('button');
-        const icon = document.createElement('span');
-        const label = document.createElement('span');
-        button.type = 'button';
-        button.className = 'docs-sidebar-toggle';
-        button.setAttribute('aria-controls', sidebar.id);
-        icon.setAttribute('aria-hidden', 'true');
-        icon.className = 'docs-sidebar-toggle__icon';
-        button.append(icon, label);
-
-        const actions = pageHeader.querySelector('#ai-dropdown')?.parentElement || document.createElement('div');
-        actions.classList.add('docs-page-actions');
-        if (!actions.isConnected) pageHeader.append(actions);
-        actions.append(button);
-
-        const setSidebarState = (isHidden) => {
-            document.body.classList.toggle('docs-sidebar-hidden', isHidden);
-            button.setAttribute('aria-expanded', String(!isHidden));
-            button.setAttribute('aria-label', isHidden ? 'Show course navigation sidebar' : 'Hide course navigation sidebar');
-            icon.innerHTML = ICON_SIDEBAR;
-            label.textContent = isHidden ? 'Show navigation' : 'Hide navigation';
-        };
-
-        setSidebarState(getStoredState());
-
-        button.addEventListener('click', () => {
-            const isHidden = !document.body.classList.contains('docs-sidebar-hidden');
-            setSidebarState(isHidden);
-            storeState(isHidden);
-        });
-    };
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initSidebarToggle, { once: true });
-    } else {
-        initSidebarToggle();
+  const readJson = (key, fallback) => {
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem(key) || 'null');
+      if (parsed && typeof parsed === 'object') return parsed;
+    } catch {
+      // Storage blocked or malformed
     }
-})();
+    return fallback;
+  };
 
-// Course progress: mark modules complete, reflect state in the sidebar and
-// show an overall progress figure. Stored in localStorage; no backend.
-(() => {
-    const STORAGE_KEY = 'handbook-progress';
-    const CHECK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l6 6L20 6" /></svg>';
-
-    const readState = () => {
-        try {
-            const parsed = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
-            return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch {
-            return {};
-        }
-    };
-
-    const writeState = (state) => {
-        try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch {
-            // The toggle still works per page view when storage is blocked.
-        }
-    };
-
-    const normalizePath = () => {
-        let path = window.location.pathname;
-        if (!path.endsWith('/')) path += '/';
-        return path;
-    };
-
-    const isModulePath = (path) => /^\/docs\/week-\d+\/[^/]+\/$/.test(path);
-
-    const renderSidebarProgress = () => {
-        const nav = document.querySelector('.docs-sidebar .section-nav');
-        if (!nav) return;
-
-        const links = [...nav.querySelectorAll('a[href]')].filter((a) => isModulePath(a.getAttribute('href')));
-        if (!links.length) return;
-
-        const state = readState();
-        let done = 0;
-        links.forEach((a) => {
-            const complete = Boolean(state[a.getAttribute('href')]);
-            a.classList.toggle('is-complete', complete);
-            if (complete) done += 1;
-        });
-
-        let box = nav.querySelector('.docs-progress');
-        if (!box) {
-            box = document.createElement('div');
-            box.className = 'docs-progress';
-            nav.prepend(box);
-        }
-        const pct = Math.round((done / links.length) * 100);
-        box.innerHTML = '<div class="docs-progress__head"><span>' + done + ' of ' + links.length + ' modules</span><strong>' + pct + '%</strong></div>' + '<div class="docs-progress__track" role="progressbar" aria-label="Handbook progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '">' + '<div class="docs-progress__bar" style="width: ' + pct + '%"></div></div>';
-    };
-
-    // Progress boxes on the course pages (docs index: whole handbook; week
-    // pages: that week only, counted from the module links beside the box).
-    const renderProgressBoxes = () => {
-        const state = readState();
-        document.querySelectorAll('[data-handbook-progress]').forEach((box) => {
-            let done = 0;
-            let total = parseInt(box.dataset.totalModules, 10) || 0;
-            if (box.dataset.progress === 'week') {
-                // The week's module links are siblings of the box inside the hero
-                // progress panel, so search the panel rather than the box itself.
-                const links = [...box.parentElement.querySelectorAll('a[href]')].filter((a) => isModulePath(a.getAttribute('href')));
-                done = links.filter((a) => state[a.getAttribute('href')]).length;
-                total = total || links.length;
-            } else {
-                done = Object.keys(state).filter(isModulePath).length;
-            }
-            const pct = total ? Math.round((done / total) * 100) : 0;
-            box.innerHTML = '<div class="docs-progress__head"><span>' + done + ' of ' + total + ' modules</span><strong>' + pct + '%</strong></div>' + '<div class="docs-progress__track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '">' + '<div class="docs-progress__bar" style="width: ' + pct + '%"></div></div>';
-        });
-    };
-
-    // Completed-module markers on the course catalogue and week pages.
-    const markCourseLinks = () => {
-        const state = readState();
-        document.querySelectorAll('.course-index a[href]').forEach((a) => {
-            const href = a.getAttribute('href');
-            if (!isModulePath(href)) return;
-            const complete = Boolean(state[href]);
-            a.classList.toggle('is-complete', complete);
-            const stage = a.closest('.course-index__stage');
-            if (stage) stage.classList.toggle('is-complete', complete);
-        });
-    };
-
-    // "Continue where you left off" row on the course index.
-    const renderContinue = () => {
-        const slot = document.querySelector('[data-handbook-continue]');
-        if (!slot) return;
-        let last = null;
-        try {
-            last = JSON.parse(window.localStorage.getItem('handbook-last') || 'null');
-        } catch {
-            return;
-        }
-        if (!last || !isModulePath(last.href || '')) return;
-        // The stored title is untrusted input (page titles contain "&" and
-        // localStorage is writable), so escape it before the innerHTML build.
-        const escapeHtml = (value) =>
-            String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        slot.innerHTML = '<a class="course-index__continue" href="' + escapeHtml(last.href) + '">Continue where you left off: <strong>' + escapeHtml(last.title || '') + '</strong><span aria-hidden="true">→</span></a>';
-    };
-
-    // Remember the most recent module for the continue row.
-    const rememberLastModule = () => {
-        const path = normalizePath();
-        if (!isModulePath(path)) return;
-        try {
-            window.localStorage.setItem(
-                'handbook-last',
-                JSON.stringify({
-                    href: path,
-                    title: document.title.replace(/ \| .*$/, '')
-                })
-            );
-        } catch {
-            // The continue row simply stays empty when storage is unavailable.
-        }
-    };
-
-    const initCompleteToggle = () => {
-        const header = document.querySelector('.docs-content .page-header');
-        const path = normalizePath();
-        if (!header || !isModulePath(path) || header.querySelector('.docs-complete-toggle')) return;
-
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'docs-complete-toggle';
-        const icon = document.createElement('span');
-        icon.className = 'docs-complete-toggle__icon';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.innerHTML = CHECK_SVG;
-        const label = document.createElement('span');
-        label.className = 'docs-complete-toggle__label';
-        button.append(icon, label);
-
-        const actions =
-            header.querySelector('.docs-page-actions') ||
-            (() => {
-                const div = document.createElement('div');
-                div.className = 'docs-page-actions';
-                header.append(div);
-                return div;
-            })();
-        actions.prepend(button);
-
-        const setDone = (done) => {
-            button.classList.toggle('is-complete', done);
-            button.setAttribute('aria-pressed', String(done));
-            button.setAttribute('aria-label', done ? 'Module completed; select to mark as not complete' : 'Mark this module as complete');
-            label.textContent = done ? 'Completed' : 'Mark complete';
-        };
-
-        setDone(Boolean(readState()[path]));
-
-        button.addEventListener('click', () => {
-            const state = readState();
-            const nowDone = !state[path];
-            if (nowDone) state[path] = true;
-            else delete state[path];
-            writeState(state);
-            setDone(nowDone);
-            renderSidebarProgress();
-            renderProgressBoxes();
-            markCourseLinks();
-            // Signals for the other reader features (navbar ring, card badges)
-            // that derive from the same progress state.
-            document.dispatchEvent(new CustomEvent('handbook:progress'));
-        });
-    };
-
-    const init = () => {
-        initCompleteToggle();
-        rememberLastModule();
-        renderSidebarProgress();
-        renderProgressBoxes();
-        markCourseLinks();
-        renderContinue();
-    };
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init, { once: true });
-    } else {
-        init();
+  const writeJson = (key, value) => {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // No-op when storage is unavailable
     }
-})();
+  };
 
-// Reading progress bar: fills as the reader moves through the article.
-(() => {
-    const initReadingProgress = () => {
-        const content = document.querySelector('.docs-content');
-        if (!content || document.querySelector('.reading-progress')) return;
+  const getCurrentModuleTitle = () => {
+    const h1 = document.querySelector('.docs-content .page-header h1');
+    if (h1 && h1.textContent.trim()) return h1.textContent.trim();
+    return document.title.replace(/ \| .*$/, '').trim();
+  };
 
-        const bar = document.createElement('div');
-        bar.className = 'reading-progress';
-        bar.setAttribute('aria-hidden', 'true');
-        document.body.append(bar);
+  // ---------------------------------------------------------------------------
+  // Sidebar toggle
+  // ---------------------------------------------------------------------------
+  const initSidebarToggle = () => {
+    const sidebar = document.querySelector('.docs-sidebar');
+    const pageHeader = document.querySelector('.docs-content .page-header');
+    if (!sidebar || !pageHeader || pageHeader.querySelector('.docs-sidebar-toggle')) return;
 
-        let ticking = false;
-        const update = () => {
-            ticking = false;
-            const rect = content.getBoundingClientRect();
-            const total = rect.height - window.innerHeight;
-            if (total <= 0) {
-                bar.style.transform = 'scaleX(0)';
-                return;
-            }
-            const done = Math.min(Math.max(-rect.top, 0), total);
-            bar.style.transform = 'scaleX(' + done / total + ')';
-        };
-        const requestUpdate = () => {
-            if (!ticking) {
-                ticking = true;
-                window.requestAnimationFrame(update);
-            }
-        };
+    sidebar.id = 'docs-sidebar';
 
-        window.addEventListener('scroll', requestUpdate, { passive: true });
-        window.addEventListener('resize', requestUpdate, { passive: true });
-        update();
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'docs-sidebar-toggle';
+    button.setAttribute('aria-controls', sidebar.id);
+
+    const icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.className = 'docs-sidebar-toggle__icon';
+    icon.innerHTML = ICON_SIDEBAR;
+
+    const label = document.createElement('span');
+    button.append(icon, label);
+
+    const actions = pageHeader.querySelector('#ai-dropdown')?.parentElement || document.createElement('div');
+    actions.classList.add('docs-page-actions');
+    if (!actions.isConnected) pageHeader.append(actions);
+    actions.append(button);
+
+    const getStored = () => {
+      try {
+        return window.localStorage.getItem(SIDEBAR_KEY) === 'true';
+      } catch {
+        return false;
+      }
     };
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initReadingProgress, { once: true });
-    } else {
-        initReadingProgress();
-    }
-})();
-
-// Keyboard navigation between modules: ← / → (or J / K) follow the prev/next
-// cards at the end of each module. Guarded so typing and open overlays win.
-(() => {
-    const initKeyNav = () => {
-        const nav = document.querySelector('.docs-content .page-nav');
-        if (!nav) return;
-
-        // The theme renders the previous card first and the next card last (the
-        // next card is the right-aligned one when both exist).
-        const prev = nav.querySelector('.card:not(.text-end) a');
-        const next = nav.querySelector('.card.text-end a');
-        if (!prev && !next) return;
-
-        if (prev) prev.setAttribute('title', 'Previous module (←)');
-        if (next) next.setAttribute('title', 'Next module (→)');
-
-        document.addEventListener('keydown', (event) => {
-            if (event.altKey || event.ctrlKey || event.metaKey) return;
-            if (document.querySelector('.modal.show, .offcanvas.show')) return;
-
-            const target = event.target;
-            if (target && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName))) return;
-
-            const go = (link) => {
-                if (!link) return;
-                event.preventDefault();
-                window.location.href = link.href;
-            };
-
-            if (event.key === 'ArrowLeft') {
-                // Arrows also scroll focused elements (e.g. code blocks); only take
-                // them over when nothing in particular has focus.
-                if (target && target !== document.body && target !== document.documentElement && target !== document) return;
-                go(prev);
-            } else if (event.key === 'ArrowRight') {
-                if (target && target !== document.body && target !== document.documentElement && target !== document) return;
-                go(next);
-            } else if (event.key === 'j' || event.key === 'J') {
-                go(next);
-            } else if (event.key === 'k' || event.key === 'K') {
-                go(prev);
-            }
-        });
+    const setStored = (hidden) => {
+      try {
+        window.localStorage.setItem(SIDEBAR_KEY, String(hidden));
+      } catch {
+        // Storage unavailable
+      }
     };
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initKeyNav, { once: true });
-    } else {
-        initKeyNav();
-    }
-})();
-
-// Theme toggle — handle clicks on the button itself so icon styling cannot break it.
-(() => {
-    const initThemeToggle = () => {
-        const button = document.getElementById('buttonColorMode');
-        if (!button || button.dataset.themeToggleBound === 'true') return;
-
-        button.dataset.themeToggleBound = 'true';
-
-        const resolveTheme = () => {
-            const current = document.documentElement.getAttribute('data-bs-theme') || 'light';
-            if (current === 'auto') {
-                return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            }
-            return current;
-        };
-
-        const setTheme = (theme) => {
-            document.documentElement.setAttribute('data-bs-theme', theme);
-            try {
-                window.localStorage.setItem('theme', theme);
-            } catch {
-                // Theme still switches when storage is unavailable.
-            }
-            document.dispatchEvent(new CustomEvent('themeChanged', { detail: { theme } }));
-        };
-
-        button.addEventListener('click', () => {
-            const next = resolveTheme() === 'dark' ? 'light' : 'dark';
-            setTheme(next);
-        });
+    const applyState = (isHidden) => {
+      document.body.classList.toggle('docs-sidebar-hidden', isHidden);
+      button.setAttribute('aria-expanded', String(!isHidden));
+      button.setAttribute('aria-label', isHidden ? 'Show course navigation sidebar' : 'Hide course navigation sidebar');
+      label.textContent = isHidden ? 'Show navigation' : 'Hide navigation';
     };
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initThemeToggle, { once: true });
-    } else {
-        initThemeToggle();
+    applyState(getStored());
+
+    button.addEventListener('click', () => {
+      const nextHidden = !document.body.classList.contains('docs-sidebar-hidden');
+      applyState(nextHidden);
+      setStored(nextHidden);
+    });
+  };
+
+  // ---------------------------------------------------------------------------
+  // Sidebar active scroll & week completion counts
+  // ---------------------------------------------------------------------------
+  const scrollActiveSidebarItem = () => {
+    const nav = document.querySelector('.docs-sidebar .section-nav');
+    if (!nav) return;
+    const active = nav.querySelector('a[aria-current="page"], li.active > a');
+    if (active && typeof active.scrollIntoView === 'function') {
+      active.scrollIntoView({ block: 'nearest' });
     }
-})();
+  };
 
-// Mobile offcanvas: rely on Bootstrap's built-in scroll lock (custom position:fixed
-// locking conflicted with offcanvas open/close and left the page stuck).
+  // ---------------------------------------------------------------------------
+  // Course progress, sidebar badges, course cards, navbar ring, continue row
+  // ---------------------------------------------------------------------------
+  const getTotalModules = () => {
+    const attr = parseInt(document.body.dataset.handbookTotalModules || '0', 10);
+    if (attr > 0) return attr;
+    const nav = document.querySelector('.docs-sidebar .section-nav');
+    if (nav) {
+      return [...nav.querySelectorAll('a[href]')].filter((a) => isModulePath(a.getAttribute('href'))).length;
+    }
+    return 0;
+  };
 
-// TOC highlighting: with valid heading IDs Bootstrap ScrollSpy marks the TOC
-// anchor itself as active via the activate event. Mirror the event onto the
-// matching TOC link when the event reports a section element instead.
-(() => {
-    const highlightToc = (event) => {
-        const target = event.relatedTarget;
-        if (!target) return;
+  const countCompletedTotal = (state) => {
+    const nav = document.querySelector('.docs-sidebar .section-nav');
+    if (nav) {
+      const validHrefs = new Set(
+        [...nav.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')).filter(isModulePath)
+      );
+      if (validHrefs.size > 0) {
+        return [...validHrefs].filter((h) => Boolean(state[h])).length;
+      }
+    }
+    const rawDone = Object.keys(state).filter((k) => Boolean(state[k]) && isModulePath(k)).length;
+    const total = getTotalModules();
+    return total > 0 ? Math.min(rawDone, total) : rawDone;
+  };
 
-        if (target.matches && target.matches('#toc a, #TableOfContents a')) {
-            if (target.classList.contains('active')) return;
+  const renderSidebarProgress = () => {
+    const navs = document.querySelectorAll('.docs-sidebar .section-nav, .doks-sidebar .section-nav');
+    if (!navs.length) return;
+    const state = readJson(PROGRESS_KEY, {});
+
+    navs.forEach((nav) => {
+      const links = [...nav.querySelectorAll('a[href]')].filter((a) => isModulePath(a.getAttribute('href')));
+      if (!links.length) return;
+
+      let done = 0;
+      links.forEach((a) => {
+        const complete = Boolean(state[a.getAttribute('href')]);
+        a.classList.toggle('is-complete', complete);
+        if (complete) done += 1;
+      });
+
+      // Week summary progress counter in sidebar
+      nav.querySelectorAll('details').forEach((details) => {
+        const summary = details.querySelector(':scope > summary');
+        const weekLinks = [...details.querySelectorAll('ul.list-nested a[href]')].filter((a) =>
+          isModulePath(a.getAttribute('href'))
+        );
+        if (!summary || !weekLinks.length) return;
+        const weekDone = weekLinks.filter((a) => Boolean(state[a.getAttribute('href')])).length;
+        let countEl = summary.querySelector('.sidebar-week-count');
+        if (!countEl) {
+          countEl = document.createElement('span');
+          countEl.className = 'sidebar-week-count';
+          summary.append(countEl);
         }
+        countEl.textContent = weekDone + '/' + weekLinks.length;
+        countEl.classList.toggle('is-done', weekDone === weekLinks.length);
+      });
 
-        const id = target.id || (target.hash ? target.hash.slice(1) : '');
-        if (!id) return;
+      let box = nav.querySelector('.docs-progress');
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'docs-progress';
+        nav.prepend(box);
+      }
+      const pct = Math.round((done / links.length) * 100);
+      box.innerHTML =
+        '<div class="docs-progress__head"><span>' +
+        done +
+        ' of ' +
+        links.length +
+        ' modules</span><strong>' +
+        pct +
+        '%</strong></div>' +
+        '<div class="docs-progress__track" role="progressbar" aria-label="Handbook progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+        pct +
+        '"><div class="docs-progress__bar" style="width: ' +
+        pct +
+        '%"></div></div>';
+    });
+  };
 
-        document.querySelectorAll('#toc a.active, #TableOfContents a.active').forEach((link) => {
-            link.classList.remove('active');
-        });
-        const link = document.querySelector(`#toc a[href="#${id}"], #TableOfContents a[href="#${id}"]`);
-        if (link) link.classList.add('active');
+  const renderProgressBoxes = () => {
+    const state = readJson(PROGRESS_KEY, {});
+    document.querySelectorAll('[data-handbook-progress]').forEach((box) => {
+      let done = 0;
+      let total = parseInt(box.dataset.totalModules || '0', 10) || 0;
+      if (box.dataset.progress === 'week') {
+        const links = [...box.parentElement.querySelectorAll('a[href]')].filter((a) =>
+          isModulePath(a.getAttribute('href'))
+        );
+        done = links.filter((a) => Boolean(state[a.getAttribute('href')])).length;
+        total = total || links.length;
+      } else {
+        done = countCompletedTotal(state);
+      }
+      const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
+      box.innerHTML =
+        '<div class="docs-progress__head"><span>' +
+        done +
+        ' of ' +
+        total +
+        ' modules</span><strong>' +
+        pct +
+        '%</strong></div>' +
+        '<div class="docs-progress__track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+        pct +
+        '"><div class="docs-progress__bar" style="width: ' +
+        pct +
+        '%"></div></div>';
+    });
+  };
+
+  const markCourseLinks = () => {
+    const state = readJson(PROGRESS_KEY, {});
+    document.querySelectorAll('.course-index a[href]').forEach((a) => {
+      const href = a.getAttribute('href');
+      if (!isModulePath(href)) return;
+      const complete = Boolean(state[href]);
+      a.classList.toggle('is-complete', complete);
+      const stage = a.closest('.course-index__stage');
+      if (stage) stage.classList.toggle('is-complete', complete);
+    });
+  };
+
+  const renderNavbarRings = () => {
+    const rings = document.querySelectorAll('.handbook-ring');
+    if (!rings.length) return;
+    const state = readJson(PROGRESS_KEY, {});
+    const total = getTotalModules();
+    const done = countCompletedTotal(state);
+    const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
+
+    rings.forEach((ring) => {
+      const bar = ring.querySelector('.handbook-ring__bar');
+      if (bar) bar.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct / 100));
+      const label = ring.querySelector('.handbook-ring__label');
+      if (label) label.textContent = pct + '%';
+      const text = total
+        ? 'Handbook progress: ' + pct + '% (' + done + ' of ' + total + ' modules complete)'
+        : 'Handbook progress';
+      ring.title = text;
+      ring.setAttribute('aria-label', text);
+    });
+  };
+
+  const initNavbarRings = () => {
+    const buildRing = () => {
+      const ring = document.createElement('a');
+      ring.className = 'handbook-ring';
+      ring.href = '/docs/';
+      ring.innerHTML =
+        '<svg class="handbook-ring__svg" viewBox="0 0 36 36" aria-hidden="true">' +
+        '<circle class="handbook-ring__track" cx="18" cy="18" r="15.5"></circle>' +
+        '<circle class="handbook-ring__bar" cx="18" cy="18" r="15.5"></circle>' +
+        '</svg>' +
+        '<span class="handbook-ring__label">0%</span>';
+      return ring;
     };
 
-    document.addEventListener('activate.bs.scrollspy', highlightToc);
-})();
+    const desktopBody = document.querySelector('#offcanvasNavMain .offcanvas-body');
+    if (desktopBody && !desktopBody.querySelector('.handbook-ring')) {
+      const ring = buildRing();
+      ring.classList.add('d-none', 'd-lg-inline-flex');
+      const search = document.getElementById('searchToggleDesktop');
+      if (search) desktopBody.insertBefore(ring, search);
+      else desktopBody.append(ring);
+    }
 
+    const container = document.querySelector('header.navbar > div[class*="container"]');
+    if (container && !container.querySelector(':scope > .handbook-ring')) {
+      const ring = buildRing();
+      ring.classList.add('d-lg-none');
+      const anchor = document.getElementById('searchToggleMobile');
+      if (anchor) container.insertBefore(ring, anchor);
+      else container.append(ring);
+    }
+    renderNavbarRings();
+  };
 
-// Universal code block copy button
-(() => {
+  const renderCardBadges = () => {
+    const state = readJson(PROGRESS_KEY, {});
+    document.querySelectorAll('.course-index__card').forEach((card) => {
+      const explore = card.querySelector('.course-index__explore[href]');
+      const weekHref = explore ? explore.getAttribute('href') : '';
+      const moduleLink = card.querySelector('h3 a[href]');
+      const moduleHref = moduleLink ? moduleLink.getAttribute('href') : '';
+
+      const ensureBadge = () => {
+        let badge = card.querySelector(':scope > .course-index__card-top > .course-index__badge');
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'course-index__badge';
+          const top = card.querySelector('.course-index__card-top');
+          const count = top ? top.querySelector('.course-index__count') : null;
+          if (count) top.insertBefore(badge, count);
+          else if (top) top.append(badge);
+          else return null;
+        }
+        return badge;
+      };
+
+      if (isWeekPath(weekHref)) {
+        const total = parseInt(card.dataset.totalModules || '0', 10) || 0;
+        if (!total) return;
+        const moduleList = card.dataset.weekModules ? card.dataset.weekModules.split('|').filter(Boolean) : null;
+        const doneRaw = moduleList
+          ? moduleList.filter((h) => Boolean(state[h])).length
+          : Object.keys(state).filter((h) => Boolean(state[h]) && h.startsWith(weekHref) && isModulePath(h)).length;
+        const done = Math.min(doneRaw, total);
+        const complete = done === total;
+        const badge = ensureBadge();
+        if (!badge) return;
+        badge.innerHTML = '<b>' + done + '</b>&#8202;/&#8202;' + total + ' done';
+        badge.dataset.state = complete ? 'done' : 'open';
+        badge.setAttribute('aria-label', done + ' of ' + total + ' modules complete');
+        card.classList.toggle('is-complete', complete);
+      } else if (isModulePath(moduleHref)) {
+        const complete = Boolean(state[moduleHref]);
+        card.classList.toggle('is-complete', complete);
+        const badge = card.querySelector(':scope > .course-index__card-top > .course-index__badge');
+        if (complete) {
+          const target = badge || ensureBadge();
+          if (!target) return;
+          target.innerHTML = BADGE_CHECK_SVG + '<span>Completed</span>';
+          target.dataset.state = 'done';
+        } else if (badge) {
+          badge.remove();
+        }
+      }
+    });
+  };
+
+  const renderContinue = () => {
+    const slots = document.querySelectorAll('[data-handbook-continue]');
+    if (!slots.length) return;
+    const last = readJson(LAST_KEY, null);
+    if (!last || !isModulePath(last.href || '')) {
+      slots.forEach((slot) => {
+        slot.innerHTML = '';
+      });
+      return;
+    }
+    const title = escapeHtml(last.title || 'Continue reading');
+    const href = escapeHtml(last.href);
+    slots.forEach((slot) => {
+      const prefix = slot.dataset.continueLabel || 'Continue where you left off:';
+      slot.innerHTML =
+        '<a class="course-index__continue" href="' +
+        href +
+        '">' +
+        escapeHtml(prefix) +
+        ' <strong>' +
+        title +
+        '</strong><span aria-hidden="true">→</span></a>';
+    });
+  };
+
+  const rememberLastModule = () => {
+    const path = normalizePath();
+    if (!isModulePath(path)) return;
+    writeJson(LAST_KEY, {
+      href: path,
+      title: getCurrentModuleTitle()
+    });
+  };
+
+  const renderBookmarkList = () => {
+    const slot = document.querySelector('[data-handbook-bookmarks]');
+    if (!slot) return;
+    const state = readJson(BOOKMARKS_KEY, {});
+    const entries = Object.entries(state).filter(([href]) => isModulePath(href));
+    if (!entries.length) {
+      slot.innerHTML = '';
+      return;
+    }
+    slot.innerHTML =
+      '<div class="course-index__bookmarks"><div class="course-index__bookmarks-head">Your bookmarks</div>' +
+      entries
+        .map(
+          ([href, title]) =>
+            '<div class="course-index__bookmark" data-href="' +
+            escapeHtml(href) +
+            '">' +
+            '<a href="' +
+            escapeHtml(href) +
+            '"><span class="course-index__bookmark-star">' +
+            STAR_SVG +
+            '</span><strong>' +
+            escapeHtml(title || href) +
+            '</strong></a>' +
+            '<button type="button" class="course-index__bookmark-remove" aria-label="Remove bookmark: ' +
+            escapeHtml(title || href) +
+            '">&times;</button>' +
+            '</div>'
+        )
+        .join('') +
+      '</div>';
+
+    slot.querySelectorAll('.course-index__bookmark-remove').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const row = btn.closest('.course-index__bookmark');
+        if (!row) return;
+        const nextState = readJson(BOOKMARKS_KEY, {});
+        delete nextState[row.dataset.href];
+        writeJson(BOOKMARKS_KEY, nextState);
+        renderBookmarkList();
+      });
+    });
+  };
+
+  const initModuleActions = () => {
+    const header = document.querySelector('.docs-content .page-header');
+    const path = normalizePath();
+    if (!header || !isModulePath(path)) return;
+
+    const actions =
+      header.querySelector('.docs-page-actions') ||
+      (() => {
+        const div = document.createElement('div');
+        div.className = 'docs-page-actions';
+        header.append(div);
+        return div;
+      })();
+
+    // Complete toggle
+    let completeBtn = header.querySelector('.docs-complete-toggle');
+    if (!completeBtn) {
+      completeBtn = document.createElement('button');
+      completeBtn.type = 'button';
+      completeBtn.className = 'docs-complete-toggle';
+      const icon = document.createElement('span');
+      icon.className = 'docs-complete-toggle__icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = CHECK_SVG;
+      const label = document.createElement('span');
+      label.className = 'docs-complete-toggle__label';
+      completeBtn.append(icon, label);
+      actions.prepend(completeBtn);
+
+      const setDone = (done) => {
+        completeBtn.classList.toggle('is-complete', done);
+        completeBtn.setAttribute('aria-pressed', String(done));
+        completeBtn.setAttribute(
+          'aria-label',
+          done ? 'Module completed; select to mark as not complete' : 'Mark this module as complete'
+        );
+        label.textContent = done ? 'Completed' : 'Mark complete';
+      };
+
+      setDone(Boolean(readJson(PROGRESS_KEY, {})[path]));
+
+      completeBtn.addEventListener('click', () => {
+        const state = readJson(PROGRESS_KEY, {});
+        const nowDone = !state[path];
+        if (nowDone) state[path] = true;
+        else delete state[path];
+        writeJson(PROGRESS_KEY, state);
+        setDone(nowDone);
+        document.dispatchEvent(new CustomEvent('handbook:progress'));
+      });
+
+      document.addEventListener('handbook:progress', () => {
+        setDone(Boolean(readJson(PROGRESS_KEY, {})[path]));
+      });
+    }
+
+    // Bookmark toggle
+    let bookmarkBtn = header.querySelector('.docs-bookmark-toggle');
+    if (!bookmarkBtn) {
+      bookmarkBtn = document.createElement('button');
+      bookmarkBtn.type = 'button';
+      bookmarkBtn.className = 'docs-bookmark-toggle';
+      const icon = document.createElement('span');
+      icon.className = 'docs-bookmark-toggle__icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = STAR_SVG;
+      const label = document.createElement('span');
+      label.className = 'docs-bookmark-toggle__label';
+      bookmarkBtn.append(icon, label);
+      completeBtn.after(bookmarkBtn);
+
+      const setSaved = (saved) => {
+        bookmarkBtn.classList.toggle('is-bookmarked', saved);
+        bookmarkBtn.setAttribute('aria-pressed', String(saved));
+        bookmarkBtn.setAttribute(
+          'aria-label',
+          saved ? 'Saved to bookmarks; select to remove' : 'Bookmark this module'
+        );
+        bookmarkBtn.title = saved ? 'Remove from bookmarks' : 'Bookmark this module';
+        label.textContent = saved ? 'Saved' : 'Bookmark';
+      };
+
+      setSaved(Boolean(readJson(BOOKMARKS_KEY, {})[path]));
+
+      bookmarkBtn.addEventListener('click', () => {
+        const state = readJson(BOOKMARKS_KEY, {});
+        const nowSaved = !state[path];
+        if (nowSaved) state[path] = getCurrentModuleTitle();
+        else delete state[path];
+        writeJson(BOOKMARKS_KEY, state);
+        setSaved(nowSaved);
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === BOOKMARKS_KEY) {
+          setSaved(Boolean(readJson(BOOKMARKS_KEY, {})[path]));
+        }
+      });
+    }
+  };
+
+  const syncProgressUI = () => {
+    renderSidebarProgress();
+    renderProgressBoxes();
+    markCourseLinks();
+    renderNavbarRings();
+    renderCardBadges();
+  };
+
+  // ---------------------------------------------------------------------------
+  // Course Catalogue (/docs/) live track + keyword filter
+  // ---------------------------------------------------------------------------
+  const initCatalogueFilter = () => {
+    const toolbar = document.querySelector('[data-catalogue-toolbar]');
+    const grid = document.querySelector('.course-index:not(.course-index--week) .course-index__grid');
+    if (!toolbar || !grid) return;
+
+    const cards = [...grid.querySelectorAll('.course-index__card')];
+    const buttons = [...toolbar.querySelectorAll('[data-track-filter]')];
+    const searchInput = toolbar.querySelector('[data-catalogue-search]');
+    const statusEl = toolbar.querySelector('[data-catalogue-status]');
+    const emptyEl = document.querySelector('[data-catalogue-empty]');
+    const resetBtn = document.querySelector('[data-catalogue-reset]');
+
+    let activeTrack = 'all';
+    let query = '';
+
+    const applyFilter = () => {
+      const q = query.trim().toLowerCase();
+      let visibleCount = 0;
+
+      cards.forEach((card) => {
+        const track = card.dataset.track || '';
+        const text = (card.dataset.searchText || card.textContent || '').toLowerCase();
+        const matchesTrack = activeTrack === 'all' || track === activeTrack;
+        const matchesQuery = !q || text.includes(q);
+        const show = matchesTrack && matchesQuery;
+        card.hidden = !show;
+        if (show) visibleCount += 1;
+      });
+
+      if (statusEl) {
+        statusEl.textContent = visibleCount + ' of ' + cards.length + ' weeks';
+      }
+      if (emptyEl) {
+        emptyEl.hidden = visibleCount > 0;
+      }
+    };
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTrack = btn.dataset.trackFilter || 'all';
+        buttons.forEach((b) => {
+          const isCurrent = b === btn;
+          b.classList.toggle('is-active', isCurrent);
+          b.setAttribute('aria-pressed', String(isCurrent));
+        });
+        applyFilter();
+      });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        query = searchInput.value;
+        applyFilter();
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        activeTrack = 'all';
+        query = '';
+        if (searchInput) searchInput.value = '';
+        buttons.forEach((b) => {
+          const isAll = (b.dataset.trackFilter || '') === 'all';
+          b.classList.toggle('is-active', isAll);
+          b.setAttribute('aria-pressed', String(isAll));
+        });
+        applyFilter();
+      });
+    }
+
+    applyFilter();
+  };
+
+  // ---------------------------------------------------------------------------
+  // Reading progress bar
+  // ---------------------------------------------------------------------------
+  const initReadingProgress = () => {
+    const content = document.querySelector('body.docs .docs-content');
+    if (!content || document.querySelector('.reading-progress')) return;
+
+    const bar = document.createElement('div');
+    bar.className = 'reading-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.append(bar);
+
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const rect = content.getBoundingClientRect();
+      const total = rect.height - window.innerHeight;
+      if (total <= 0) {
+        bar.style.transform = 'scaleX(0)';
+        return;
+      }
+      const done = Math.min(Math.max(-rect.top, 0), total);
+      bar.style.transform = 'scaleX(' + done / total + ')';
+    };
+    const requestUpdate = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(update);
+      }
+    };
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate, { passive: true });
+    update();
+  };
+
+  // ---------------------------------------------------------------------------
+  // Keyboard navigation between modules
+  // ---------------------------------------------------------------------------
+  const initKeyNav = () => {
+    const nav = document.querySelector('.docs-content .page-nav');
+    if (!nav) return;
+
+    const prev = nav.querySelector('.card:not(.text-end) a');
+    const next = nav.querySelector('.card.text-end a');
+    if (!prev && !next) return;
+
+    if (prev) prev.setAttribute('title', 'Previous module (← or K)');
+    if (next) next.setAttribute('title', 'Next module (→ or J)');
+
+    document.addEventListener('keydown', (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (document.querySelector('.modal.show, .offcanvas.show')) return;
+
+      const target = event.target;
+      if (target && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName))) return;
+
+      const go = (link) => {
+        if (!link) return;
+        event.preventDefault();
+        window.location.href = link.href;
+      };
+
+      if (event.key === 'ArrowLeft') {
+        if (target && target !== document.body && target !== document.documentElement && target !== document) return;
+        go(prev);
+      } else if (event.key === 'ArrowRight') {
+        if (target && target !== document.body && target !== document.documentElement && target !== document) return;
+        go(next);
+      } else if (event.key === 'j' || event.key === 'J') {
+        go(next);
+      } else if (event.key === 'k' || event.key === 'K') {
+        go(prev);
+      }
+    });
+  };
+
+  // ---------------------------------------------------------------------------
+  // Theme toggle + accessible state sync
+  // ---------------------------------------------------------------------------
+  const initThemeToggle = () => {
+    const button = document.getElementById('buttonColorMode');
+    if (!button || button.dataset.themeToggleBound === 'true') return;
+    button.dataset.themeToggleBound = 'true';
+
+    const resolveTheme = () => {
+      const current = document.documentElement.getAttribute('data-bs-theme') || 'light';
+      if (current === 'auto') {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      return current === 'dark' ? 'dark' : 'light';
+    };
+
+    const syncButtonState = () => {
+      const isDark = resolveTheme() === 'dark';
+      const label = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+      button.setAttribute('aria-label', label);
+      button.setAttribute('aria-pressed', String(isDark));
+      button.title = label;
+    };
+
+    const setTheme = (theme) => {
+      document.documentElement.setAttribute('data-bs-theme', theme);
+      try {
+        window.localStorage.setItem(THEME_KEY, theme);
+      } catch {
+        // Theme still switches when storage is unavailable.
+      }
+      document.dispatchEvent(new CustomEvent('themeChanged', { detail: { theme, preference: theme } }));
+      syncButtonState();
+    };
+
+    syncButtonState();
+    document.addEventListener('themeChanged', syncButtonState);
+
+    button.addEventListener('click', () => {
+      const next = resolveTheme() === 'dark' ? 'light' : 'dark';
+      setTheme(next);
+    });
+  };
+
+  // ---------------------------------------------------------------------------
+  // Search button keyboard shortcut badge
+  // ---------------------------------------------------------------------------
+  const initSearchButtonBadge = () => {
+    const btn = document.getElementById('searchToggleDesktop');
+    if (!btn || btn.querySelector('.search-toggle__kbd')) return;
+    const isMac = /mac/i.test(navigator.platform || navigator.userAgent || '');
+    const kbd = document.createElement('kbd');
+    kbd.className = 'search-toggle__kbd';
+    kbd.setAttribute('aria-hidden', 'true');
+    kbd.textContent = isMac ? '⌘K' : 'Ctrl K';
+    btn.classList.add('search-toggle--with-kbd');
+    btn.append(kbd);
+    btn.title = 'Search (' + (isMac ? '⌘K' : 'Ctrl+K') + ' or /)';
+  };
+
+  // ---------------------------------------------------------------------------
+  // TOC ScrollSpy fallback highlight
+  // ---------------------------------------------------------------------------
+  const initTocHighlight = () => {
+    document.addEventListener('activate.bs.scrollspy', (event) => {
+      const target = event.relatedTarget;
+      if (!target) return;
+      if (target.matches && target.matches('#toc a, #TableOfContents a') && target.classList.contains('active')) {
+        return;
+      }
+      const id = target.id || (target.hash ? target.hash.slice(1) : '');
+      if (!id) return;
+      document.querySelectorAll('#toc a.active, #TableOfContents a.active').forEach((link) => {
+        link.classList.remove('active');
+      });
+      const selectorId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id;
+      const link = document.querySelector(`#toc a[href="#${selectorId}"], #TableOfContents a[href="#${selectorId}"]`);
+      if (link) link.classList.add('active');
+    });
+  };
+
+  // ---------------------------------------------------------------------------
+  // Code block copy button
+  // ---------------------------------------------------------------------------
   const initCodeCopy = () => {
     document.querySelectorAll('.code-block__copy').forEach((button) => {
       if (button.dataset.copyBound === 'true') return;
       button.dataset.copyBound = 'true';
+
+      let resetTimer = null;
 
       button.addEventListener('click', async () => {
         const block = button.closest('.code-block');
@@ -442,9 +803,10 @@
         const label = button.querySelector('.code-block__copy-text');
 
         const onSuccess = () => {
+          if (resetTimer) clearTimeout(resetTimer);
           button.classList.add('is-copied');
           if (label) label.textContent = 'Copied!';
-          setTimeout(() => {
+          resetTimer = setTimeout(() => {
             button.classList.remove('is-copied');
             if (label) label.textContent = 'Copy';
           }, 2000);
@@ -456,7 +818,7 @@
             onSuccess();
             return;
           } catch {
-            // fallback below
+            // Fallback below
           }
         }
 
@@ -467,8 +829,7 @@
         document.body.appendChild(textarea);
         textarea.select();
         try {
-          document.execCommand('copy');
-          onSuccess();
+          if (document.execCommand('copy')) onSuccess();
         } finally {
           textarea.remove();
         }
@@ -476,298 +837,37 @@
     });
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initCodeCopy, { once: true });
-  } else {
+  // ---------------------------------------------------------------------------
+  // Bootstrap initialization
+  // ---------------------------------------------------------------------------
+  const initAll = () => {
+    initThemeToggle();
+    initSearchButtonBadge();
+    initSidebarToggle();
+    initModuleActions();
+    rememberLastModule();
+    initNavbarRings();
+    syncProgressUI();
+    scrollActiveSidebarItem();
+    renderContinue();
+    renderBookmarkList();
+    initCatalogueFilter();
+    initReadingProgress();
+    initKeyNav();
+    initTocHighlight();
     initCodeCopy();
+  };
+
+  document.addEventListener('handbook:progress', syncProgressUI);
+  window.addEventListener('storage', (event) => {
+    if (event.key === PROGRESS_KEY) syncProgressUI();
+    if (event.key === BOOKMARKS_KEY) renderBookmarkList();
+    if (event.key === LAST_KEY) renderContinue();
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAll, { once: true });
+  } else {
+    initAll();
   }
-})();
-
-// Navbar progress ring: a compact handbook-completion indicator next to the
-// navbar actions, linked to the course index. Rendered twice (desktop actions
-// row and mobile top bar) and updated live via the handbook:progress event.
-(() => {
-    const STORAGE_KEY = 'handbook-progress';
-    const RING_CIRCUMFERENCE = 97.4; // r = 15.5 on a 36 viewBox
-
-    const isModulePath = (path) => /^\/docs\/week-\d+\/[^/]+\/$/.test(path);
-
-    const readState = () => {
-        try {
-            const parsed = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
-            return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch {
-            return {};
-        }
-    };
-
-    const getTotal = () => {
-        const attr = parseInt(document.body.dataset.handbookTotalModules, 10);
-        if (attr > 0) return attr;
-        const nav = document.querySelector('.docs-sidebar .section-nav');
-        if (nav) return [...nav.querySelectorAll('a[href]')].filter((a) => isModulePath(a.getAttribute('href'))).length;
-        return 0;
-    };
-
-    const buildRing = () => {
-        const ring = document.createElement('a');
-        ring.className = 'handbook-ring';
-        ring.href = '/docs/';
-        ring.innerHTML =
-            '<svg class="handbook-ring__svg" viewBox="0 0 36 36" aria-hidden="true">' +
-            '<circle class="handbook-ring__track" cx="18" cy="18" r="15.5"></circle>' +
-            '<circle class="handbook-ring__bar" cx="18" cy="18" r="15.5"></circle>' +
-            '</svg>' +
-            '<span class="handbook-ring__label">0%</span>';
-        return ring;
-    };
-
-    const render = () => {
-        const rings = document.querySelectorAll('.handbook-ring');
-        if (!rings.length) return;
-        const done = Object.keys(readState()).filter(isModulePath).length;
-        const total = getTotal();
-        const pct = total ? Math.round((done / total) * 100) : 0;
-        rings.forEach((ring) => {
-            ring.querySelector('.handbook-ring__bar').style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct / 100));
-            const label = ring.querySelector('.handbook-ring__label');
-            if (label) label.textContent = pct + '%';
-            const text = total ? 'Handbook progress: ' + pct + '% (' + done + ' of ' + total + ' modules complete)' : 'Handbook progress';
-            ring.title = text;
-            ring.setAttribute('aria-label', text);
-        });
-    };
-
-    const init = () => {
-        // Desktop: inside the collapsed-offcanvas row, ahead of the search button.
-        const desktopBody = document.querySelector('#offcanvasNavMain .offcanvas-body');
-        if (desktopBody && !desktopBody.querySelector('.handbook-ring')) {
-            const ring = buildRing();
-            ring.classList.add('d-none', 'd-lg-inline-flex');
-            const search = document.getElementById('searchToggleDesktop');
-            if (search) desktopBody.insertBefore(ring, search);
-            else desktopBody.append(ring);
-        }
-        // Mobile: in the top bar, ahead of the mobile search button.
-        const container = document.querySelector('header.navbar > div[class*="container"]');
-        if (container && !container.querySelector(':scope > .handbook-ring')) {
-            const ring = buildRing();
-            ring.classList.add('d-lg-none');
-            const anchor = document.getElementById('searchToggleMobile');
-            if (anchor) container.insertBefore(ring, anchor);
-            else container.append(ring);
-        }
-        render();
-    };
-
-    document.addEventListener('handbook:progress', render);
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init, { once: true });
-    } else {
-        init();
-    }
-})();
-
-// Week badges on the course cards: the catalogue cards show "N/M done" for
-// their week; the week-page module cards show a completed chip when their
-// module is marked complete.
-(() => {
-    const STORAGE_KEY = 'handbook-progress';
-    const CHECK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l6 6L20 6" /></svg>';
-
-    const isModulePath = (path) => /^\/docs\/week-\d+\/[^/]+\/$/.test(path);
-    const isWeekPath = (path) => /^\/docs\/week-\d+\/$/.test(path);
-
-    const readState = () => {
-        try {
-            const parsed = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
-            return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch {
-            return {};
-        }
-    };
-
-    const ensureBadge = (card) => {
-        let badge = card.querySelector(':scope > .course-index__card-top > .course-index__badge');
-        if (!badge) {
-            badge = document.createElement('span');
-            badge.className = 'course-index__badge';
-            const top = card.querySelector('.course-index__card-top');
-            const count = top ? top.querySelector('.course-index__count') : null;
-            if (count) top.insertBefore(badge, count);
-            else if (top) top.append(badge);
-            else return null;
-        }
-        return badge;
-    };
-
-    const render = () => {
-        const state = readState();
-        document.querySelectorAll('.course-index__card').forEach((card) => {
-            const explore = card.querySelector('.course-index__explore[href]');
-            const weekHref = explore ? explore.getAttribute('href') : '';
-            const moduleLink = card.querySelector('h3 a[href]');
-            const moduleHref = moduleLink ? moduleLink.getAttribute('href') : '';
-
-            if (isWeekPath(weekHref)) {
-                const total = parseInt(card.dataset.totalModules, 10) || 0;
-                const done = Object.keys(state).filter((h) => h.startsWith(weekHref) && isModulePath(h)).length;
-                const complete = total > 0 && done === total;
-                if (!total) return;
-                const badge = ensureBadge(card);
-                if (!badge) return;
-                badge.innerHTML = '<b>' + done + '</b>&#8202;/&#8202;' + total + ' done';
-                badge.dataset.state = complete ? 'done' : 'open';
-                badge.setAttribute('aria-label', done + ' of ' + total + ' modules complete');
-                card.classList.toggle('is-complete', complete);
-            } else if (isModulePath(moduleHref)) {
-                const complete = Boolean(state[moduleHref]);
-                card.classList.toggle('is-complete', complete);
-                const badge = ensureBadge(card);
-                if (!badge) return;
-                if (complete) {
-                    badge.innerHTML = CHECK_SVG + '<span>Completed</span>';
-                    badge.dataset.state = 'done';
-                } else {
-                    badge.remove();
-                }
-            }
-        });
-    };
-
-    document.addEventListener('handbook:progress', render);
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', render, { once: true });
-    } else {
-        render();
-    }
-})();
-
-// Bookmarks: save modules with a star toggle in the page header; the handbook
-// index renders the saved list from localStorage. No backend.
-(() => {
-    const STORAGE_KEY = 'handbook-bookmarks';
-    const STAR_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.75l-6.172 3.655l1.179 -6.873l-5.004 -4.867l6.9 -1.002l3.097 -6.163l3.096 6.163l6.9 1.002l-5.004 4.867l1.179 6.873z" /></svg>';
-
-    const isModulePath = (path) => /^\/docs\/week-\d+\/[^/]+\/$/.test(path);
-
-    const normalizePath = () => {
-        let path = window.location.pathname;
-        if (!path.endsWith('/')) path += '/';
-        return path;
-    };
-
-    const readState = () => {
-        try {
-            const parsed = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
-            return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch {
-            return {};
-        }
-    };
-
-    const writeState = (state) => {
-        try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch {
-            // The toggle still works per page view when storage is blocked.
-        }
-    };
-
-    const escapeHtml = (value) =>
-        String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-    const initBookmarkToggle = () => {
-        const header = document.querySelector('.docs-content .page-header');
-        const path = normalizePath();
-        if (!header || !isModulePath(path) || header.querySelector('.docs-bookmark-toggle')) return;
-
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'docs-bookmark-toggle';
-        const icon = document.createElement('span');
-        icon.className = 'docs-bookmark-toggle__icon';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.innerHTML = STAR_SVG;
-        const label = document.createElement('span');
-        label.className = 'docs-bookmark-toggle__label';
-        button.append(icon, label);
-
-        const actions =
-            header.querySelector('.docs-page-actions') ||
-            (() => {
-                const div = document.createElement('div');
-                div.className = 'docs-page-actions';
-                header.append(div);
-                return div;
-            })();
-        const complete = actions.querySelector('.docs-complete-toggle');
-        if (complete) complete.after(button);
-        else actions.prepend(button);
-
-        const setSaved = (saved) => {
-            button.classList.toggle('is-bookmarked', saved);
-            button.setAttribute('aria-pressed', String(saved));
-            button.setAttribute('aria-label', saved ? 'Saved to bookmarks; select to remove' : 'Bookmark this module');
-            button.title = saved ? 'Remove from bookmarks' : 'Bookmark this module';
-            label.textContent = saved ? 'Saved' : 'Bookmark';
-        };
-
-        setSaved(Boolean(readState()[path]));
-
-        button.addEventListener('click', () => {
-            const state = readState();
-            const nowSaved = !state[path];
-            if (nowSaved) state[path] = document.title.replace(/ \| .*$/, '');
-            else delete state[path];
-            writeState(state);
-            setSaved(nowSaved);
-        });
-    };
-
-    const renderBookmarkList = () => {
-        const slot = document.querySelector('[data-handbook-bookmarks]');
-        if (!slot) return;
-        const entries = Object.entries(readState()).filter(([href]) => isModulePath(href));
-        if (!entries.length) {
-            slot.innerHTML = '';
-            return;
-        }
-        slot.innerHTML =
-            '<div class="course-index__bookmarks"><div class="course-index__bookmarks-head">Your bookmarks</div>' +
-            entries
-                .map(
-                    ([href, title]) =>
-                        '<div class="course-index__bookmark" data-href="' + escapeHtml(href) + '">' +
-                        '<a href="' + escapeHtml(href) + '"><span class="course-index__bookmark-star">' + STAR_SVG + '</span><strong>' + escapeHtml(title || href) + '</strong></a>' +
-                        '<button type="button" class="course-index__bookmark-remove" aria-label="Remove bookmark: ' + escapeHtml(title || href) + '">&times;</button>' +
-                        '</div>'
-                )
-                .join('') +
-            '</div>';
-
-        slot.querySelectorAll('.course-index__bookmark-remove').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const row = btn.closest('.course-index__bookmark');
-                if (!row) return;
-                const state = readState();
-                delete state[row.dataset.href];
-                writeState(state);
-                renderBookmarkList();
-            });
-        });
-    };
-
-    const init = () => {
-        initBookmarkToggle();
-        renderBookmarkList();
-    };
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init, { once: true });
-    } else {
-        init();
-    }
 })();

@@ -1,10 +1,8 @@
 ---
 title: "Kubernetes Production Concepts"
-description: "AI Platform Engineering Handbook - Week 1 - Advanced DevOps"
+description: "Understand Kubernetes control plane and worker architecture, pod lifecycles, autoscaling, RBAC, storage classes, and production cluster networking."
 weight: 30
 toc: true
----
-
 ---
 
 ## 1. Kubernetes Architecture Overview

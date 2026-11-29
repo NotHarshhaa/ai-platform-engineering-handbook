@@ -1,13 +1,9 @@
 ---
 title: "Rapid Prototyping & AI Solution Development"
-description: "AI Platform Engineering Handbook - Week 17 - Rapid Prototyping & AI Solution Development"
+description: "Accelerate from customer problem to validated Proof of Concept (PoC) using rapid AI prototyping and iterative stakeholder feedback."
 weight: 162
 toc: true
 ---
-
----
-
-# Rapid Prototyping & AI Solution Development
 
 ## The Big Picture First
 

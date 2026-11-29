@@ -1,10 +1,8 @@
 ---
 title: "Agent Frameworks"
-description: "AI Platform Engineering Handbook - Week 8 - Agent Frameworks"
-weight: 70
+description: "Evaluate and build with leading agent frameworks including LangChain, LangGraph, AutoGen, and CrewAI for single- and multi-agent workflows."
+weight: 72
 toc: true
----
-
 ---
 
 ## 1. LangChain

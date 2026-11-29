@@ -1,13 +1,9 @@
 ---
 title: "Customer Engineering & Communication"
-description: "AI Platform Engineering Handbook - Week 17 - Customer Engineering & Communication"
+description: "Communicate complex AI architectures, tradeoffs, reliability metrics, and operational handoffs clearly to executive and engineering stakeholders."
 weight: 164
 toc: true
 ---
-
----
-
-# Customer Engineering & Communication
 
 ## The Big Picture First
 

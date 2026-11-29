@@ -1,10 +1,8 @@
 ---
 title: "Tool Calling"
-description: "AI Platform Engineering Handbook - Week 9 - Tool Calling"
+description: "Enable reliable function calling, dynamic tool selection, schema-constrained structured outputs, and resilient external API integrations."
 weight: 82
 toc: true
----
-
 ---
 
 ## 1. Function Calling

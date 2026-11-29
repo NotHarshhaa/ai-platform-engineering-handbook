@@ -1,10 +1,8 @@
 ---
 title: "Python Programming Fundamentals"
-description: "AI Platform Engineering Handbook - Week 2 - Python for AI & AI Engineering"
+description: "Build core Python fluency covering data types, collections, control flow, functions, error handling, and clean coding habits for AI systems."
 weight: 10
 toc: true
----
-
 ---
 
 ## The Big Picture First

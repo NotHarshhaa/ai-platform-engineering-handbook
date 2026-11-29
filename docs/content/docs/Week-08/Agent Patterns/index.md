@@ -1,10 +1,8 @@
 ---
 title: "Agent Patterns"
-description: "AI Platform Engineering Handbook - Week 8 - Agent Patterns"
+description: "Implement proven agentic architectures including ReAct, Planner-Executor, Router, and reflection loops for reliable task completion."
 weight: 71
 toc: true
----
-
 ---
 
 ## 1. ReAct Pattern

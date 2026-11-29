@@ -1,0 +1,15 @@
+{{ define "main" }}
+<div class="legal-page">
+  <article class="docs-content legal-page__card">
+    <div class="page-header">
+      <div>
+        <h1>{{ .Title }}</h1>
+        <p class="page-header-meta">
+          <span>{{ i18n "last_updated" }} {{ .Lastmod.Format "January 2, 2006" }}</span>
+        </p>
+      </div>
+    </div>
+    {{ .Content }}
+  </article>
+</div>
+{{ end }}

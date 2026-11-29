@@ -1,10 +1,8 @@
 ---
 title: "Advanced Python for AI"
-description: "AI Platform Engineering Handbook - Week 2 - Python for AI & AI Engineering"
+description: "Master OOP, dataclasses, iterators, generators, decorators, async programming, and typing patterns used across modern AI frameworks."
 weight: 20
 toc: true
----
-
 ---
 
 ## The Big Picture First

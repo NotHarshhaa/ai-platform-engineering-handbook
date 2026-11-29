@@ -1,13 +1,9 @@
 ---
 title: "Computer Vision & Image Models"
-description: "AI Platform Engineering Handbook - Week 15 - Computer Vision & Image Models"
+description: "Build visual AI pipelines using Vision Transformers (ViT), CLIP multimodal embeddings, and image understanding architectures."
 weight: 141
 toc: true
 ---
-
----
-
-# Computer Vision & Image Models
 
 ## The Big Picture First
 

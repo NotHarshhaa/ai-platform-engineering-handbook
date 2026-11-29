@@ -84,6 +84,7 @@
     .card {
       margin-bottom: 0.65rem !important;
       border: 1px solid var(--sera-border);
+      border-left: 2px solid var(--sera-border);
       border-radius: 0;
       background: var(--sera-card);
       transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -94,8 +95,31 @@
       }
     }
 
+    &.selected .card {
+      border-color: var(--sera-fg);
+      border-left-width: 3px;
+      background-color: var(--sera-hatch-bg);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 2px,
+        var(--sera-hatch) 2px,
+        var(--sera-hatch) 3px
+      );
+    }
+
     .card-body {
       padding: 0.85rem 1rem;
+    }
+
+    .search-result__section {
+      margin-bottom: 0.28rem;
+      color: var(--sera-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.64rem;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
     .title {

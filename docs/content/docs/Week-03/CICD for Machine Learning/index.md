@@ -1,11 +1,9 @@
 ---
 title: "CI/CD for Machine Learning"
-description: "AI Platform Engineering Handbook - Week 3 - MLOps Engineering"
+description: "Automate training, evaluation, continuous training triggers, and gated promotion pipelines in production MLOps CI/CD workflows."
 weight: 30
 toc: true
 slug: "cicd-for-machine-learning"
----
-
 ---
 
 ## 1. ML Pipeline Architecture

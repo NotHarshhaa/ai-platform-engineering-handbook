@@ -1,10 +1,8 @@
 ---
 title: "AI Observability & Production Monitoring"
-description: "AI Platform Engineering Handbook - Week 10 - AI Observability & Production Monitoring"
+description: "Monitor LLM latency, token cost, retrieval quality, and trace trees in production using LangSmith, LangFuse, and Arize Phoenix."
 weight: 90
 toc: true
----
-
 ---
 
 ## 1. AI Observability

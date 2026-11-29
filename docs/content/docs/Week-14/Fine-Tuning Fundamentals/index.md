@@ -1,13 +1,9 @@
 ---
 title: "Fine-Tuning Fundamentals"
-description: "AI Platform Engineering Handbook - Week 14 - Fine-Tuning Fundamentals"
+description: "Master transfer learning, supervised instruction tuning, dataset curation, and evaluation strategies for customizing foundation models."
 weight: 131
 toc: true
 ---
-
----
-
-# Fine-Tuning Fundamentals
 
 ## The Big Picture First
 

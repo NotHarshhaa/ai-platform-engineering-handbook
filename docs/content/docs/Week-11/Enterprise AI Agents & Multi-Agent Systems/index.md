@@ -1,13 +1,9 @@
 ---
 title: "Enterprise AI Agents & Multi-Agent Systems"
-description: "AI Platform Engineering Handbook - Week 11 - Enterprise AI Agents & Multi-Agent Systems"
+description: "Build specialized enterprise DevOps, SRE, and security agents coordinated in governed multi-agent topologies with human oversight."
 weight: 100
 toc: true
 ---
-
----
-
-# Enterprise AI Agents & Multi-Agent Systems
 
 ## 1. Enterprise Agent Design
 

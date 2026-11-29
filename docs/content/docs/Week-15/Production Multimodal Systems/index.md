@@ -1,13 +1,9 @@
 ---
 title: "Production Multimodal Systems"
-description: "AI Platform Engineering Handbook - Week 15 - Production Multimodal Systems"
+description: "Combine vision-language models, retrieval-augmented vision, and multimodal RAG into unified, low-latency production AI pipelines."
 weight: 143
 toc: true
 ---
-
----
-
-# Production Multimodal Systems
 
 ## The Big Picture First
 

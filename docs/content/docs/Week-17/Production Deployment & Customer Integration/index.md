@@ -1,13 +1,9 @@
 ---
 title: "Production Deployment & Customer Integration"
-description: "AI Platform Engineering Handbook - Week 17 - Production Deployment & Customer Integration"
+description: "Transition validated AI prototypes into resilient customer cloud environments with enterprise API, security, and SSO integration."
 weight: 163
 toc: true
 ---
-
----
-
-# Production Deployment & Customer Integration
 
 ## The Big Picture First
 

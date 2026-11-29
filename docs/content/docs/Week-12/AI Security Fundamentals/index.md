@@ -1,13 +1,9 @@
 ---
 title: "AI Security Fundamentals"
-description: "AI Platform Engineering Handbook - Week 12 - AI Security Fundamentals"
-weight: 113
+description: "Analyze the LLM threat landscape, adversarial attack surfaces, and OWASP Top 10 vulnerabilities for production generative AI applications."
+weight: 111
 toc: true
 ---
-
----
-
-# AI Security Fundamentals
 
 ## The Big Picture First
 

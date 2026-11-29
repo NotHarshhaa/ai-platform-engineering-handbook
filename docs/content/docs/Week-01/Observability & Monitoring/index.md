@@ -1,10 +1,8 @@
 ---
 title: "Observability & Monitoring"
-description: "AI Platform Engineering Handbook - Week 1 - Advanced DevOps"
+description: "Implement metrics, logs, and distributed traces using Golden Signals, Prometheus, Grafana, OpenTelemetry, and SLO-driven incident alerting."
 weight: 40
 toc: true
----
-
 ---
 
 ## 1. Observability Principles

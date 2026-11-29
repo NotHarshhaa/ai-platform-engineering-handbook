@@ -1,10 +1,8 @@
 ---
 title: "LLMOps Foundations & AI Delivery"
-description: "AI Platform Engineering Handbook - Week 10 - LLMOps Foundations & AI Delivery"
+description: "Operationalize LLM applications with prompt versioning, model registries, evaluation gates, and automated AI CI/CD release workflows."
 weight: 92
 toc: true
----
-
 ---
 
 ## 1. LLMOps Fundamentals

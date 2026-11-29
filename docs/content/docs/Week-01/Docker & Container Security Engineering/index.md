@@ -1,10 +1,8 @@
 ---
 title: "Docker & Container Security Engineering"
-description: "AI Platform Engineering Handbook - Week 1 - Advanced DevOps"
+description: "Build minimal, non-root, multi-stage Docker containers with layer optimization, vulnerability scanning, SBOM generation, and runtime hardening."
 weight: 20
 toc: true
----
-
 ---
 
 ## 1. Containerization Fundamentals

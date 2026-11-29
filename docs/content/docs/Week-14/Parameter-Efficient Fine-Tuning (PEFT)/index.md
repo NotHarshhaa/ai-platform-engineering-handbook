@@ -1,13 +1,9 @@
 ---
 title: "Parameter-Efficient Fine-Tuning (PEFT)"
-description: "AI Platform Engineering Handbook - Week 14 - Parameter-Efficient Fine-Tuning (PEFT)"
-weight: 133
+description: "Fine-tune large language models on modest GPU budgets using PEFT methods, Low-Rank Adaptation (LoRA), and quantized QLoRA."
+weight: 132
 toc: true
 ---
-
----
-
-# Parameter-Efficient Fine-Tuning (PEFT)
 
 ## The Big Picture First
 

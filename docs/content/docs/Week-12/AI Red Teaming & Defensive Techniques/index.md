@@ -1,13 +1,9 @@
 ---
 title: "AI Red Teaming & Defensive Techniques"
-description: "AI Platform Engineering Handbook - Week 12 - AI Red Teaming & Defensive Techniques"
+description: "Conduct structured AI red teaming, adversarial prompt testing, and prompt injection evaluations to harden models against real-world exploits."
 weight: 112
 toc: true
 ---
-
----
-
-# AI Red Teaming & Defensive Techniques
 
 ## The Big Picture First
 

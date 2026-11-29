@@ -1,13 +1,9 @@
 ---
 title: "AI Product Development"
-description: "AI Platform Engineering Handbook - Week 16 - AI Product Development"
+description: "Translate AI capabilities into user-centered products across the AI product lifecycle, requirements definition, evaluation, and AI UX patterns."
 weight: 151
 toc: true
 ---
-
----
-
-# AI Product Development
 
 ## The Big Picture First
 

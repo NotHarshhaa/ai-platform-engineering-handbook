@@ -1,6 +1,6 @@
 # Hugo
 title = "AI Platform Engineering Handbook"
-description = "A comprehensive 30-day journey through Advanced DevOps, MLOps, Platform Engineering, and AI Platform Integration."
+description = "A comprehensive 17-week, 56-module handbook progressing from cloud-native DevOps and MLOps to RAG, agentic systems, AI security, GPU infrastructure, and enterprise delivery."
 images = ["cover.png"]
 
 # mainSections
@@ -11,7 +11,7 @@ math = false # false (default) or true
 mathEngine = "KaTeX" # "KaTeX" (default) or "MathJax"
 
 [social]
-  twitter = "getdoks"
+  twitter = ""
 
 # Doks (@thulite/doks-core)
 [doks]
@@ -80,7 +80,7 @@ mathEngine = "KaTeX" # "KaTeX" (default) or "MathJax"
   editPage = false # false (default) or true
   lastMod = false # false (default) or true
   repoHost = "GitHub" # GitHub (default), Gitea, GitLab, Bitbucket, or BitbucketServer
-  docsRepo = "https://github.com/h-enk/doks"
+  docsRepo = "https://github.com/NotHarshhaa/ai-platform-engineering-handbook"
   docsRepoBranch = "main" # main (default), master, or <branch name>
   docsRepoSubPath = "" # "" (none, default) or <sub path>
 
@@ -137,8 +137,8 @@ mathEngine = "KaTeX" # "KaTeX" (default) or "MathJax"
   [seo.schemas]
     type = "Organization" # Organization (default) or Person
     logo = "favicon-512x512.png" # Logo of Organization — favicon-512x512.png (default)
-    name = "Thulite" # Name of Organization or Person
-    sameAs = [] # E.g. ["https://github.com/thuliteio/thulite", "https://fosstodon.org/@thulite"]
+    name = "AI Platform Engineering Handbook" # Name of Organization or Person
+    sameAs = ["https://github.com/NotHarshhaa/ai-platform-engineering-handbook"] # E.g. ["https://github.com/thuliteio/thulite", "https://fosstodon.org/@thulite"]
     images = ["cover.png"] # ["cover.png"] (default)
     article = [] # Article sections
     newsArticle = [] # NewsArticle sections

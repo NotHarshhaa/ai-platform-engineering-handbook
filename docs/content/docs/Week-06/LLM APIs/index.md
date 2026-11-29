@@ -1,10 +1,8 @@
 ---
 title: "LLM APIs"
-description: "AI Platform Engineering Handbook - Week 6 - LLM APIs"
-weight: 50
+description: "Integrate production foundation models across OpenAI, Anthropic, Gemini, and Azure OpenAI APIs with streaming, retries, and cost controls."
+weight: 52
 toc: true
----
-
 ---
 
 ## 1. OpenAI APIs

@@ -1,10 +1,8 @@
 ---
 title: "Python for Data & ML"
-description: "AI Platform Engineering Handbook - Week 2 - Python for AI & AI Engineering"
+description: "Work efficiently with NumPy arrays, vectorized computation, Pandas DataFrames, and data preprocessing pipelines for machine learning workflows."
 weight: 30
 toc: true
----
-
 ---
 
 ## The Big Picture First

@@ -1,10 +1,8 @@
 ---
 title: "GitOps & Continuous Delivery"
-description: "AI Platform Engineering Handbook - Week 4 - Platform Engineering"
+description: "Implement declarative GitOps workflows for Kubernetes using ArgoCD reconciliation loops, Helm charts, and automated drift remediation."
 weight: 20
 toc: true
----
-
 ---
 
 ## 1. GitOps Principles

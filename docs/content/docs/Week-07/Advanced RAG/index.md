@@ -1,10 +1,8 @@
 ---
 title: "Advanced RAG"
-description: "AI Platform Engineering Handbook - Week 7 - Advanced RAG"
+description: "Scale RAG accuracy with multi-document retrieval, parent-child chunk hierarchies, recursive retrieval, query transformation, and re-ranking."
 weight: 61
 toc: true
----
-
 ---
 
 ## 1. Multi-Document RAG

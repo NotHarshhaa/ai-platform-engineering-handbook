@@ -1,10 +1,8 @@
 ---
 title: "Advanced Deployment Strategies"
-description: "AI Platform Engineering Handbook - Week 5 - AI Platform Integration"
+description: "Ship zero-downtime AI updates using blue-green cutovers, canary releases, progressive delivery controllers, and automated traffic splitting."
 weight: 20
 toc: true
----
-
 ---
 
 ## 1. Blue-Green Deployment Strategy

@@ -1,10 +1,8 @@
 ---
 title: "Model Packaging & Serving"
-description: "AI Platform Engineering Handbook - Week 3 - MLOps Engineering"
+description: "Serialize, package, and serve machine learning models over REST APIs for both low-latency real-time inference and high-throughput batch jobs."
 weight: 20
 toc: true
----
-
 ---
 
 ## 1. Model Serialization Techniques

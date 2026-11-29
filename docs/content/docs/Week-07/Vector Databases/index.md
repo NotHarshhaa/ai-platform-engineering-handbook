@@ -1,10 +1,8 @@
 ---
 title: "Vector Databases"
-description: "AI Platform Engineering Handbook - Week 7 - Vector Databases"
+description: "Understand vector indexing internals and operate production vector stores including Pinecone, Qdrant, and ChromaDB with metadata filtering."
 weight: 62
 toc: true
----
-
 ---
 
 ## 1. Vector Database Architecture

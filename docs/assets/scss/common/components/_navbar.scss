@@ -190,6 +190,32 @@
     transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
   }
 
+  #searchToggleDesktop.search-toggle--with-kbd {
+    @include media-breakpoint-up(lg) {
+      width: auto;
+      gap: 0.45rem;
+      padding: 0 0.55rem !important;
+    }
+  }
+
+  .search-toggle__kbd {
+    display: none;
+
+    @include media-breakpoint-up(lg) {
+      display: inline-block;
+      padding: 0.14rem 0.35rem;
+      border: 1px solid var(--sera-border);
+      border-radius: 0;
+      background: var(--sera-soft);
+      color: var(--sera-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.62rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+  }
+
   #buttonColorMode,
   #socialMenu .nav-link,
   #socialMenu .social-link {

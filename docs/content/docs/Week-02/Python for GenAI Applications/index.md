@@ -1,10 +1,8 @@
 ---
 title: "Python for GenAI Applications"
-description: "AI Platform Engineering Handbook - Week 2 - Python for AI & AI Engineering"
+description: "Build production GenAI services with FastAPI, REST API integrations, structured JSON handling, async clients, and vector database workflows."
 weight: 40
 toc: true
----
-
 ---
 
 ## The Big Picture First
