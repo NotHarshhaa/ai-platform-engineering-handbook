@@ -3,11 +3,24 @@
 // =============================================================================
 
 .sticky-top > .navbar {
+  position: relative;
   min-height: 4.25rem;
   border-bottom: 1px solid var(--sera-border);
-  background: color-mix(in srgb, var(--sera-card) 92%, transparent);
+  background: transparent;
   box-shadow: none;
-  backdrop-filter: blur(8px);
+
+  // Apply the frosted-glass background on a pseudo-element rather than `.navbar`
+  // itself so `backdrop-filter` does not turn `.navbar` into a containing block
+  // for `position: fixed` offcanvas drawers and backdrops.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--sera-card) 92%, transparent);
+    backdrop-filter: blur(8px);
+  }
 
   width: 100%;
 

@@ -21,6 +21,31 @@ html {
   }
 }
 
+// Bootstrap locks scrolling on `body`, which does not propagate to the viewport
+// when `html` has a non-visible `overflow-x`, and turns `body` into a scroll
+// container that breaks `position: sticky` on `.sticky-top`. Lock `html`
+// directly and keep `body` non-scrolling while a mobile/tablet offcanvas drawer
+// or modal is open.
+@media (max-width: 991.98px) {
+  html:has(.offcanvas.show, .offcanvas.showing) {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+
+    body {
+      overflow: visible !important;
+    }
+  }
+}
+
+html:has(.modal.show) {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+
+  body {
+    overflow: visible !important;
+  }
+}
+
 body {
   color: var(--sera-fg);
   background-color: var(--sera-bg);

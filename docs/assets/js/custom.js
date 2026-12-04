@@ -838,12 +838,34 @@
   };
 
   // ---------------------------------------------------------------------------
+  // Mobile/tablet offcanvas scroll lock (prevents background wheel/touch scroll)
+  // ---------------------------------------------------------------------------
+  const initOffcanvasScrollLock = () => {
+    const isLocked = () =>
+      window.innerWidth < 992 && Boolean(document.querySelector('.offcanvas.show, .offcanvas.showing'));
+
+    const blockScroll = (event) => {
+      if (!isLocked()) return;
+      const target = event.target instanceof Element ? event.target : null;
+      const scrollContainer = target ? target.closest('.offcanvas-body') : null;
+      if (scrollContainer && scrollContainer.scrollHeight > scrollContainer.clientHeight) {
+        return;
+      }
+      event.preventDefault();
+    };
+
+    document.addEventListener('wheel', blockScroll, { passive: false });
+    document.addEventListener('touchmove', blockScroll, { passive: false });
+  };
+
+  // ---------------------------------------------------------------------------
   // Bootstrap initialization
   // ---------------------------------------------------------------------------
   const initAll = () => {
     initThemeToggle();
     initSearchButtonBadge();
     initSidebarToggle();
+    initOffcanvasScrollLock();
     initModuleActions();
     rememberLastModule();
     initNavbarRings();
