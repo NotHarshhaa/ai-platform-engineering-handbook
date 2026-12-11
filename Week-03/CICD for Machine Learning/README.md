@@ -1,5 +1,33 @@
 # CI/CD for Machine Learning
 
+## The Big Picture First
+
+On the last two pages you trained and tracked a model, then packaged it as an API in a container. Done once, by hand, that's fine. But real models must be **retrained** regularly, **tested** before every release, and **deployed safely** again and again. Doing that manually is slow and error-prone. This page automates the whole journey.
+
+In Week 1 you learned CI/CD for normal software: on every change, build, test, and deploy automatically. ML needs all of that **plus** extra steps, because in ML three things can change, not one:
+
+| What changed? | Normal software | ML system |
+|---|---|---|
+| **Code** | Run CI/CD | Run CI/CD |
+| **Data** | (not applicable) | Validate data, maybe retrain |
+| **The world** (drift) | (not applicable) | Detect drift, retrain, re-evaluate |
+
+A helpful analogy: think of an **automated bakery production line**. Ingredients are inspected on arrival (**data validation**), the recipe is followed exactly by machines (**training pipeline**), every batch is taste-tested before it ships (**model evaluation**), new recipes go to a few shops first (**canary deployment**), and if customers complain, the line switches back to the old recipe (**rollback**). Nobody bakes by hand, but people still decide which recipes are allowed.
+
+```text
+ New code / new data / drift detected
+                │
+                ▼
+ ┌──── Training pipeline (CT) ────┐     ┌──── Deployment (CD) ────┐
+ │ fetch → validate data →         │     │ register → staging →     │
+ │ features → train → evaluate     │ ──► │ canary → production      │
+ └─────────────────────────────────┘     └────────────┬────────────┘
+                ▲                                      │
+                └──────── monitoring & drift ◄─────────┘
+```
+
+The three letters you'll see on this page: **CI** (Continuous Integration: test code, data, and models on every change), **CT** (Continuous Training: retrain automatically), and **CD** (Continuous Deployment: release validated models safely).
+
 ---
 
 ## 1. ML Pipeline Architecture
@@ -42,8 +70,7 @@ An automated training pipeline addresses all of these. Given a trigger (a schedu
 
 ```python
 from kfp import dsl, compiler
-from kfp.dsl import Dataset, Model, Metrics, Input, Output
-import kfp.components as comp
+from kfp.dsl import Artifact, Dataset, Model, Metrics, Input, Output
 
 @dsl.component(
     base_image="python:3.11-slim",
@@ -81,22 +108,26 @@ def validate_data(
     validation_passed: Output[Dataset]
 ):
     import pandas as pd
-    import great_expectations as ge
+    import great_expectations as gx   # GX 1.x API
     
     df = pd.read_parquet(input_dataset.path)
     
+    # Point Great Expectations at the in-memory DataFrame
+    context = gx.get_context()
+    batch = (context.data_sources.add_pandas("pandas")
+             .add_dataframe_asset(name="transactions")
+             .add_batch_definition_whole_dataframe("full")
+             .get_batch(batch_parameters={"dataframe": df}))
+    
     # Run data quality checks
-    ge_df = ge.from_pandas(df)
-    
-    results = ge_df.expect_column_values_to_not_be_null("transaction_amount")
-    if not results.success:
-        raise ValueError(f"Data validation failed: {results}")
-    
-    results = ge_df.expect_column_values_to_be_between(
-        "transaction_amount", min_value=0, max_value=1_000_000
-    )
-    if not results.success:
-        raise ValueError(f"Data validation failed: {results}")
+    for expectation in [
+        gx.expectations.ExpectColumnValuesToNotBeNull(column="transaction_amount"),
+        gx.expectations.ExpectColumnValuesToBeBetween(
+            column="transaction_amount", min_value=0, max_value=1_000_000),
+    ]:
+        result = batch.validate(expectation)
+        if not result.success:
+            raise ValueError(f"Data validation failed: {result}")
     
     # Pass through validated data
     df.to_parquet(validation_passed.path)
@@ -108,11 +139,11 @@ def validate_data(
 )
 def engineer_features(
     input_dataset: Input[Dataset],
-    feature_dataset: Output[Dataset]
+    feature_dataset: Output[Dataset],
+    preprocessors: Output[Artifact]
 ):
     import pandas as pd
     import joblib
-    from sklearn.preprocessing import StandardScaler, LabelEncoder
     import numpy as np
     
     df = pd.read_parquet(input_dataset.path)
@@ -122,24 +153,23 @@ def engineer_features(
     df['day_of_week'] = pd.to_datetime(df['timestamp']).dt.dayofweek
     df['amount_log'] = np.log1p(df['transaction_amount'])
     
-    # Encode categoricals
-    le = LabelEncoder()
-    df['merchant_category_encoded'] = le.fit_transform(df['merchant_category'])
+    # Encode categoricals with a fixed, saved mapping (serving must use the same one)
+    categories = sorted(df['merchant_category'].unique())
+    category_codes = {c: i for i, c in enumerate(categories)}
+    df['merchant_category_encoded'] = df['merchant_category'].map(category_codes)
     
-    # Scale numerical features
-    scaler = StandardScaler()
-    numerical_cols = ['amount_log', 'account_age_days']
-    df[numerical_cols] = scaler.fit_transform(df[numerical_cols])
+    # No scaling needed: tree models like XGBoost don't care about feature scale.
+    # (If you do scale, fit the scaler on the TRAINING split only, to avoid leakage.)
+    feature_columns = ['hour_of_day', 'day_of_week', 'amount_log',
+                       'merchant_category_encoded', 'account_age_days']
     
-    # Save preprocessors for serving
-    joblib.dump({
-        'label_encoder': le,
-        'scaler': scaler,
-        'feature_columns': ['hour_of_day', 'day_of_week', 'amount_log', 
-                            'merchant_category_encoded', 'account_age_days']
-    }, feature_dataset.path + '_preprocessors.pkl')
+    # Save preprocessing info for serving, as its own tracked pipeline artifact
+    joblib.dump({'category_codes': category_codes,
+                 'feature_columns': feature_columns}, preprocessors.path)
     
     df.to_parquet(feature_dataset.path)
+    feature_dataset.metadata.update(input_dataset.metadata)
+    feature_dataset.metadata['feature_columns'] = feature_columns
 
 @dsl.component(
     base_image="python:3.11",
@@ -171,6 +201,7 @@ def train_model(
         X, y, test_size=0.2, random_state=random_seed, stratify=y
     )
     
+    # MLflow server address comes from the MLFLOW_TRACKING_URI environment variable
     with mlflow.start_run() as run:
         # Log parameters
         mlflow.log_params({
@@ -189,12 +220,12 @@ def train_model(
             max_depth=max_depth,
             learning_rate=learning_rate,
             random_state=random_seed,
-            eval_metric='auc'
+            eval_metric='auc',
+            early_stopping_rounds=20   # stop if validation AUC stops improving
         )
         model.fit(
             X_train, y_train,
             eval_set=[(X_val, y_val)],
-            early_stopping_rounds=20,
             verbose=False
         )
         
@@ -247,8 +278,6 @@ def fraud_detection_training_pipeline(
         learning_rate=learning_rate,
         random_seed=random_seed
     )
-    
-    return train_task.outputs
 
 # Compile the pipeline
 compiler.Compiler().compile(
@@ -257,7 +286,9 @@ compiler.Compiler().compile(
 )
 ```
 
-This pipeline runs each step in a separate container, tracks all artifacts between steps, logs parameters and metrics to MLflow, and produces a registered model as output. The entire workflow can be triggered with a single API call or scheduled to run automatically.
+This pipeline runs each step in a separate container, tracks all artifacts between steps, logs parameters and metrics to MLflow, and produces a trained model artifact (registering it in the model registry is a later, gated step — see Model Promotion below). The entire workflow can be triggered with a single API call or scheduled to run automatically.
+
+How to read it: each `@dsl.component` function becomes **one container** that runs one step. `Input[...]` and `Output[...]` parameters are how steps pass files to each other; Kubeflow stores them and hands them to the next step. The `@dsl.pipeline` function wires the steps together into a graph (fetch → validate → features → train). Compiling produces a YAML file you upload to Kubeflow Pipelines (or Vertex AI Pipelines) to run.
 
 ---
 
@@ -454,12 +485,13 @@ jobs:
     - name: Compare against production baseline
       id: gate
       run: |
-        python scripts/compare_models.py \
-          --candidate-version ${{ github.event.inputs.model_version }} \
-          --baseline-stage Production \
-          --minimum-improvement -0.005  # Allow at most 0.5% degradation
-          
-        if [ $? -eq 0 ]; then
+        # --minimum-improvement -0.005 allows at most 0.5% degradation.
+        # (Wrapping the command in `if` matters: GitHub Actions stops a step at the
+        # first failing command, so a separate `if [ $? -eq 0 ]` line would never run.)
+        if python scripts/compare_models.py \
+             --candidate-version ${{ github.event.inputs.model_version }} \
+             --baseline-alias champion \
+             --minimum-improvement -0.005; then
           echo "approved=true" >> $GITHUB_OUTPUT
         else
           echo "approved=false" >> $GITHUB_OUTPUT
@@ -528,6 +560,8 @@ jobs:
           --status success \
           --slack-channel "#ml-deployments"
 ```
+
+Notice the `environment: staging` and `environment: production` lines. In GitHub, you can configure an environment to require a **manual approval** from named reviewers before the job runs. That's how this workflow puts a human checkpoint in front of production without anyone running scripts by hand. (In Week 4 you'll see how a GitOps setup replaces the `deploy_model.py` scripts with a commit to a Git repository, and Week 5 covers canary deployments in depth.)
 
 **The difference between ML CD and software CD** — software CD typically deploys immediately after tests pass. ML CD includes a monitoring period (the canary watch) where the new model runs on real traffic and automated systems check whether real-world behavior matches expectations. This monitoring period is ML-specific because model behavior can be subtly wrong in ways that only become apparent at real production scale with real user distributions.
 
@@ -645,8 +679,8 @@ def test_adversarial_inputs():
 **Fairness testing** checks that the model doesn't perform significantly differently across demographic groups:
 
 ```python
-def test_demographic_parity():
-    """Model should not have significantly different FPR across groups"""
+def test_false_positive_rate_parity():
+    """Model should not have a much higher false positive rate for any group"""
     for group in ['group_a', 'group_b', 'group_c']:
         group_data = test_data[test_data['demographic_group'] == group]
         
@@ -661,6 +695,8 @@ def test_demographic_parity():
             f"overall rate ({overall_fpr:.3f})"
         )
 ```
+
+Here, "false positive rate" means: of the legitimate transactions in a group, how many were wrongly flagged as fraud? If one group's legitimate customers get their cards blocked twice as often as everyone else, that's a fairness problem, even if overall accuracy looks fine. (`overall_fpr` is the same rate computed across all groups.)
 
 **Performance testing** ensures the model meets latency requirements:
 
@@ -748,7 +784,6 @@ def validate_training_data(df: pd.DataFrame) -> pd.DataFrame:
 **Distribution validation** checks that the data's statistical properties match expectations — catching data drift, pipeline bugs, and sampling errors:
 
 ```python
-import great_expectations as ge
 from scipy import stats
 
 def validate_data_distribution(
@@ -811,6 +846,8 @@ def validate_and_fail_if_needed(
     return results
 ```
 
+> **A practical warning about p-values on big data:** with millions of rows, the KS test will report a "significant" difference for shifts so tiny they don't matter. In practice, teams also look at the **size** of the change (the KS statistic itself, the mean change, or a drift score like PSI, covered in the drift section below) and only fail the pipeline when the shift is both significant and large.
+
 **Volume validation** ensures the data pipeline delivered approximately the expected amount of data:
 
 ```python
@@ -854,35 +891,36 @@ def validate_data_volume(
     )
 ```
 
-**Great Expectations** is the most widely used library for production data validation in ML pipelines, providing a rich suite of expectations and integration with pipeline orchestrators:
+**Great Expectations (GX)** is one of the most widely used libraries for production data validation in ML pipelines, providing a rich suite of expectations and integration with pipeline orchestrators. You group expectations into an **Expectation Suite** (a saved set of rules), then validate each new batch of data against it:
 
 ```python
-import great_expectations as ge
+import great_expectations as gx   # GX 1.x API
 
-def create_expectation_suite(suite_name: str) -> ge.ExpectationSuite:
-    context = ge.get_context()
-    suite = context.create_expectation_suite(suite_name, overwrite_existing=True)
-    
-    validator = context.get_validator(
-        batch_request=...,
-        expectation_suite=suite
-    )
-    
-    validator.expect_column_values_to_not_be_null("transaction_amount")
-    validator.expect_column_values_to_be_between(
-        "transaction_amount", min_value=0, max_value=1_000_000
-    )
-    validator.expect_column_proportion_of_unique_values_to_be_between(
-        "transaction_id", min_value=0.99  # Almost all IDs should be unique
-    )
-    validator.expect_column_values_to_be_in_set(
-        "merchant_category", 
-        ['grocery', 'electronics', 'restaurant', 'travel', 'other']
-    )
-    
-    validator.save_expectation_suite()
-    return suite
+context = gx.get_context()
+
+# 1. Define the rules once, as a named suite
+suite = context.suites.add(gx.ExpectationSuite(name="transactions_suite"))
+suite.add_expectation(gx.expectations.ExpectColumnValuesToNotBeNull(column="transaction_amount"))
+suite.add_expectation(gx.expectations.ExpectColumnValuesToBeBetween(
+    column="transaction_amount", min_value=0, max_value=1_000_000))
+suite.add_expectation(gx.expectations.ExpectColumnProportionOfUniqueValuesToBeBetween(
+    column="transaction_id", min_value=0.99))   # almost all IDs should be unique
+suite.add_expectation(gx.expectations.ExpectColumnValuesToBeInSet(
+    column="merchant_category",
+    value_set=["grocery", "electronics", "restaurant", "travel", "other"]))
+
+# 2. Validate a batch of data against the suite
+batch = (context.data_sources.add_pandas("pandas")
+         .add_dataframe_asset(name="transactions")
+         .add_batch_definition_whole_dataframe("full")
+         .get_batch(batch_parameters={"dataframe": df}))
+result = batch.validate(suite)
+
+if not result.success:
+    raise ValueError("Data validation failed; see the GX report for details")
 ```
+
+> **Older code you'll see online:** before GX 1.0 (2024), tutorials used `ge.from_pandas(df)`, `context.create_expectation_suite(...)` and `validator.expect_...()` methods. Those APIs were removed in 1.0; the class-based `gx.expectations.Expect...` style above replaces them. **Pandera** (shown earlier) is a lighter-weight alternative that many teams prefer for schema checks inside Python code.
 
 ---
 
@@ -1037,7 +1075,7 @@ def record_evaluation_results(
     approved: bool,
     approver: str = "automated"
 ):
-    client = mlflow.tracking.MlflowClient()
+    client = mlflow.MlflowClient()
     
     # Log all metrics
     for metric_name, value in evaluation_results.items():
@@ -1066,7 +1104,7 @@ def record_evaluation_results(
         name="fraud-detection",
         version=model_version,
         key="eval.timestamp",
-        value=datetime.utcnow().isoformat()
+        value=datetime.now(timezone.utc).isoformat()   # from datetime import datetime, timezone
     )
 ```
 
@@ -1095,7 +1133,7 @@ class ModelPromotionController:
     def __init__(self, model_name: str, candidate_version: str):
         self.model_name = model_name
         self.candidate_version = candidate_version
-        self.client = mlflow.tracking.MlflowClient()
+        self.client = MlflowClient()   # from mlflow import MlflowClient
     
     def can_promote_to_staging(self) -> tuple[bool, str]:
         """Check if model passed evaluation gates"""
@@ -1123,17 +1161,16 @@ class ModelPromotionController:
             logging.error(f"Cannot promote to staging: {reason}")
             return False
         
-        self.client.transition_model_version_stage(
-            name=self.model_name,
-            version=self.candidate_version,
-            stage="Staging"
+        # Mark this version as the challenger (MLflow alias)
+        self.client.set_registered_model_alias(
+            self.model_name, "challenger", self.candidate_version
         )
         
         # Trigger deployment to staging environment
         self._deploy_to_environment("staging", traffic_pct=100)
         self._run_staging_smoke_tests()
         
-        logging.info(f"Successfully promoted {self.candidate_version} to Staging")
+        logging.info(f"Successfully promoted {self.candidate_version} to staging (@challenger)")
         return True
     
     def promote_to_canary(self, initial_traffic_pct: int = 5) -> bool:
@@ -1174,15 +1211,15 @@ class ModelPromotionController:
                     self._drain_canary_traffic()
                     return False
         
-        # Archive previous production model
-        self._archive_previous_production()
+        # Remember the old champion so we can roll back to it
+        old = self.client.get_model_version_by_alias(self.model_name, "champion")
+        self.client.set_registered_model_alias(self.model_name, "previous-champion", old.version)
         
-        # Update registry
-        self.client.transition_model_version_stage(
-            name=self.model_name,
-            version=self.candidate_version,
-            stage="Production"
+        # Update registry: the candidate is now the champion
+        self.client.set_registered_model_alias(
+            self.model_name, "champion", self.candidate_version
         )
+        self.client.delete_registered_model_alias(self.model_name, "challenger")
         
         return True
 ```
@@ -1304,15 +1341,12 @@ def compute_user_features(
     return user_features
 
 if __name__ == "__main__":
-    # Deploy as a scheduled Prefect deployment
-    from prefect.deployments import Deployment
-    
-    deployment = Deployment.build_from_flow(
-        flow=compute_user_features,
+    # Run this flow on a schedule (Prefect 2.x/3.x): 2am every day
+    compute_user_features.serve(
         name="daily-user-features",
-        schedule={"cron": "0 2 * * *"}  # Run at 2am daily
+        cron="0 2 * * *",
+        parameters={"start_time": "...", "end_time": "..."},  # usually computed inside the flow
     )
-    deployment.apply()
 ```
 
 **Real-time feature computation** for serving uses the same feature logic but runs on-demand for a specific user/entity at request time:
@@ -1403,7 +1437,6 @@ def check_new_data_volume(
 @task
 def check_performance_degradation(
     model_name: str,
-    stage: str = "Production",
     degradation_threshold: float = 0.02
 ) -> tuple[bool, dict]:
     """Check if production model performance has degraded below threshold"""
@@ -1442,24 +1475,26 @@ def check_data_drift(
     drift_threshold: float = 0.1
 ) -> tuple[bool, dict]:
     """Check if input data distribution has drifted significantly"""
-    from evidently.metric_preset import DataDriftPreset
-    from evidently.report import Report
+    from evidently import Report               # Evidently 0.7+ API
+    from evidently.presets import DataDriftPreset
     
     reference = pd.read_parquet(reference_dataset_path)
     current = fetch_recent_data(days=current_window_days)
     
-    drift_report = Report(metrics=[DataDriftPreset()])
-    drift_report.run(
-        reference_data=reference,
-        current_data=current
+    # Compare this week's data against the training data, column by column
+    snapshot = Report([DataDriftPreset()]).run(
+        current_data=current,
+        reference_data=reference
     )
+    drift_result = snapshot.dict()
     
-    drift_result = drift_report.as_dict()
-    
-    # How many features have drifted?
-    n_drifted = drift_result['metrics'][0]['result']['number_of_drifted_columns']
-    n_total = drift_result['metrics'][0]['result']['number_of_columns']
-    drift_fraction = n_drifted / n_total
+    # The preset's first metric summarizes how many columns drifted,
+    # e.g. {"count": 3, "share": 0.25}. (The exact layout can change between
+    # Evidently versions: print snapshot.dict() or save_html() to explore it.)
+    summary = drift_result['metrics'][0]['value']
+    n_drifted = int(summary['count'])
+    n_total = len(reference.columns)
+    drift_fraction = summary['share']
     
     should_retrain = drift_fraction >= drift_threshold
     
@@ -1474,17 +1509,17 @@ def check_data_drift(
 def evaluate_retraining_triggers():
     """Evaluate all retraining triggers and launch training if needed"""
     
-    # Get last training run info
-    client = mlflow.tracking.MlflowClient()
-    latest_versions = client.get_latest_versions("fraud-detection", stages=["Production"])
-    
-    if not latest_versions:
+    # Get last training run info: the version currently holding the "champion" alias
+    client = mlflow.MlflowClient()
+    try:
+        production_version = client.get_model_version_by_alias("fraud-detection", "champion")
+    except mlflow.exceptions.MlflowException:
         logging.info("No production model found - triggering training")
         trigger_training_pipeline()
         return
     
-    production_version = latest_versions[0]
-    last_training_time = production_version.creation_timestamp
+    # creation_timestamp is in milliseconds since 1970; convert to a readable timestamp
+    last_training_time = pd.Timestamp(production_version.creation_timestamp, unit="ms").isoformat()
     
     # Check all triggers
     data_trigger, new_samples = check_new_data_volume(
@@ -1532,8 +1567,6 @@ Data drift is detectable from features alone — you don't need labels. Concept 
 import pandas as pd
 import numpy as np
 from scipy import stats
-from evidently.report import Report
-from evidently.metrics import DataDriftTable
 
 class DataDriftDetector:
     def __init__(self, reference_data: pd.DataFrame, feature_columns: list):
@@ -1562,10 +1595,14 @@ class DataDriftDetector:
             else:
                 # Categorical features: chi-squared test
                 # Align categories
-                all_categories = set(ref_values) | set(cur_values)
+                all_categories = sorted(set(ref_values) | set(cur_values))
                 ref_counts = ref_values.value_counts().reindex(all_categories, fill_value=0)
                 cur_counts = cur_values.value_counts().reindex(all_categories, fill_value=0)
-                statistic, p_value = stats.chisquare(cur_counts, f_exp=ref_counts)
+                # Expected counts = reference proportions scaled to the current sample size
+                # (+1 smoothing so a brand-new category doesn't cause division by zero)
+                ref_props = (ref_counts + 1) / (ref_counts + 1).sum()
+                expected = ref_props * cur_counts.sum()
+                statistic, p_value = stats.chisquare(cur_counts, f_exp=expected)
                 test_name = "chi_squared"
             
             drifted = p_value < significance_level
@@ -1771,17 +1808,13 @@ class AutomaticRollbackController:
                 previous_version_pct=100
             )
             
-            # 2. Update model registry
-            client = mlflow.tracking.MlflowClient()
-            client.transition_model_version_stage(
-                name=self.model_name,
-                version=self.current_version,
-                stage="Staging"  # Demote from production
+            # 2. Update model registry: move the "champion" alias back
+            client = mlflow.MlflowClient()
+            client.set_registered_model_alias(
+                self.model_name, "champion", self.previous_version
             )
-            client.transition_model_version_stage(
-                name=self.model_name,
-                version=self.previous_version,
-                stage="Production"  # Restore previous
+            client.set_model_version_tag(
+                self.model_name, self.current_version, "rolled_back", "true"
             )
             
             # 3. Update GitOps repository
@@ -1870,7 +1903,9 @@ def rollback_via_gitops(
     reason: str
 ):
     """Rollback by updating GitOps repository"""
+    import re
     import subprocess
+    from datetime import datetime, timezone
     
     # Clone GitOps repo
     subprocess.run([
@@ -1899,7 +1934,7 @@ def rollback_via_gitops(
         "git", "-C", "/tmp/gitops", "commit", "-am",
         f"ROLLBACK: {model_name} to {rollback_to_version}\n\n"
         f"Reason: {reason}\n"
-        f"Timestamp: {datetime.utcnow().isoformat()}\n"
+        f"Timestamp: {datetime.now(timezone.utc).isoformat()}\n"
         f"Automated rollback triggered by monitoring system"
     ], check=True)
     
@@ -1908,11 +1943,13 @@ def rollback_via_gitops(
     # ArgoCD will detect the change and deploy automatically
 ```
 
+(Argo CD is the GitOps tool you'll learn in Week 4: it watches a Git repository and keeps the cluster matching it. For now, the idea is simple: the rollback is a Git commit, so it's reviewed, logged, and easy to undo.)
+
 ---
 
 ## 14. GitOps for ML Deployments
 
-GitOps for ML combines the GitOps principles we covered in the GitOps section with the specific requirements of ML model deployments. The result is a deployment model where Git is the source of truth not just for application configuration but also for which model version should be deployed where, with automated reconciliation ensuring that the running system always matches what Git declares.
+GitOps for ML combines GitOps principles (which you'll study in depth in Week 4's GitOps & Continuous Delivery page) with the specific requirements of ML model deployments. In one sentence, **GitOps** means: the desired state of your deployments lives in a Git repository, and an agent running in the cluster (such as Argo CD) continuously makes the cluster match it. Here's a preview of how that applies to models. The result is a deployment model where Git is the source of truth not just for application configuration but also for which model version should be deployed where, with automated reconciliation ensuring that the running system always matches what Git declares.
 
 The unique challenge for ML GitOps compared to software GitOps is that ML deployments have more state: the deployed code (the serving infrastructure), the deployed model version (the artifacts), the deployed configuration (feature pipeline settings, evaluation thresholds), and the monitoring configuration (drift detection settings, alert thresholds). All of this state needs to be captured in Git.
 
@@ -1961,7 +1998,7 @@ metadata:
 data:
   model_name: "fraud-detection"
   model_version: "14"              # This is what CI updates
-  model_stage: "Production"
+  model_alias: "champion"
   registry_uri: "s3://mlflow-artifacts/1/abc123def456"
   serving_threshold: "0.7"
   feature_schema_version: "v2"
@@ -2003,11 +2040,14 @@ jobs:
         import mlflow
         import os
         
-        client = mlflow.tracking.MlflowClient()
+        client = mlflow.MlflowClient()
         version = client.get_model_version("fraud-detection", "${{ github.event.inputs.model_version }}")
         
-        print(f"::set-output name=registry_uri::{version.source}")
-        print(f"::set-output name=training_run_id::{version.run_id}")
+        # Step outputs are written to the file named by $GITHUB_OUTPUT
+        # (the old "::set-output" command is deprecated)
+        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+            out.write(f"registry_uri={version.source}\n")
+            out.write(f"training_run_id={version.run_id}\n")
         EOF
     
     - name: Update model version in GitOps
@@ -2025,7 +2065,7 @@ jobs:
     
     - name: Create pull request for production
       if: github.event.inputs.environment == 'production'
-      uses: peter-evans/create-pull-request@v5
+      uses: peter-evans/create-pull-request@v7
       with:
         path: gitops
         commit-message: "deploy: fraud-detection v${{ github.event.inputs.model_version }} to production"
@@ -2044,7 +2084,7 @@ jobs:
           - [ ] Reviewed evaluation metrics
           - [ ] Reviewed comparison against current production
           - [ ] Reviewed latency benchmarks
-        reviewers: ml-platform-team
+        team-reviewers: ml-platform-team
     
     - name: Auto-commit for non-production
       if: github.event.inputs.environment != 'production'
@@ -2083,16 +2123,33 @@ spec:
       selfHeal: true
     syncOptions:
     - CreateNamespace=true
-  # Health check knows about ML-specific resources
-  ignoreDifferences:
-  - group: ""
-    kind: ConfigMap
-    jsonPointers:
-    - /data/deployed_at  # Ignore timestamp field to prevent constant reconciliation
 ```
+
+> **A common gotcha:** changing a ConfigMap does **not** restart the pods that read it, so the old model keeps running. A simple fix is Kustomize's `configMapGenerator`: it adds a hash of the contents to the ConfigMap's name (e.g. `fraud-detection-model-config-7f9c2`), so any change produces a new name, which updates the Deployment and triggers a normal rolling update.
 
 **Self-healing for ML in GitOps** — the selfHeal property means that if someone manually changes the model version on a running pod or updates a ConfigMap directly on the cluster, ArgoCD automatically reverts it to what Git declares. This is essential for ML deployments because it prevents the scenario where someone makes a "quick fix" model swap directly in the cluster without updating Git, leaving Git out of sync and creating confusion about what's actually running in production.
 
 ---
 
-The thread connecting all of them is this: ML systems require all the automation discipline of software CI/CD plus an additional layer specific to the statistical, data-dependent nature of ML. Code can be tested for correctness. Models must be tested for quality, which is a different and harder problem. Data pipelines must be validated, not just run. Deployment must be graduated because model failures can be subtle and statistical rather than immediately obvious. Monitoring must cover not just infrastructure but model behavior over time. And the training process itself must be triggered intelligently based on signals that the model needs updating. Building this complete automation stack is what makes ML systems reliable and maintainable at production scale.
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **Pipeline architecture** | Data → features → training → evaluation → deployment → monitoring, orchestrated |
+| **Training pipeline** | Each step a container (e.g. Kubeflow Pipelines), with tracked inputs and outputs |
+| **Continuous Training** | Retrain on a schedule or when triggered, not "train once and forget" |
+| **CI for ML** | Unit tests for features, smoke-test training, basic model quality gates |
+| **CD for ML** | Staging → canary → production, with monitoring between steps |
+| **Model testing** | Behavioral, robustness, fairness, and latency tests |
+| **Data validation** | Schema (Pandera), rules (Great Expectations), distribution, and volume checks |
+| **Automated evaluation** | Absolute thresholds plus "not worse than production", recorded as tags |
+| **Promotion** | Move the `@champion` alias only after every gate passes |
+| **Feature pipelines** | Same feature logic for training and serving to avoid skew |
+| **Trigger-based retraining** | Retrain on new data volume, performance drop, or drift |
+| **Drift detection** | KS / chi-squared tests and PSI for data drift; labels and calibration for concept drift |
+| **Automated rollback** | Watch error rate, latency, and confidence; revert automatically |
+| **GitOps for ML** | The deployed model version lives in Git; Argo CD applies it (Week 4) |
+
+The key idea: **ML needs everything software CI/CD has, plus automation for data and model quality.** Code is tested for correctness, but data must be validated and models must be tested for quality, deployed gradually, and retrained when the world changes.
+
+Next, in **Data Validation & Monitoring**, we'll go deeper into the "keep it healthy" side: data quality, drift, feature stores, monitoring models in production, explainability, and responsible AI.

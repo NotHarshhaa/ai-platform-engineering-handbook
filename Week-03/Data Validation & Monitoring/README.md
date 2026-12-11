@@ -1,5 +1,23 @@
 # Data Validation, LLM Ops & Monitoring
 
+## The Big Picture First
+
+You've now trained a model, packaged it as an API, and automated its training and deployment. This last page of Week 3 is about the part that never ends: **keeping a model healthy once it's live**.
+
+Here's the uncomfortable truth about ML in production: a model can be completely "up" (no errors, fast responses, green dashboards) and still be **quietly wrong**. Bad input data, a changing world, or a slowly drifting user population can all ruin predictions without a single error message. Normal monitoring from Week 1 (latency, errors, CPU) can't see this. You need ML-specific checks.
+
+A helpful analogy: think of a **water treatment plant**. You test the water coming **in** (data validation), you watch for slow changes in the source (drift detection), you keep a single, trusted supply that every tap draws from (feature store), you sample the water going **out** (prediction monitoring), and you keep records of every test (prediction logging) so you can explain any problem later.
+
+| Part of this page | Question it answers |
+|---|---|
+| **Sections 1–5:** data quality, schema, drift, Great Expectations | Is the data coming in trustworthy? Has the world changed? |
+| **Sections 6–7:** feature stores | Do training and serving see exactly the same features? |
+| **Sections 8–9, 12:** monitoring, logging, alerting | Is the model still doing its job, and will we hear about it if not? |
+| **Sections 10–11, 13:** explainability, responsible AI, feedback loops | Can we explain decisions, and are they fair? |
+| **Sections 14–20:** LLM Ops preview | How do these ideas change for large language models? |
+
+> **About sections 14–20:** these are a **preview**. Large language models (LLMs) are introduced properly in Week 6, and LLM operations are covered in depth in Week 10. Read them now to see how the MLOps ideas from this week carry over, and don't worry if some terms (prompts, RAG, tokens) are new; they'll be explained fully later.
+
 ---
 
 ## 1. Data Quality Validation Concepts
@@ -42,6 +60,25 @@ Schema validation in practice means defining the expected schema explicitly — 
 
 The schema definition should be version-controlled alongside your model code, because when your model changes to use different features, the schema should change with it. The schema is essentially a contract between your data pipeline and your model — both sides must agree on the terms.
 
+Here's what a schema looks like in code, using the **Pandera** library to check a whole pandas DataFrame:
+
+```python
+import pandas as pd
+import pandera.pandas as pa   # older versions: import pandera as pa
+
+transactions_schema = pa.DataFrameSchema({
+    "transaction_id":     pa.Column(str, unique=True),
+    "transaction_amount": pa.Column(float, pa.Check.between(0, 1_000_000)),
+    "merchant_category":  pa.Column(str, pa.Check.isin(["grocery", "electronics", "travel", "other"])),
+    "account_age_days":   pa.Column(int, pa.Check.ge(0)),
+}, strict=True)   # strict: fail if unexpected extra columns appear
+
+df = pd.read_parquet("transactions.parquet")
+transactions_schema.validate(df)   # raises a clear error listing every problem
+```
+
+If an upstream team changes `transaction_amount` to strings like `"$245.50"`, this check fails at ingestion with a readable error, instead of the model silently producing garbage days later. (For single API requests, the Pydantic models from Week 2 play the same role.)
+
 ---
 
 ## 3. Data Drift Detection
@@ -56,7 +93,15 @@ Detecting data drift requires comparing two things: the distribution of data dur
 
 The statistical tools for measuring distributional similarity include the Kolmogorov-Smirnov test, which is excellent for continuous numerical features. It asks: could these two sets of values plausibly have been drawn from the same distribution? If the answer is no with high confidence, the feature has drifted. The chi-squared test does the same for categorical features by comparing the proportion of each category in the reference vs current data.
 
-The Population Stability Index, borrowed from the credit risk industry, is another widely used measure. A PSI below 0.1 indicates stable distribution, between 0.1 and 0.25 indicates moderate drift worth watching, and above 0.25 indicates severe drift requiring action.
+The Population Stability Index (PSI), borrowed from the credit risk industry, is another widely used measure. It splits a feature into buckets and compares what share of the data falls into each bucket, before and after. The usual rule of thumb:
+
+| PSI value | Interpretation | Typical action |
+|---|---|---|
+| Below 0.1 | Stable | None |
+| 0.1 to 0.25 | Moderate drift | Investigate, watch closely |
+| Above 0.25 | Severe drift | Check model performance; consider retraining |
+
+A quick worked example: suppose 20% of training transactions came from "travel", but this week 35% do. That bucket alone contributes (0.35 − 0.20) × ln(0.35 / 0.20) ≈ 0.15 × 0.56 ≈ **0.084** to the PSI. Add up the contributions of all buckets and you get the feature's PSI. The CI/CD for Machine Learning page shows a complete drift detector in code, and tools like **Evidently** compute these tests for every column and produce an HTML report.
 
 Drift detection in production is typically implemented as a continuous monitoring process. At regular intervals — daily, weekly, or even with each batch of predictions — the feature distributions of recent predictions are compared against the training distribution. When drift exceeds defined thresholds, alerts fire and the team investigates.
 
@@ -96,9 +141,9 @@ A Data Context is Great Expectations' term for the project configuration that ti
 
 Validation Results are what you get when you run an expectation suite against a dataset. Great Expectations produces a detailed report showing which expectations passed and which failed, with statistics about failures (how many values violated this expectation? what percentage?). These reports can be stored and browsed over time to track data quality trends.
 
-The most powerful feature of Great Expectations for ML pipelines is data profiling. Given a dataset, Great Expectations can automatically generate an initial expectation suite by analyzing the data's current properties — inferring the expected value ranges, categorical value sets, null rates, and data types from the data itself. This gives you a starting point for your expectations that you then refine based on domain knowledge.
+A useful starting point is **data profiling**: analyzing a known-good dataset to see its current properties (value ranges, categorical value sets, null rates, data types) and turning those into initial expectations that you then refine with domain knowledge. Older Great Expectations versions generated suites automatically this way; in GX 1.x you typically write expectations yourself (or use a profiling tool such as `ydata-profiling` to see the data's properties first, or the AI-assisted suggestions in GX Cloud).
 
-The workflow for using Great Expectations in a training pipeline is: profile your baseline training dataset to generate initial expectations, refine those expectations with domain knowledge, store the expectation suite in version control, and then run validation against every subsequent dataset batch — incoming training data, feature engineering outputs, and prediction inputs — before processing. Failed validations stop the pipeline and alert the team.
+The workflow for using Great Expectations in a training pipeline is: profile your baseline training dataset, write and refine expectations with domain knowledge, store the expectation suite in version control, and then run validation against every subsequent dataset batch — incoming training data, feature engineering outputs, and prediction inputs — before processing. Failed validations stop the pipeline and alert the team. You saw this in code on the CI/CD for Machine Learning page (`gx.ExpectationSuite` and `batch.validate(suite)`).
 
 ---
 
@@ -114,6 +159,48 @@ Feature stores have four main components. First, the feature registry, which is 
 
 The registry is what makes feature stores valuable for organizations with many models. When a data scientist starts working on a new recommendation model, they can browse the feature registry and discover that another team already computed a "user engagement score" feature that's exactly what they need. Instead of recomputing it (with potentially different logic and the risk of introducing inconsistencies), they simply use the existing feature. This reuse compresses experiment iteration cycles and ensures consistency.
 
+**Feast** is the most popular open-source feature store. Here's what defining and using a feature looks like:
+
+```python
+# feature_repo/features.py — the feature registry is just Python code in Git
+from datetime import timedelta
+from feast import Entity, FeatureView, Field, FileSource
+from feast.types import Float32, Int64
+
+user = Entity(name="user", join_keys=["user_id"])
+
+user_stats_source = FileSource(
+    path="data/user_transaction_stats.parquet",   # produced by a batch feature pipeline
+    timestamp_field="event_timestamp",
+)
+
+user_transaction_stats = FeatureView(
+    name="user_transaction_stats",
+    entities=[user],
+    ttl=timedelta(days=35),
+    schema=[
+        Field(name="txn_count_30d", dtype=Int64),
+        Field(name="avg_amount_30d", dtype=Float32),
+    ],
+    source=user_stats_source,
+)
+```
+
+```python
+from feast import FeatureStore
+store = FeatureStore(repo_path="feature_repo")
+features = ["user_transaction_stats:txn_count_30d", "user_transaction_stats:avg_amount_30d"]
+
+# Training: point-in-time correct history from the OFFLINE store
+# (entity_df has user_id + event_timestamp for each training example)
+training_df = store.get_historical_features(entity_df=entity_df, features=features).to_df()
+
+# Serving: latest values from the ONLINE store, in milliseconds
+online = store.get_online_features(features=features, entity_rows=[{"user_id": 1001}]).to_dict()
+```
+
+Both calls use the **same feature definitions**, which is exactly how a feature store prevents training-serving skew. Managed alternatives include Tecton, Databricks Feature Store, SageMaker Feature Store, and Vertex AI Feature Store.
+
 Feature versioning is another critical capability. When you update how a feature is computed — maybe you improve the aggregation logic for "days since last purchase" — you create a new version of the feature. Old models can continue using the old version while new experiments use the new version. When you promote a new model to production, you also promote the feature version it was trained on.
 
 ---
@@ -122,13 +209,21 @@ Feature versioning is another critical capability. When you update how a feature
 
 Within a feature store, two different storage systems serve different purposes, and understanding the distinction is essential for building ML systems that are both accurate and performant.
 
+| | Offline store | Online store |
+|---|---|---|
+| **Used for** | Training and batch scoring | Real-time predictions |
+| **Holds** | Full history of feature values | Only the latest value per entity |
+| **Access pattern** | Millions of rows at once | One entity at a time |
+| **Speed** | Seconds to minutes | Single-digit milliseconds |
+| **Typical tech** | Parquet on S3/GCS, BigQuery, Snowflake | Redis, DynamoDB, Cassandra |
+
 The offline feature store stores historical feature values and is used for training models and for batch inference. It prioritizes storage capacity, historical depth, and query flexibility over speed. When a data scientist needs to train a fraud model on the last two years of transaction data, they query the offline feature store to assemble the training dataset — getting the feature values as they existed at each point in time. This point-in-time correctness is crucial: you don't want to train with today's feature values for transactions that happened 18 months ago, because that would introduce data leakage (using future information). The offline store knows what feature values looked like at any historical moment.
 
 The offline store is typically built on top of columnar data storage like Parquet files in S3 or GCS, a data warehouse like BigQuery or Snowflake, or Apache Hive. Queries are batch-oriented — you're not asking for one user's features, you're asking for millions of users' features over a date range. The store is optimized for this bulk access pattern.
 
 The online feature store stores only the latest feature values for each entity and is used for real-time inference. It prioritizes read latency — single-digit milliseconds — over storage capacity. When a fraud detection model needs to make a prediction about a transaction happening right now, it needs to retrieve the user's feature values instantly. A 200ms feature retrieval latency would be catastrophically slow for a payment system where the entire prediction must complete in under 100ms. The online store is optimized for this single-record, ultra-low-latency access pattern.
 
-The online store is typically built on top of a key-value store like Redis, DynamoDB, Cassandra, or a specialized system like Feast's Redis integration. The key is the entity ID (user ID, transaction ID), and the value is the current feature vector for that entity.
+The online store is typically built on top of a key-value store like Redis, DynamoDB, or Cassandra (Feast, for example, can use any of these as its online store). The key is the entity ID (user ID, transaction ID), and the value is the current feature vector for that entity.
 
 The critical infrastructure requirement that connects offline and online stores is a materialization pipeline — a continuous process that reads freshly computed features and writes them into both stores. When the batch feature pipeline runs and computes "user engagement score" for all users, the materialization pipeline writes historical values into the offline store (for future training) and writes the current values into the online store (for current inference).
 
@@ -154,6 +249,18 @@ Ground truth comparison is the gold standard but requires labeled data. When you
 
 The practice of production monitoring requires building infrastructure to: capture all predictions with their inputs in a prediction log, collect ground truth labels when they become available, run monitoring jobs that compute these metrics over sliding windows, visualize trends in dashboards, and alert when metrics cross defined thresholds.
 
+Putting the layers side by side:
+
+| Monitoring layer | Example signal | Needs labels? | How fast does it warn you? |
+|---|---|---|---|
+| **Infrastructure** (Week 1) | Latency, error rate, CPU/GPU | No | Seconds |
+| **Input data** | Feature drift (PSI), null rate | No | Minutes to hours |
+| **Predictions** | Score distribution, average confidence | No | Minutes to hours |
+| **Ground truth** | Precision, recall, AUC on recent data | Yes | Days to weeks (label delay) |
+| **Business** | Fraud losses, click-through rate | Indirectly | Weeks |
+
+The faster layers are your early warning system; the slower layers tell you for sure.
+
 ---
 
 ## 9. Logging ML Predictions
@@ -166,7 +273,23 @@ What should a complete prediction log record include? At minimum: a unique predi
 
 The input feature logging deserves careful thought. Logging raw inputs enables you to debug specific predictions ("what did the model see that led to this decision?"), detect data drift (comparing feature distributions over time), and reconstruct training examples from production data. But inputs often contain sensitive personal information, which creates privacy constraints. The balance is typically: log feature values for internal debugging and monitoring, with appropriate access controls and data retention policies, potentially logging feature hashes rather than raw values when privacy requirements are strict.
 
-Structured logging is essential for making prediction logs useful. Logs should be in a machine-parseable format (JSON) with consistent field names, not free-text strings. A log entry like "Prediction: 0.87 for user 12345" is almost useless — you can't query it, filter it, or analyze it efficiently. A JSON log entry with explicit fields for prediction_id, user_id, model_version, prediction_score, feature values, and timestamp is queryable, filterable, and analyzable using standard data tools.
+Structured logging is essential for making prediction logs useful. Logs should be in a machine-parseable format (JSON) with consistent field names, not free-text strings. A log entry like "Prediction: 0.87 for user 12345" is almost useless — you can't query it, filter it, or analyze it efficiently. A JSON log entry with explicit fields is queryable, filterable, and analyzable using standard data tools:
+
+```json
+{
+  "prediction_id": "pred-7c1e9a40",
+  "timestamp": "2026-03-14T09:21:07.412Z",
+  "model_name": "fraud-detection",
+  "model_version": "14",
+  "user_id": "u-12345",
+  "features": {"transaction_amount": 245.5, "merchant_category": "electronics", "account_age_days": 847},
+  "fraud_probability": 0.87,
+  "decision": "blocked",
+  "latency_ms": 23
+}
+```
+
+When the true outcome arrives weeks later ("this transaction really was fraud"), you join it to this record using `prediction_id`. That joined table is what powers ground-truth monitoring and becomes high-quality training data for the next model.
 
 Log storage must be designed for the scale of your prediction volume. A model making 1,000 predictions per second produces 86 million log entries per day. This requires purpose-built storage — not your application log system — with appropriate partitioning (by date, by model, by environment) so you can efficiently query subsets without scanning everything.
 
@@ -186,6 +309,20 @@ SHAP (SHapley Additive exPlanations) is the most principled and widely used expl
 
 LIME (Local Interpretable Model-agnostic Explanations) takes a different approach. It creates many slightly perturbed versions of the input, asks the model to predict on each, and then fits a simple interpretable model (like linear regression) to approximate the complex model's behavior locally around the specific input. The local linear model's coefficients serve as the explanation.
 
+In code, SHAP takes just a few lines:
+
+```python
+import shap
+
+explainer = shap.TreeExplainer(model)        # fast, exact explainer for tree models (XGBoost, random forests)
+explanation = explainer(X_test.iloc[:100])
+
+shap.plots.waterfall(explanation[0])   # why did the model score THIS transaction the way it did?
+shap.plots.beeswarm(explanation)       # which features matter most overall?
+```
+
+The waterfall plot reads like a receipt: start from the average prediction, then each feature adds or subtracts its contribution until you reach this transaction's final score.
+
 Global explainability, in contrast to these instance-level (local) explanations, answers questions about the model as a whole. Feature importance plots show which features have the most influence on predictions across the entire dataset. Partial dependence plots show how the prediction changes as a specific feature varies, holding everything else constant. These global explanations help model developers understand what patterns the model has learned.
 
 ---
@@ -200,7 +337,7 @@ Fairness is the most discussed dimension of Responsible AI, and it's genuinely c
 
 Demographic parity, which requires that positive predictions occur at equal rates across demographic groups. A loan approval model satisfies demographic parity if it approves loans at the same rate for all racial groups. The critique is that this ignores legitimate differences in creditworthiness across groups.
 
-Equalized odds, which requires that both the true positive rate and false positive rate are equal across groups. This is more nuanced — a model that correctly identifies creditworthy applicants at the same rate, and incorrectly rejects creditworthy applicants at the same rate, across all groups satisfies equalized odds.
+Equalized odds, which requires that both the true positive rate and the false positive rate are equal across groups. This is more nuanced. In a loan model, it means two things hold for every group: creditworthy applicants are approved at the same rate (true positive rate), **and** applicants who will not repay are wrongly approved at the same rate (false positive rate).
 
 Individual fairness, which requires that similar individuals receive similar predictions. Two people who are equally creditworthy should receive similar loan predictions regardless of their demographic characteristics.
 
@@ -211,6 +348,8 @@ Transparency means people affected by automated decisions know they're being mad
 Privacy in ML systems means protecting the sensitive personal information that models are trained on. Differential privacy provides mathematical guarantees that individual training examples can't be reconstructed from the model. Federated learning keeps training data on users' devices, training models without centralizing sensitive data. Data minimization means only using the personal data actually necessary for the task.
 
 Accountability means someone is responsible for the behavior of ML systems, with clear escalation paths when those systems cause harm. This includes maintaining audit logs of model decisions, having processes for affected parties to challenge decisions, and maintaining human oversight for high-stakes automated decisions.
+
+These principles are increasingly becoming law, not just good practice. Regulations such as the EU AI Act place specific requirements (risk management, logging, human oversight, transparency) on "high-risk" uses like credit scoring and hiring. Week 5 introduces security and governance for ML platforms, and Week 12 covers AI governance and regulation in depth.
 
 ---
 
@@ -226,9 +365,29 @@ Relative threshold alerting fires when a metric changes significantly relative t
 
 Statistical process control methods, borrowed from manufacturing quality control, provide principled approaches to detecting when a metric has truly shifted versus when it's just exhibiting normal random variation. Control charts draw upper and lower control limits based on historical variability, and alert when metrics fall outside these limits. The Page-Hinkley test and CUSUM (Cumulative Sum) detect sustained shifts in mean values over time, which is exactly the pattern of gradual model degradation.
 
-Burn rate alerting, borrowed from SRE error budget methodology, alerts when the rate of error budget consumption will exhaust the monthly budget before the month ends. This gives early warning of degradation trends before the absolute SLO threshold is breached.
+Burn rate alerting, borrowed from the SRE error budget methodology you saw with SLOs in Week 1, alerts when the rate of error budget consumption will exhaust the monthly budget before the month ends. This gives early warning of degradation trends before the absolute SLO threshold is breached.
 
 ML-specific alerts should cover: prediction distribution shift (the distribution of prediction scores changes significantly), feature distribution shift (key input features drift beyond thresholds), model performance degradation (when ground truth is available), latency degradation (inference is taking longer than usual, possibly indicating a memory or compute issue), and null prediction rate (an increase in null or error predictions from the serving endpoint).
+
+As a concrete example, here's a Prometheus alerting rule (the same format as in Week 1) that fires when the **average predicted fraud probability** moves far from its normal level, which is a label-free early warning:
+
+```yaml
+groups:
+- name: fraud-model-alerts
+  rules:
+  - alert: FraudScoreDistributionShift
+    # average score over the last hour vs the same hour last week
+    expr: |
+      abs(
+        avg_over_time(fraud_probability_mean[1h])
+        - avg_over_time(fraud_probability_mean[1h] offset 7d)
+      ) > 0.05
+    for: 30m
+    labels:
+      severity: warning        # Slack, not a page: investigate during working hours
+    annotations:
+      summary: "Fraud model score distribution has shifted"
+```
 
 The routing of alerts matters as much as the alerts themselves. Different alerts should reach different people with different urgency. A sudden spike in error rate is critical and should page the on-call engineer immediately. A gradual drift in feature distributions is important but not urgent and should create a Slack notification for the ML team to review. Alert fatigue — when teams receive so many alerts that they start ignoring them — is as dangerous as having no alerting, so ruthless prioritization of alert signals is important.
 
@@ -252,15 +411,26 @@ Detecting feedback loops requires comparing predictions made by the model agains
 
 ## 14. LLM Ops Introduction
 
+> **Preview section.** Sections 14–20 give you an early look at how the operational ideas from this week apply to large language models. LLMs themselves are introduced in Week 6, RAG in Week 7, agents in Week 8, and LLM observability, guardrails, and LLMOps in depth in Week 10.
+
 LLM Ops is the set of practices, tools, and infrastructure for deploying, monitoring, and maintaining Large Language Model systems in production. It extends MLOps principles to the specific characteristics and challenges of LLMs — which are distinct enough from traditional ML models that they require their own operational discipline.
 
 Traditional ML models have well-defined inputs and outputs. A fraud detection model takes a fixed set of numerical features and returns a probability score. You can fully characterize its behavior with standard statistical metrics. Large Language Models take free-form natural language as input and produce free-form natural language as output. The space of inputs is essentially infinite. The space of outputs is also essentially infinite. Standard ML metrics like accuracy and AUC have no direct application. Evaluating whether a generated text response is "good" requires different methods entirely.
 
-LLMs also operate differently at the infrastructure level. Traditional models are stateless — each inference is independent. LLMs are increasingly used in stateful conversation scenarios where context accumulates across multiple turns. Traditional models are deterministic — the same input produces the same output. LLMs have temperature settings that introduce randomness, so the same input produces different outputs on different runs. Traditional models have fixed computational requirements. LLMs have input-dependent computational requirements — a 10-token prompt is much cheaper than a 10,000-token prompt.
+LLMs also operate differently at the infrastructure level. Traditional models are stateless — each inference is independent. LLMs are increasingly used in stateful conversation scenarios where context accumulates across multiple turns. Traditional models are deterministic — the same input produces the same output. LLMs sample their output with a **temperature** setting that introduces randomness, so the same input can produce different outputs on different runs. Traditional models have fixed computational requirements. LLMs have input-dependent computational requirements — a 10-token prompt is much cheaper than a 10,000-token prompt.
 
 The prompt is a first-class citizen in LLM systems, not just an input. The way you phrase a question dramatically affects the quality of the response. Prompt engineering — the craft of designing effective prompts — is a new discipline that has no equivalent in traditional ML. And because prompts are code that drives model behavior, they need to be versioned, tested, and managed with the same rigor as application code.
 
 LLM systems typically have components beyond the model itself. A RAG (Retrieval-Augmented Generation) system combines a retrieval component (searching a knowledge base) with a generation component (the LLM). The retrieved documents are injected into the prompt to give the model access to specific information. An agent system allows the LLM to take actions — calling APIs, running code, searching the web — and observe their results. These multi-component systems require observability that can trace the flow of information through all components.
+
+| | Traditional ML model | LLM system |
+|---|---|---|
+| **Input** | Fixed set of numeric features | Free-form text (plus documents, images, tools) |
+| **Output** | A score or class | Free-form text |
+| **Quality metric** | Accuracy, AUC, RMSE | Faithfulness, relevance, helpfulness (often judged by another LLM) |
+| **Same input twice** | Same output | Often a different output |
+| **Cost per request** | Roughly fixed | Depends on the number of tokens in and out |
+| **The "code" that shapes behavior** | Training data + model | Model + **prompt** + retrieved context |
 
 LLM Ops covers several concerns that are specific to this paradigm: managing prompt versions across environments, tracking and controlling token costs (since LLM API calls are billed by token count), monitoring output quality through LLM-specific evaluation methods, detecting and preventing harmful or inaccurate outputs through guardrails, and tracing the complete flow of a request through all components of an LLM-powered system.
 
@@ -290,13 +460,13 @@ LLM observability is the ability to understand what's happening inside your LLM-
 
 The need for LLM observability is particularly acute because LLM applications are not simple request-response systems. A user asks a question. Your application embeds the question into a vector, searches a knowledge base, retrieves three relevant documents, constructs a prompt that includes the retrieved documents plus the user's question plus system instructions, calls the LLM API, parses the response, potentially calls the LLM again to format or validate the response, and returns the final answer. If the answer is wrong or the system behaves unexpectedly, without observability you have no idea which of these steps failed or produced suboptimal output.
 
-LLM tracing captures the complete execution trace of an LLM request — every step, every model call, every tool invocation, every piece of context — organized as a tree structure where you can see how the overall response was assembled from its constituent parts. This is the LLM-specific extension of distributed tracing from the observability section, adapted for the unique structure of LLM workflows.
+LLM tracing captures the complete execution trace of an LLM request — every step, every model call, every tool invocation, every piece of context — organized as a tree structure where you can see how the overall response was assembled from its constituent parts. This is the LLM-specific extension of the distributed tracing (OpenTelemetry) you met in Week 1's observability page, adapted for the unique structure of LLM workflows.
 
-LangSmith is Anthropic-adjacent observability tooling from LangChain. It integrates tightly with LangChain applications and provides detailed tracing of chain executions, showing each step in a chain's execution, the prompts sent and responses received at each step, latencies, and token counts. LangSmith's particular strength is its evaluation tooling — you can annotate traces with feedback, create evaluation datasets from production traces, and run automated evaluations against those datasets.
+LangSmith is the observability and evaluation platform from the company behind LangChain. It integrates tightly with LangChain and LangGraph applications (and can trace other code through its SDK) and provides detailed tracing of chain executions, showing each step in a chain's execution, the prompts sent and responses received at each step, latencies, and token counts. LangSmith's particular strength is its evaluation tooling — you can annotate traces with feedback, create evaluation datasets from production traces, and run automated evaluations against those datasets.
 
 Langfuse is an open-source LLM observability platform that provides tracing, prompt management, evaluation, and cost tracking in one system. It works with any LLM library (not just LangChain) through a generic SDK. A key advantage of Langfuse is that it can be self-hosted, which matters for organizations with strict data privacy requirements — you don't want to send production user conversations to a third-party SaaS platform.
 
-Arize Phoenix is an open-source tool from Arize AI that focuses on LLM evaluation and debugging. It provides a local environment for analyzing trace data, visualizing embeddings, and evaluating response quality. Phoenix is particularly useful for development and debugging rather than production monitoring — you run it locally to understand why your LLM system is behaving unexpectedly, inspect traces, and test prompt modifications.
+Arize Phoenix is an open-source tool from Arize AI that focuses on LLM evaluation and debugging. It provides a local environment for analyzing trace data, visualizing embeddings, and evaluating response quality. Phoenix is built on OpenTelemetry and is especially popular for development and debugging — you can run it locally to understand why your LLM system is behaving unexpectedly, inspect traces, and test prompt modifications — and it can also be self-hosted for production tracing.
 
 What all three tools share is the ability to make LLM system behavior inspectable. You can look at any user interaction and see the exact prompt that was constructed, the exact response that was generated, the retrieval results that informed the prompt, the latency of each component, and the cost. This transparency is what makes debugging, optimization, and monitoring possible for LLM systems.
 
@@ -304,13 +474,13 @@ What all three tools share is the ability to make LLM system behavior inspectabl
 
 ## 17. Token Cost Tracking & Budgeting
 
-LLM APIs are priced by token — roughly one token per word. Every time your application calls an LLM API, it costs money proportional to the number of tokens in the input (the prompt) and the output (the generated response). At small scale this is trivial. At production scale with millions of daily users, unmanaged token costs can easily reach thousands or tens of thousands of dollars per day.
+LLM APIs are priced by **token**, a chunk of text that's usually a piece of a word. In English, one token is about ¾ of a word, so 100 words is roughly 130–140 tokens (Week 6 explains tokens in detail). Every time your application calls an LLM API, it costs money proportional to the number of tokens in the input (the prompt) and the output (the generated response). At small scale this is trivial. At production scale with millions of daily users, unmanaged token costs can easily reach thousands or tens of thousands of dollars per day.
 
 Token cost tracking is the practice of measuring and attributing these costs — knowing how much each component of your system costs per request, which users or use cases are the most expensive, and how costs are trending over time. Without this visibility, LLM costs are a black box that only reveals itself when the monthly cloud bill arrives.
 
 The cost drivers in LLM systems are worth understanding because they inform both architecture decisions and optimization strategies. Prompt token count is the primary cost driver on the input side. System prompts that are thousands of words long, conversation history that grows with each user turn, and large numbers of retrieved documents injected into the prompt all increase input token count. Output token count is typically the more expensive component in modern LLM pricing, because generating tokens is computationally more intensive than processing input tokens. Context window size is the hard limit on how much can be in a single call, but larger context doesn't automatically mean higher cost — cost is proportional to actual tokens used, not the maximum context size.
 
-Optimizing costs requires understanding where tokens are being spent. A RAG system that retrieves ten 2,000-word documents for every query is spending 20,000 tokens per request on context, regardless of whether all ten documents are relevant. Better retrieval (selecting fewer, more relevant documents) directly reduces costs. Prompt caching is a feature offered by some LLM APIs where static parts of your prompt (system instructions, reference documents) are cached, and you're only charged for the unique parts of each request. For systems with large static system prompts, caching can reduce costs by 70-90%.
+Optimizing costs requires understanding where tokens are being spent. A RAG system that retrieves ten 2,000-word documents for every query is spending 20,000 tokens per request on context, regardless of whether all ten documents are relevant. Better retrieval (selecting fewer, more relevant documents) directly reduces costs. Prompt caching is a feature offered by some LLM APIs where static parts of your prompt (system instructions, reference documents) are cached, and you're only charged for the unique parts of each request. Cached input tokens are typically billed at a large discount (often up to around 90% cheaper), so for systems with large static system prompts, caching can cut input costs dramatically.
 
 Budget management means setting limits at multiple levels. Per-user rate limits prevent a single user from consuming disproportionate resources. Feature-level budgets allocate token budgets to different capabilities (search gets X tokens per day, summarization gets Y). Monthly budget caps with automated alerts and throttling prevent bill shock. A reasonable cost monitoring setup sends daily cost reports, alerts when daily cost exceeds a defined threshold, and automatically throttles or disables expensive features when monthly budgets are at risk.
 
@@ -324,13 +494,13 @@ Guardrails are the safety mechanisms that validate LLM outputs before they reach
 
 The need for guardrails stems from a fundamental property of large language models — they're trained to be helpful and to produce fluent, plausible-sounding text. This means they're very good at generating convincing-sounding responses even when those responses are wrong, harmful, or off-topic. Without guardrails, an LLM serving as a customer support agent might provide incorrect product information, make unauthorized commitments, discuss competitor products in ways that violate brand guidelines, or in worst cases generate content that could harm users or expose the company to liability.
 
-Input guardrails run before the user's input reaches the LLM. They check whether the input violates usage policies (attempts to jailbreak the model, requests for harmful content, personal information that shouldn't be included in LLM prompts), classify the topic of the request to route it appropriately, and sanitize inputs that might manipulate prompt construction. Prompt injection attacks — where user input contains instructions designed to override the system prompt — are a primary concern that input guardrails address.
+Input guardrails run before the user's input reaches the LLM. They check whether the input violates usage policies (attempts to jailbreak the model, requests for harmful content, personal information that shouldn't be included in LLM prompts), classify the topic of the request to route it appropriately, and sanitize inputs that might manipulate prompt construction. Prompt injection attacks — where user input contains instructions designed to override the system prompt — are a primary concern that input guardrails address (Week 12 covers prompt injection and AI security in depth).
 
 Output guardrails run after the LLM produces a response but before it reaches the user. They're the last line of defense. What they check depends on the application. A customer support chatbot's output guardrails might check: does the response contain any competitor names? Does it make any price commitments that aren't in our catalog? Does it contain any personal data that was mentioned in the conversation but shouldn't be included in the response? Does it follow the required response format?
 
 Format validation is the simplest type of output guardrail. If your system expects the LLM to return structured JSON, you validate that the output is valid JSON before processing it. If the LLM's response can't be parsed as JSON, you either retry with a different temperature setting or return a graceful fallback. LLMs frequently produce almost-correct structured output — JSON with a missing closing brace, a list when a dictionary was expected — and format validation catches these before they crash downstream code.
 
-Constitutional AI is an approach to output validation where the guardrail system itself uses an LLM to evaluate the primary LLM's output. The guardrail model is given a constitution — a set of principles the response should follow — and asked whether the response violates any of them. This is more flexible than rule-based validation but more expensive and introduces its own reliability concerns (the guardrail model can also make mistakes).
+LLM-as-judge guardrails use a second LLM to evaluate the primary LLM's output. The guardrail model is given a written set of principles the response should follow (an idea similar to Anthropic's "Constitutional AI", which uses written principles during model **training**) and asked whether the response violates any of them. This is more flexible than rule-based validation but more expensive and introduces its own reliability concerns (the guardrail model can also make mistakes).
 
 The Guardrails AI library and NVIDIA's NeMo Guardrails provide structured frameworks for implementing both input and output validation in LLM applications, with pre-built validators for common requirements (toxicity, PII detection, topic relevance) and extensible interfaces for custom validation logic.
 
@@ -346,7 +516,7 @@ Hallucinations fall into several categories. Factual hallucinations are incorrec
 
 The most reliable strategy for reducing hallucinations is Retrieval-Augmented Generation — grounding the model's response in retrieved documents from a verified knowledge base. Instead of asking the model to rely on its training knowledge, you retrieve relevant documents and instruct the model to answer only based on those documents. This dramatically reduces factual hallucinations because the model has authoritative source material to reference. However, it doesn't eliminate hallucinations entirely — models can still contradict their retrieved context.
 
-Consistency checking is a detection strategy that runs the same query multiple times with different random seeds and checks whether the responses are consistent. Factual assertions that appear in every response are more likely to be reliable than assertions that only appear in some responses. Significant inconsistency between runs on factual questions is a signal that the model is hallucinating rather than retrieving reliable information.
+Consistency checking (the idea behind methods such as SelfCheckGPT) is a detection strategy that samples several answers to the same query, at a non-zero temperature, and checks whether the responses are consistent. Factual assertions that appear in every response are more likely to be reliable than assertions that only appear in some responses. Significant inconsistency between runs on factual questions is a signal that the model is hallucinating rather than retrieving reliable information.
 
 Entailment-based detection checks whether the LLM's response is logically supported by the documents provided in the prompt. A separate NLI (Natural Language Inference) model evaluates whether each claim in the response can be inferred from the context. Claims that can't be grounded in the provided context are flagged as potential hallucinations. This is the approach used by frameworks like RAGAS for evaluating RAG system faithfulness.
 
@@ -374,8 +544,29 @@ DeepEval is a broader LLM testing framework that goes beyond RAG evaluation to s
 
 G-Eval is DeepEval's most flexible metric — you define custom evaluation criteria in natural language, and DeepEval uses an LLM to assess the responses against those criteria. This makes it easy to encode application-specific requirements: "the response must be written in formal English," "the response must not contain any prices that aren't listed in the product catalog," "the response must recommend next steps." Each criterion becomes an automated check that runs against every response.
 
-Both frameworks use LLMs as judges — using language models to evaluate language model outputs. This is powerful because it captures semantic quality that rule-based checks miss, but it introduces the evaluator's own reliability as a concern. A judge LLM that's wrong 10% of the time produces unreliable evaluation results. The best practice is to validate automated LLM evaluation results against human judgments on a sample of cases, establishing that the automated evaluation correlates well with human quality assessment before trusting it at scale.
+Both frameworks use LLMs as judges — using language models to evaluate language model outputs. This is powerful because it captures semantic quality that rule-based checks miss, but it introduces the evaluator's own reliability as a concern. A judge LLM that's wrong 10% of the time produces unreliable evaluation results. The best practice is to validate automated LLM evaluation results against human judgments on a sample of cases, establishing that the automated evaluation correlates well with human quality assessment before trusting it at scale. You'll build RAG systems in Week 7 and run these evaluations for real in Week 10.
 
 ---
 
-The thread connecting all of them is trust. Every concept here is a tool for building and maintaining trust in the systems we build: trust that the data feeding models is clean, trust that features are consistent between training and serving, trust that deployed models are performing as expected, trust that LLM outputs are grounded and safe, trust that costs are under control. Without these practices, ML systems are fragile and unpredictable. With them, they become the kind of reliable, auditable infrastructure that organizations can actually depend on.
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **Data quality** | Check completeness, accuracy, consistency, freshness, uniqueness |
+| **Schema validation** | A versioned contract for columns, types, and ranges (Pandera, Pydantic) |
+| **Data drift** | Inputs change; detect with KS, chi-squared, and PSI — no labels needed |
+| **Concept drift** | The input → outcome relationship changes; needs labels or proxies |
+| **Great Expectations** | Expectation suites validated against every batch of data |
+| **Feature stores** | One definition of each feature for training and serving (e.g. Feast) |
+| **Offline vs online stores** | History for training vs latest values in milliseconds for serving |
+| **Production monitoring** | Infrastructure, inputs, predictions, ground truth, and business layers |
+| **Prediction logging** | Structured JSON with IDs, versions, inputs, and outputs |
+| **Explainability** | SHAP and LIME for single predictions; feature importance overall |
+| **Responsible AI** | Fairness, transparency, privacy, and accountability, by deliberate choice |
+| **Alerting** | Relative thresholds, burn rates, and routing by urgency |
+| **Feedback loops** | Predictions shape future data; use randomization to measure the truth |
+| **LLM Ops (preview)** | Prompts, tracing, token costs, guardrails, hallucinations, and evaluation |
+
+The key idea: **trust has to be checked continuously.** Data, features, models, and (later) LLM outputs can all go wrong silently, so production ML needs automated checks at every stage, not just a green uptime dashboard.
+
+That wraps up Week 3. You've followed a model through its whole life: training and tracking, packaging and serving, automated pipelines, and production monitoring. In **Week 4**, we'll build the platform underneath it all: **Infrastructure as Code with Terraform**, **GitOps** deployments with Argo CD and Helm, and an **Internal Developer Platform** that makes all of it self-service.

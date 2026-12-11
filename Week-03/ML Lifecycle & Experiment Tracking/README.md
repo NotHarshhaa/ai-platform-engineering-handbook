@@ -1,5 +1,22 @@
 # ML Lifecycle & Experiment Tracking
 
+## The Big Picture First
+
+In Weeks 1 and 2 you built the foundations: Git, CI/CD, Docker, Kubernetes, and observability in Week 1, and Python, FastAPI, Pydantic, and pytest in Week 2. Week 3 is where machine learning enters the picture. The goal of this week isn't to make you a data scientist. It's to understand how ML work is **done, packaged, automated, and monitored**, so you can build the platforms that ML teams depend on. That practice is called **MLOps**.
+
+First, a one-paragraph definition. A **machine learning model** is a program whose logic is **learned from examples** instead of written by hand. You don't write `if amount > 5000 and country != home_country: fraud = True`. You show the model thousands of past transactions labeled "fraud" or "not fraud", and it learns its own rules. This is powerful, but it brings new problems: the "code" now depends on **data**, results depend on **randomness**, and a model can silently get worse as the world changes.
+
+A helpful analogy: ML development is like **running a science lab**. Scientists run many experiments, carefully record every condition (ingredients, temperature, timing), compare results, and only publish what they can reproduce. Without a lab notebook, a great result you can't reproduce is worthless. **Experiment tracking** is the ML engineer's lab notebook.
+
+Week 3 has four pages that follow a model's journey:
+
+| Page | Stage of the journey | Main tools |
+|---|---|---|
+| **1. ML Lifecycle & Experiment Tracking** (this page) | Build and track the model | scikit-learn, MLflow, DVC |
+| **2. Model Packaging & Serving** | Turn it into an API | FastAPI, BentoML, Docker |
+| **3. CI/CD for Machine Learning** | Automate training and deployment | Kubeflow Pipelines, GitHub Actions |
+| **4. Data Validation & Monitoring** | Keep it healthy in production | Great Expectations, feature stores, drift detection |
+
 ---
 
 ## 1. Machine Learning Lifecycle Overview
@@ -25,6 +42,15 @@ Let's walk through the phases and understand what each involves.
 **Deployment** is getting the model serving real users. This involves packaging, serving infrastructure, integration with upstream data systems, and canary testing. Deployment failures are often not model failures but infrastructure failures — the model works fine in isolation but breaks when integrated with production data pipelines that have subtly different data than training.
 
 **Monitoring and Maintenance** is the continuous phase that never ends. Models degrade as the world changes. Input data distributions shift. User behavior changes. New edge cases emerge. Monitoring detects degradation and triggers the lifecycle to restart — collecting new data, retraining, re-evaluating, redeploying.
+
+```text
+ Problem framing ──► Data collection ──► Preprocessing & features ──► Experimentation
+        ▲                                                                    │
+        │                                                                    ▼
+ Monitoring & maintenance ◄── Deployment ◄── Evaluation & selection ◄── Training & validation
+        │
+        └──── drift or new data detected → start the loop again
+```
 
 The critical insight about this lifecycle: it is a loop, not a line. You don't walk through it once and arrive at a finished model. You walk through it continuously, with each iteration incorporating new data, new insights, and new requirements. The infrastructure you build to support this loop — data pipelines, experiment tracking, model registry, monitoring — is what makes the loop fast, reliable, and scalable. That infrastructure is what MLOps is fundamentally about.
 
@@ -98,7 +124,7 @@ Indicator variables add a binary column marking which rows had missing values in
 
 **Outlier handling** — extreme values can disproportionately influence model parameters, especially for models that assume normally distributed data. Detecting outliers (values more than 3 standard deviations from the mean, or beyond the 1st/99th percentile) and deciding what to do with them (remove, cap/clip, transform) requires domain knowledge. A transaction of $1,000,000 might be an error or might be a legitimate high-value transaction — domain context determines whether it's an outlier to remove or a valid edge case to retain.
 
-**Scaling and normalization** brings different features to comparable scales. Without scaling, a model might weight "age (20-80)" more heavily than "income (10000-500000)" simply because income has larger absolute values, not because it's more important. Common approaches:
+**Scaling and normalization** brings different features to comparable scales. Imagine two features: "age" (20 to 80) and "income" (10,000 to 500,000). For models that use distances or gradients (k-nearest neighbors, linear and logistic regression, neural networks), income would dominate simply because its numbers are bigger, not because it's more important. Scaling puts them on equal footing. (Tree-based models like random forests and gradient boosting compare values within one feature at a time, so they usually don't need scaling.) Common approaches:
 
 Standard scaling (z-score normalization): subtract mean, divide by standard deviation. Result has mean 0 and standard deviation 1. Appropriate when features are approximately normally distributed.
 
@@ -117,6 +143,34 @@ Target encoding replaces each category with the mean of the target variable for 
 Embedding encoding trains a dense vector representation for each category. Used extensively for NLP and recommendation systems where categories have complex relationships.
 
 **Pipeline frameworks** like scikit-learn's Pipeline, Apache Beam, and Spark MLlib provide structured ways to compose preprocessing steps into reproducible pipelines. A pipeline encapsulates the entire preprocessing workflow as a single object that can be fit on training data and applied consistently to validation, test, and inference data. Saving the fitted pipeline alongside the model ensures that the same transformations are always applied.
+
+Here's what that looks like with scikit-learn:
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+
+numeric = ["amount", "account_age_days"]
+categorical = ["country", "merchant_category"]
+
+preprocess = ColumnTransformer([
+    ("num", Pipeline([
+        ("impute", SimpleImputer(strategy="median", add_indicator=True)),  # fill gaps + flag them
+        ("scale", StandardScaler()),
+    ]), numeric),
+    ("cat", OneHotEncoder(handle_unknown="ignore"), categorical),  # unseen categories won't crash
+])
+
+model = Pipeline([("preprocess", preprocess), ("classifier", LogisticRegression())])
+
+model.fit(X_train, y_train)          # medians, means and categories learned from TRAINING data only
+predictions = model.predict(X_new)   # the SAME learned values are reused here
+```
+
+The whole thing (preprocessing plus model) is one object, so you save and deploy it together. That single habit prevents a large share of training-serving skew bugs.
 
 ---
 
@@ -158,6 +212,20 @@ The test set is held out completely until you've finalized your model. You evalu
 
 Typical splits: 70-80% training, 10-15% validation, 10-15% test. The right proportions depend on your total data size — for very large datasets (millions of examples), 1% for validation might be more than enough.
 
+An analogy: the training set is the **textbook**, the validation set is the **practice exams** you use to decide how to study, and the test set is the **final exam**. If you peek at the final exam while studying, your grade no longer tells you how much you actually learned.
+
+```python
+from sklearn.model_selection import train_test_split
+
+# First split off the test set (15%), then split the rest into train and validation
+X_temp, X_test, y_temp, y_test = train_test_split(
+    X, y, test_size=0.15, stratify=y, random_state=42)
+X_train, X_val, y_train, y_val = train_test_split(
+    X_temp, y_temp, test_size=0.15, stratify=y_temp, random_state=42)
+```
+
+(`stratify=y` keeps the same fraud rate in every split, which is explained just below.)
+
 **Cross-validation** addresses the problem that a single train/validation split gives a noisy performance estimate — you might get lucky or unlucky with how the data is divided. K-fold cross-validation splits the training data into K folds, trains K models (each using a different fold as validation and the remaining K-1 as training), and averages performance across all K models. This gives a more stable estimate of generalization performance.
 
 For time series data, standard random splits are invalid — you'd be predicting the past from the future. Time-series cross-validation (also called walk-forward validation) always uses past data to predict future data, respecting temporal order. If predicting whether users will churn next month, your validation set must contain months after your training set, not randomly interspersed months.
@@ -188,6 +256,17 @@ Precision is what fraction of positive predictions are actually positive. High p
 
 Recall is what fraction of actual positives the model identifies. High recall means the model finds most of the fraud. Low recall means many fraudulent transactions slip through undetected.
 
+A worked example makes these concrete. Suppose there are 1,000 transactions, 20 of which are really fraud. Your model flags 25 as fraud, and 15 of those are correct:
+
+| | Model says fraud | Model says OK |
+|---|---|---|
+| **Really fraud (20)** | 15 ✅ true positives | 5 ❌ false negatives (missed fraud) |
+| **Really OK (980)** | 10 ❌ false positives (false alarms) | 970 ✅ true negatives |
+
+- **Precision** = 15 / 25 = **60%** (of the 25 alarms, 60% were real)
+- **Recall** = 15 / 20 = **75%** (we caught 75% of all fraud)
+- **Accuracy** = (15 + 970) / 1,000 = **98.5%**, which sounds great but hides the 5 missed frauds. A model that never flags anything would still score 98%!
+
 The precision-recall tradeoff is fundamental — increasing one usually decreases the other. A model that predicts "fraud" for every transaction has perfect recall (finds all fraud) but terrible precision (flags everything). A model that predicts fraud only when very confident has high precision but misses most fraud.
 
 F1 score is the harmonic mean of precision and recall. It combines both into a single number, penalizing extreme imbalance between them. F1 is better than accuracy for imbalanced problems but still collapses two metrics into one, potentially hiding important tradeoffs.
@@ -214,7 +293,7 @@ For object detection: mAP (mean Average Precision) measures both detection accur
 
 **Business metrics vs ML metrics** — the gap between what you optimize (ML metrics) and what you care about (business metrics) is where models fail. A recommendation model with high NDCG might not increase revenue if it recommends items that are frequently returned. A fraud model with high AUC might not reduce losses if it scores on features that aren't actionable for intervention. Always trace your ML metrics back to business metrics and verify the relationship holds empirically.
 
-**Offline vs online evaluation** — offline metrics are computed on historical data before deployment. Online metrics are measured on live traffic after deployment through A/B tests or canary deployments. Offline metrics predict but don't guarantee online performance. Models can have excellent offline metrics but poor online performance due to distribution shift, latency constraints, or feedback loops. Always validate with online evaluation before full deployment.
+**Offline vs online evaluation** — offline metrics are computed on historical data before deployment. Online metrics are measured on live traffic after deployment through A/B tests or canary deployments (both covered in Week 5's Advanced Deployment Strategies). Offline metrics predict but don't guarantee online performance. Models can have excellent offline metrics but poor online performance due to distribution shift, latency constraints, or feedback loops. Always validate with online evaluation before full deployment.
 
 ---
 
@@ -250,9 +329,17 @@ L2 regularization (Ridge) adds a penalty proportional to the squared magnitude o
 
 L1 regularization (Lasso) adds a penalty proportional to the absolute magnitude of weights. Produces sparse solutions — many weights are exactly zero — which effectively performs feature selection.
 
-Dropout is regularization for neural networks. During training, randomly zero out a fraction of neurons in each forward pass. This forces the network to learn redundant representations, preventing any single neuron from becoming critical. At inference, all neurons are active but their outputs are scaled down.
+Dropout is regularization for neural networks. During training, randomly zero out a fraction of neurons in each forward pass. This forces the network to learn redundant representations, preventing any single neuron from becoming critical. At inference, dropout is switched off and all neurons are active. (Frameworks like PyTorch rescale the remaining neurons during training, so no adjustment is needed at inference time.)
 
 Batch normalization normalizes the activations within each layer, which stabilizes training, allows higher learning rates, and has a mild regularizing effect.
+
+A quick way to diagnose which problem you have:
+
+| Training score | Validation score | Diagnosis | First thing to try |
+|---|---|---|---|
+| Low | Low | Underfitting | A more powerful model or better features |
+| High | Much lower | Overfitting | More data, more regularization, simpler model |
+| High | Close to training | Good fit | Check the test set, then ship it |
 
 **Learning curves** are diagnostic plots of training and validation performance vs the amount of training data used. If you plot both and they converge at a good performance level, your model is well-fitted. If training performance is high but validation is much lower and they don't converge as you add data, you're overfitting. If both are low and converge at a bad level, you're underfitting and need a more complex model or better features.
 
@@ -324,7 +411,7 @@ Distributed training non-determinism — gradient aggregation across multiple GP
 
 **Reproducibility levels** — full exact reproducibility (bit-for-bit identical results) is often impractical for GPU-based training. Aim for statistical reproducibility — results are close enough that the same conclusions would be drawn. For critical production models, log enough information that the model can be retrained to approximately match the original performance.
 
-**Containerization for reproducibility** — Docker containers capture the entire software environment: OS version, system libraries, Python version, all Python packages at specific versions. Sharing a Docker image is a much stronger reproducibility guarantee than sharing a requirements.txt file, because the container includes the entire environment, not just Python packages.
+**Containerization for reproducibility** — as you saw in Week 1, Docker containers capture the entire software environment: OS version, system libraries, Python version, all Python packages at specific versions. Sharing a Docker image is a much stronger reproducibility guarantee than sharing a requirements.txt file, because the container includes the entire environment, not just Python packages.
 
 **Reproducible data pipelines** — preprocessing must be reproducible. If you sort data before splitting and the sort is non-deterministic (because of equal keys), your splits will differ across runs. Use deterministic sort keys. If you use random sampling in preprocessing, seed the random number generator. Store preprocessing artifacts (fitted scalers, fitted encoders) alongside the model so inference uses exactly the same transformations as training.
 
@@ -356,13 +443,13 @@ ONNX (Open Neural Network Exchange) is a framework-agnostic format. A model trai
 
 PMML (Predictive Model Markup Language) and PFA are XML/JSON-based formats for traditional ML models (linear models, decision trees, gradient boosting). Supported by many enterprise ML platforms.
 
-Pickle is Python's general serialization format, often used for scikit-learn models. Convenient but has significant security risks (arbitrary code execution when loading) and version compatibility issues. Avoid for production artifacts.
+Pickle (and `joblib`, which builds on it) is Python's general serialization format and the most common way scikit-learn models are saved. It's convenient but has two real risks: **loading a pickle file can run arbitrary code**, and files often break across library versions. You'll still see `.pkl` files everywhere (including in examples on this page), so follow two rules: only load pickle files from sources you trust (your own registry, never random downloads), and record the exact library versions alongside the file. For models you share widely, prefer safer formats such as ONNX, or `skops` for scikit-learn. The next page covers serialization formats in more depth.
 
 **Artifact storage** — for production systems, model artifacts should live in a dedicated, versioned, access-controlled store:
 
 Object storage (S3, GCS, Azure Blob) provides durable, scalable artifact storage. Artifacts are stored by URI, versioned through the storage service's versioning or through explicit path structure.
 
-A model registry (MLflow Model Registry, SageMaker Model Registry, Vertex AI Model Registry) adds model-specific features on top of raw storage: versioning with semantic meaning (Staging, Production), lineage linking to the experiment that produced the model, governance workflows (approval before promotion), and deployment tracking.
+A model registry (MLflow Model Registry, SageMaker Model Registry, Vertex AI Model Registry) adds model-specific features on top of raw storage: versioning with meaningful labels (such as "champion" or "production"), lineage linking to the experiment that produced the model, governance workflows (approval before promotion), and deployment tracking.
 
 **Artifact lineage** — knowing where an artifact came from is as important as the artifact itself. Lineage means recording: which experiment run produced this artifact, which dataset version was used, which code commit trained it, who promoted it to production, what performance metrics it achieved. This lineage information is what lets you answer "why is production making this prediction?" months after deployment.
 
@@ -404,7 +491,9 @@ Use a model registry with rich metadata support. MLflow, Weights & Biases, and S
 
 ## 13. MLflow Tracking & Registry
 
-MLflow is the most widely adopted open-source platform for ML experiment tracking and model management. It's four loosely coupled components that can be used independently: Tracking (experiment tracking), Projects (packaging ML code), Models (model format), and Model Registry (model lifecycle management). We'll focus on Tracking and Registry because they're where most of the day-to-day value lives.
+MLflow is the most widely adopted open-source platform for ML experiment tracking and model management. It's built from loosely coupled components that can be used independently: Tracking (experiment tracking), Models (a standard model format), Model Registry (model lifecycle management), and Projects (packaging ML code). Newer versions (MLflow 3) also add tracing and evaluation for LLM applications, which you'll meet in Week 10. We'll focus on Tracking and Registry because they're where most of the day-to-day value lives.
+
+You can try everything below locally: `pip install mlflow`, run your script, then start the UI with `mlflow ui` and open `http://localhost:5000`.
 
 **MLflow Tracking** provides an API and UI for logging experiment parameters, metrics, and artifacts. The central concept is a "run" — a single execution of your ML code. Each run automatically records its start time, end time, and git commit. You log additional information explicitly.
 
@@ -440,15 +529,16 @@ with mlflow.start_run(run_name="rf-depth20-estimators200"):
     mlflow.log_metric("auc_roc", roc_auc_score(y_test, y_prob))
     mlflow.log_metric("training_samples", len(X_train))
     
-    # Log metrics over time (e.g., validation loss each epoch)
-    for epoch, val_loss in enumerate(validation_losses):
-        mlflow.log_metric("val_loss", val_loss, step=epoch)
+    # For models that train in epochs (e.g. neural networks), log a metric
+    # at each step to get a learning curve in the UI:
+    # for epoch, val_loss in enumerate(validation_losses):
+    #     mlflow.log_metric("val_loss", val_loss, step=epoch)
     
-    # Log the model itself with its signature
-    signature = mlflow.models.infer_signature(X_train, y_pred)
-    mlflow.sklearn.log_model(
+    # Log the model itself with its signature (the expected input/output schema)
+    signature = mlflow.models.infer_signature(X_train, model.predict(X_train))
+    model_info = mlflow.sklearn.log_model(
         model,
-        artifact_path="model",
+        name="model",               # older MLflow 2.x code uses artifact_path="model"
         signature=signature,
         input_example=X_train.iloc[:5]
     )
@@ -480,44 +570,38 @@ mlflow.tensorflow.autolog()  # Logs TensorFlow/Keras training history
 
 Autologging reduces instrumentation overhead but gives less control over exactly what's logged.
 
-**MLflow Model Registry** is for managing the lifecycle of production models. A model progresses through stages: None (just registered), Staging (under evaluation), Production (serving live traffic), and Archived (retired). The registry maintains version history, allows multiple versions to be in different stages simultaneously (v3 in production, v4 in staging), and provides a governance workflow for promoting models.
+**MLflow Model Registry** is for managing the lifecycle of production models. Every time you register a model under the same name, it gets a new **version number** (1, 2, 3...). To say which version plays which role, you attach **aliases**: movable name tags like `champion` (the version serving production) and `challenger` (the version being evaluated). Think of an alias like a sticky note you move from one version to another. Moving the `champion` note from v3 to v4 is a promotion; moving it back is a rollback.
 
 ```python
-# Register a model from a run
+from mlflow import MlflowClient
+
+# Register the model logged above (model_info came from log_model)
 result = mlflow.register_model(
-    model_uri=f"runs:/{run_id}/model",
+    model_uri=model_info.model_uri,
     name="fraud-detection-model"
 )
 
-# Transition to staging for evaluation
-client = mlflow.tracking.MlflowClient()
-client.transition_model_version_stage(
-    name="fraud-detection-model",
-    version=result.version,
-    stage="Staging",
-    archive_existing_versions=False  # Keep current staging version until we're ready
-)
+client = MlflowClient()
 
-# Add description and tags
+# Add a description and tags
 client.update_model_version(
     name="fraud-detection-model",
     version=result.version,
     description="Trained with 6 months of data, improved recall on international transactions"
 )
+client.set_model_version_tag("fraud-detection-model", result.version, "validation_status", "pending")
 
-# After validation, promote to production
-client.transition_model_version_stage(
-    name="fraud-detection-model",
-    version=result.version,
-    stage="Production",
-    archive_existing_versions=True  # Archive the previous production version
-)
+# Mark it as the challenger while it's being evaluated
+client.set_registered_model_alias("fraud-detection-model", "challenger", result.version)
 
-# Load the current production model
-production_model = mlflow.pyfunc.load_model(
-    model_uri="models:/fraud-detection-model/Production"
-)
+# After validation passes, promote it: move the "champion" alias to this version
+client.set_registered_model_alias("fraud-detection-model", "champion", result.version)
+
+# Serving code always loads whatever version currently holds the "champion" alias
+production_model = mlflow.pyfunc.load_model("models:/fraud-detection-model@champion")
 ```
+
+> **Older code you'll see online:** before MLflow 2.9, the registry used fixed **stages** (`None`, `Staging`, `Production`, `Archived`) with `client.transition_model_version_stage(...)` and URIs like `models:/fraud-detection-model/Production`. Stages are now deprecated in favor of aliases and tags, which are more flexible (you can define any names you like).
 
 **MLflow deployment** — for production use, MLflow should be deployed with a backend store (PostgreSQL or MySQL for metadata), an artifact store (S3, GCS, or Azure Blob for artifacts), and the tracking server (a web service that both serves the UI and accepts logging API calls). Running the tracking server in the same cloud environment as your training infrastructure ensures fast artifact uploads.
 
@@ -615,24 +699,44 @@ PATCH version change — minor fix (bug in preprocessing corrected, small hyperp
 
 This gives consumers of your model versioned stability — they can pin to "v2" and receive minor and patch improvements automatically while being protected from breaking API changes until they're ready to upgrade.
 
-**Stage-based versioning** — most model registries support stage labels that indicate a model version's lifecycle status:
+**Lifecycle labels** — most model registries let you label a model version with its lifecycle status. In MLflow you do this with aliases and tags (shown above); other registries call them stages. The common lifecycle looks like this:
 
-Experimental — just registered from a training run, not validated. Might be used for manual investigation but not serving traffic.
-
-Staging — validated against offline metrics, deployed to the staging environment. Under evaluation for production.
-
-Production — approved for serving real users. Multiple versions can be in production simultaneously (for A/B testing or canary deployments).
-
-Archived — replaced in production, retained for rollback capability and historical reference.
+| Status | Meaning | Example in MLflow |
+|---|---|---|
+| **Experimental** | Just registered from a training run, not validated | No alias yet |
+| **Candidate / Staging** | Passed offline checks, being evaluated in staging | `@challenger` alias |
+| **Production** | Approved for real users (can be more than one, for A/B tests or canaries) | `@champion` alias |
+| **Archived** | Replaced, kept for rollback and history | Tag `status=archived` |
 
 **Champion-challenger pattern** — one production model is the champion serving most traffic. One or more challenger models serve a small percentage of traffic (5-10%) for comparison. If a challenger demonstrably outperforms the champion in online metrics (click-through rate, conversion, business KPIs) over a sufficient sample, it's promoted to champion. This is how you safely test new model versions against the production baseline on real traffic.
 
-**Rollback versioning** — every model promotion to production should be reversible. The previous production version should be retained in the registry (not archived immediately) with its artifacts available. If the new version causes problems, rollback means flipping traffic back to the previous version — which requires that the previous version's artifacts and serving configuration are still available. Automated rollback based on monitoring signals (as discussed in the deployment section) is the ideal, with the model registry holding the "previous good version" reference.
+**Rollback versioning** — every model promotion to production should be reversible. The previous production version should be retained in the registry (not archived immediately) with its artifacts available. If the new version causes problems, rollback means flipping traffic back to the previous version — which requires that the previous version's artifacts and serving configuration are still available. Automated rollback based on monitoring signals (covered on this week's CI/CD for Machine Learning page) is the ideal, with the model registry holding the "previous good version" reference.
 
 **Model lineage for compliance** — in regulated industries (financial services, healthcare), you may need to explain model decisions months or years after they were made. Full model lineage — linking a production prediction to the specific model version, training data, preprocessing pipeline, and training code — enables this reconstruction. Storing model lineage in a durable, queryable metadata system (not just in experiment tracking that might be pruned) is a compliance requirement in many contexts.
 
-**Shadow versioning** — maintaining a shadow model (as discussed in the deployment strategies section) is itself a versioning strategy. The shadow model is a new version running in parallel with production, processing the same requests but not returning results to users. Shadow version metadata (what version, when it was created, what percentage of traffic it processed) should be tracked in the registry alongside production versions.
+**Shadow versioning** — maintaining a shadow model (a deployment strategy covered in Week 5's Advanced Deployment Strategies) is itself a versioning strategy. The shadow model is a new version running in parallel with production, processing the same requests but not returning results to users. Shadow version metadata (what version, when it was created, what percentage of traffic it processed) should be tracked in the registry alongside production versions.
 
 ---
 
-The thread connecting all of them is this: machine learning is fundamentally an empirical discipline — you discover what works through experimentation rather than deriving it mathematically. Every concept here, from problem framing to model versioning, is a tool for making that empirical process systematic, reproducible, and scalable. The discipline of ML engineering is largely the discipline of building systems that make the experimental cycle fast and reliable, so that you can iterate quickly toward models that genuinely solve real problems.
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **ML lifecycle** | A loop: frame → data → features → experiment → train → evaluate → deploy → monitor |
+| **Problem framing** | Turn a business goal into a precise prediction target, metric, and baseline |
+| **Data and data versioning** | Know exactly which data trained which model |
+| **Preprocessing** | Fit transformations on training data only; reuse them at inference (pipelines) |
+| **Feature engineering** | Make patterns explicit; never leak future information |
+| **Training and validation** | Train / validation / test splits; time-based splits for time series |
+| **Evaluation metrics** | Precision, recall, AUC, RMSE, tied back to business metrics |
+| **Over/underfitting** | Compare training vs validation scores; regularize or add capacity |
+| **Experiment tracking** | Log code, data, parameters, metrics, and artifacts for every run |
+| **Reproducibility** | Seeds, pinned versions, containers, versioned data |
+| **Artifacts and metadata** | Save the full package (model + preprocessing + schema) with its lineage |
+| **MLflow** | Tracking UI plus a registry with versions and aliases (`@champion`) |
+| **DVC** | Git for large data files and reproducible pipelines |
+| **Model versioning** | Version numbers, lifecycle labels, champion–challenger, easy rollback |
+
+The key idea: **ML is experimental, so make experiments systematic.** If every run is tracked, every dataset versioned, and every model traceable, you can iterate quickly and always answer "what exactly is running in production, and why?"
+
+Next, in **Model Packaging & Serving**, we'll take the trained model out of the notebook and turn it into a real service: a FastAPI app in a Docker container that other systems can call for predictions.

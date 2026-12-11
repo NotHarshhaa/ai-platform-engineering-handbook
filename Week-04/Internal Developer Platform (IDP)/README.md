@@ -1,5 +1,32 @@
 # Internal Developer Platform (IDP)
 
+## The Big Picture First
+
+So far in Week 4 you've learned two powerful tools: **Terraform** to build infrastructure, and **GitOps with Argo CD and Helm** to deploy applications. Add everything from Weeks 1–3 (Docker, Kubernetes, CI/CD, observability, MLflow, model serving) and you have a lot of tools to learn.
+
+Now imagine you're a data scientist who just wants to deploy a fraud-detection model. Do you really need to learn Terraform, Helm, Argo CD, Prometheus, and IAM first? That's the problem this page solves.
+
+A helpful analogy: think of a **restaurant kitchen**. The chefs (product engineers) focus on cooking great food. They don't build the ovens, plumb the gas lines, or negotiate with suppliers. A kitchen-operations team sets all of that up once, standardizes it, and makes sure it's safe. The chefs just walk in and cook. The **platform team** is that kitchen-operations team, and the **Internal Developer Platform (IDP)** is the kitchen they build.
+
+```text
+         Data scientist / developer
+                    │  fills in a form: "new model service, GPU, team=fraud"
+                    ▼
+   ┌──────────── Developer Portal (Backstage) ────────────┐
+   │ Service catalog · Templates · Docs · Status pages    │
+   └───────────────────────────┬──────────────────────────┘
+                               │  the platform does the work
+     ┌──────────────┬──────────┴───────┬──────────────────┐
+     ▼              ▼                  ▼                  ▼
+ Git repo +     CI/CD pipeline    Terraform module   GitOps config +
+ code skeleton  (reusable)        (infrastructure)   Helm chart (deploy)
+                               │
+                               ▼
+               Policy checks (OPA) on everything
+```
+
+The developer gets a working, monitored, secure service in minutes, and every service in the company is built the same, correct way.
+
 ---
 
 ## 1. Platform Engineering Fundamentals
@@ -42,9 +69,19 @@ The key differences:
 
 **How work is organized** — DevOps is a cultural practice embedded in product teams. Platform engineering is a dedicated team (or multiple teams) with a product roadmap, customer interviews, adoption metrics, and an explicit mission to improve developer productivity.
 
-**What success looks like** — DevOps success is measured by deployment frequency, lead time, MTTR, and change failure rate. Platform engineering success is measured by platform adoption, developer satisfaction, time-to-production for new services, reduction in undifferentiated infrastructure work, and the cognitive load reduction for product engineers.
+**What success looks like** — DevOps success is measured by the DORA metrics you met on the GitOps page: deployment frequency, lead time, time to restore service, and change failure rate. Platform engineering success is measured by platform adoption, developer satisfaction, time-to-production for new services, reduction in undifferentiated infrastructure work, and the cognitive load reduction for product engineers.
 
 **The collaboration model** — DevOps is about embedding operations thinking into development teams. Platform engineering is about extracting common infrastructure concerns from all development teams and solving them centrally, then giving those solutions back as self-service capabilities.
+
+Here's the comparison at a glance:
+
+| | DevOps | Platform Engineering |
+|---|---|---|
+| **What it is** | A culture and set of practices | A dedicated team building a product |
+| **Customer** | End users of the software | Internal developers |
+| **Owns** | Their own service, end to end | The shared tools every team uses |
+| **Success measured by** | DORA metrics | Adoption, developer satisfaction, time to production |
+| **Typical problem at scale** | Every team reinvents the same infrastructure | Building a platform nobody wants to use |
 
 In practice, organizations need both. Platform engineering doesn't replace DevOps — it enables it at scale. Platform engineers build the golden paths and self-service tools. Development teams, practicing DevOps principles, use those tools to own their services end-to-end. The platform team handles the infrastructure complexity so development teams can focus on product complexity.
 
@@ -158,7 +195,7 @@ The principles that guide good developer experience in platform engineering:
 
 ## 7. Backstage Architecture Overview
 
-Backstage is an open-source developer portal framework created by Spotify and donated to the CNCF. It's become the de facto standard for building internal developer portals — the central interface through which engineers interact with the internal developer platform.
+Backstage is an open-source developer portal framework created by Spotify and donated to the CNCF in 2020. It's become the de facto standard for building internal developer portals — the central interface through which engineers interact with the internal developer platform.
 
 Understanding Backstage's architecture is important because it determines what you can build with it, how to extend it for your organization's needs, and what operational responsibilities come with running it.
 
@@ -325,9 +362,12 @@ spec:
         repoVisibility: private
         topics: ['ml', 'model-serving', ${{ parameters.modelType }}]
     
+    # Note: actions like `argocd:create-resources` and `http:backstage:request`
+    # come from community plugins (e.g. Roadie's). Install them first; names
+    # and inputs can differ between plugin versions.
     - id: create-argocd-app
       name: Register in ArgoCD
-      action: argocd:create-application
+      action: argocd:create-resources
       input:
         appName: ${{ parameters.name }}-${{ parameters.environment }}
         argoInstance: production
@@ -378,24 +418,38 @@ spec:
 skeleton/
 ├── .github/
 │   └── workflows/
-│       ├── ci.yml.jinja2
-│       └── cd.yml.jinja2
+│       └── ci.yml
 ├── src/
-│   ├── server.py.jinja2
-│   ├── predictor.py.jinja2
-│   └── config.py.jinja2
+│   ├── server.py
+│   ├── predictor.py
+│   └── config.py
 ├── gitops/
 │   ├── development/
-│   │   └── values.yaml.jinja2
+│   │   └── values.yaml
 │   └── production/
-│       └── values.yaml.jinja2
-├── Dockerfile.jinja2
-├── requirements.txt.jinja2
-├── catalog-info.yaml.jinja2
-└── README.md.jinja2
+│       └── values.yaml
+├── Dockerfile
+├── requirements.txt
+├── catalog-info.yaml
+└── README.md
 ```
 
-Each file uses template variables like `${{ values.name }}`, `${{ values.gpuRequired }}` that are substituted with the engineer's form input during rendering.
+Each file uses template variables like `${{ values.name }}`, `${{ values.gpuRequired }}` that are substituted with the engineer's form input during rendering. (Backstage uses the **Nunjucks** templating language, which looks very similar to Jinja2. The files keep their normal names; you don't need a special extension.)
+
+For example, the skeleton's `catalog-info.yaml` might contain:
+
+```yaml
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.name }}
+spec:
+  type: ml-model
+  owner: ${{ values.owner }}
+  lifecycle: experimental
+```
+
+After rendering with `name = fraud-detection-v2`, the new repository gets a real file with `name: fraud-detection-v2`.
 
 The result: the engineer fills out a 3-page form, clicks Create, and 2 minutes later has a complete GitHub repository with a working FastAPI model server, CI/CD pipeline, GitOps configuration for deployment, monitoring setup, catalog entry, and MLflow experiment — all correctly named and configured, all complying with organizational standards, all ready for development to begin.
 
@@ -438,7 +492,7 @@ jobs:
     - uses: actions/checkout@v4
     
     - name: Set up Python
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v5
       with:
         python-version: "3.11"
         cache: pip
@@ -455,7 +509,7 @@ jobs:
           --cov-fail-under=80
     
     - name: Upload test results
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: test-results
         path: test-results.xml
@@ -467,7 +521,7 @@ jobs:
     - name: Run bandit security scan
       run: pip install bandit && bandit -r src/ -f json -o bandit-results.json
     - name: Run dependency vulnerability scan
-      run: pip install safety && safety check --json
+      run: pip install pip-audit && pip-audit -r requirements.txt
   
   build-push:
     needs: [test, security-scan]
@@ -493,7 +547,10 @@ jobs:
         image: ${{ inputs.image-registry }}/${{ inputs.service-name }}
         tag: ${{ github.sha }}
     
-    - name: Sign image
+    - name: Install cosign
+      uses: sigstore/cosign-installer@v3
+
+    - name: Sign image (keyless, using the job's OIDC identity)
       run: |
         cosign sign --yes \
           ${{ inputs.image-registry }}/${{ inputs.service-name }}@${{ steps.build.outputs.digest }}
@@ -535,7 +592,7 @@ jobs:
       gitops-token: ${{ secrets.GITOPS_TOKEN }}
 ```
 
-The service team's pipeline file is 15 lines. The platform team's reusable workflow is comprehensive and maintained centrally. When the platform team adds a new mandatory security scan, they update the reusable workflow and every service automatically gets the new scan on their next run.
+The service team's pipeline file is about 15 lines. The platform team's reusable workflow is comprehensive and maintained centrally. When the platform team adds a new mandatory security scan, they update the reusable workflow and every service automatically gets the new scan on their next run.
 
 **Template versioning** — reusable workflows should be versioned (using Git tags) so service teams can pin to a specific version:
 
@@ -575,10 +632,9 @@ variable "team_name" {
   description = "Team name for resource ownership and cost allocation"
 }
 
-variable "gpu_count" {
-  type        = number
-  description = "Number of GPUs for training instances"
-  default     = 1
+variable "team_email" {
+  type        = string
+  description = "Where budget alerts are sent"
 }
 
 variable "instance_type" {
@@ -596,6 +652,7 @@ variable "instance_type" {
 resource "aws_eks_node_group" "training" {
   cluster_name    = data.aws_eks_cluster.main.name
   node_group_name = "${var.team_name}-${var.environment}-training"
+  # (node_role_arn, subnet_ids and the data sources/locals are omitted for brevity)
   
   # Mandatory tagging for cost allocation - not optional
   tags = merge(local.mandatory_tags, {
@@ -605,7 +662,7 @@ resource "aws_eks_node_group" "training" {
     ManagedBy   = "platform-terraform"
   })
   
-  # Platform-enforced: always use encryption
+  # Platform-chosen default: enough disk for large datasets and model files
   disk_size = 200
   
   scaling_config {
@@ -616,7 +673,8 @@ resource "aws_eks_node_group" "training" {
   
   instance_types = [var.instance_type]
   
-  # Platform-enforced: mandatory lifecycle hooks for safe teardown
+  # The cluster autoscaler changes desired_size at runtime;
+  # tell Terraform not to "fix" that back to 0 on every apply
   lifecycle {
     ignore_changes = [scaling_config[0].desired_size]
   }
@@ -635,7 +693,7 @@ resource "aws_budgets_budget" "training_budget" {
     threshold                 = 80
     threshold_type            = "PERCENTAGE"
     notification_type         = "ACTUAL"
-    subscriber_email_addresses = [data.team_contact.main.email]
+    subscriber_email_addresses = [var.team_email]
   }
 }
 
@@ -657,8 +715,8 @@ module "training_environment" {
   
   environment   = "production"
   team_name     = "fraud-detection"
-  gpu_count     = 2
-  instance_type = "p3.2xlarge"
+  team_email    = "fraud-ml@company.com"
+  instance_type = "g5.2xlarge"
 }
 ```
 
@@ -696,6 +754,9 @@ spec:
     matchLabels:
       {{- include "ml-serving.selectorLabels" . | nindent 6 }}
   template:
+    metadata:
+      labels:
+        {{- include "ml-serving.selectorLabels" . | nindent 8 }}   # must match the selector
     spec:
       # Platform-enforced: non-root execution
       securityContext:
@@ -707,16 +768,20 @@ spec:
       
       containers:
       - name: {{ .Chart.Name }}
-        image: "{{ .Values.image.repository }}:{{ .Values.image.tag | required "image.tag is required" }}"
+        image: "{{ .Values.image.repository }}:{{ required "image.tag is required" .Values.image.tag }}"
+        ports:
+        - name: http
+          containerPort: {{ .Values.containerPort | default 8080 }}
         
-        # Platform-enforced: resource requests and limits are required
+        # Platform-enforced: resource requests are required
         resources:
           requests:
             memory: {{ required "resources.requests.memory is required" .Values.resources.requests.memory }}
             cpu: {{ required "resources.requests.cpu is required" .Values.resources.requests.cpu }}
           limits:
-            memory: {{ .Values.resources.limits.memory | default (mul 2 .Values.resources.requests.memory) }}
-            cpu: {{ .Values.resources.limits.cpu | default (mul 4 .Values.resources.requests.cpu) }}
+            # Memory limit defaults to the request (e.g. "4Gi") so the pod can't
+            # grow without bound. Values are strings like "4Gi", so we can't do math on them here.
+            memory: {{ .Values.resources.limits.memory | default .Values.resources.requests.memory }}
         
         # Platform-enforced: probes required for all services
         livenessProbe:
@@ -749,6 +814,8 @@ spec:
             drop: [ALL]
 ```
 
+The `required` function is the platform's friendly guard: if a team forgets to set `team` or `image.tag`, `helm template` fails immediately with a clear message like `Error: team is required`, instead of deploying something broken. (These probes, resource requests, and security settings build on Week 1's Kubernetes and Docker security pages.)
+
 **Kustomize component library** — the platform can provide a library of Kustomize components that teams compose:
 
 ```yaml
@@ -773,28 +840,33 @@ The `standard-monitoring` component automatically adds a ServiceMonitor for Prom
 # policy: all-deployments-must-have-resource-limits.rego
 package kubernetes.admission
 
-deny[msg] {
+# Rego v1 syntax (OPA 1.0+): rules use `contains` and `if`
+deny contains msg if {
     input.request.kind.kind == "Deployment"
-    container := input.request.object.spec.template.spec.containers[_]
+    some container in input.request.object.spec.template.spec.containers
     not container.resources.limits
     msg := sprintf("Container %v in Deployment %v must have resource limits defined",
         [container.name, input.request.object.metadata.name])
 }
 
-deny[msg] {
+deny contains msg if {
     input.request.kind.kind == "Deployment"
     not input.request.object.metadata.labels["platform.company.com/team"]
     msg := "Deployment must have platform.company.com/team label"
 }
 ```
 
-This policy, enforced by OPA Gatekeeper as a Kubernetes admission controller, prevents any Deployment from being created without resource limits or mandatory labels — regardless of how it was created (via Helm, kubectl, ArgoCD, or any other method).
+How to read this: each `deny` rule is a list of conditions. If **all** the conditions inside `{ }` are true, the message is added to the `deny` set. If the set is non-empty, the request is rejected.
+
+This policy, running in an admission controller (OPA itself, or OPA Gatekeeper using the slightly different format shown in the next section), prevents any Deployment from being created without resource limits or mandatory labels — regardless of how it was created (via Helm, kubectl, ArgoCD, or any other method).
+
+> **Older syntax you'll see online:** before OPA 1.0 (released December 2024), rules were written as `deny[msg] { ... }` without `if`. That form is now rejected by default, so prefer the `contains ... if` style shown here.
 
 ---
 
 ## 12. Policy as Code Concepts
 
-We covered OPA in the Security section as a security tool. Here we look at Policy as Code in the broader platform engineering context — as the mechanism for enforcing organizational standards automatically, making governance a property of the platform rather than a manual process.
+OPA will appear again in Week 5's Security & Governance page as a security tool. Here we look at Policy as Code in the broader platform engineering context — as the mechanism for enforcing organizational standards automatically, making governance a property of the platform rather than a manual process.
 
 Policy as Code means organizational rules about how software should be built and operated are written as code, versioned in Git, tested, and automatically enforced. The rules cover security requirements, cost controls, compliance mandates, operational standards, and quality gates — anything the organization requires of its software.
 
@@ -806,9 +878,17 @@ IDE plugins give developers real-time feedback as they write code. A Kubernetes 
 
 Pre-commit hooks enforce policies before code is committed. A pre-commit hook runs OPA or Conftest against all changed Terraform and Kubernetes files and blocks the commit if policy violations are found.
 
-CI pipeline gates run policies against the full configuration during every CI run. A CI stage runs `conftest verify` against all rendered manifests and fails the pipeline if violations exist.
+CI pipeline gates run policies against the full configuration during every CI run. A CI stage runs `conftest test` against all rendered manifests (for example, `helm template . | conftest test -`) and fails the pipeline if violations exist.
 
-Kubernetes admission controllers enforce policies at cluster level. OPA Gatekeeper intercepts every Kubernetes API request and evaluates it against ConstraintTemplates. Non-compliant resources are rejected by the cluster, regardless of how they were applied.
+Kubernetes admission controllers enforce policies at cluster level. OPA Gatekeeper intercepts every Kubernetes API request and evaluates it against ConstraintTemplates. Non-compliant resources are rejected by the cluster, regardless of how they were applied. (**Kyverno** is a popular alternative that lets you write policies in YAML instead of Rego.)
+
+| Layer | When it runs | Feedback speed | Can it be bypassed? |
+|---|---|---|---|
+| IDE plugin | While typing | Instant | Yes (just a hint) |
+| Pre-commit hook | On `git commit` | Seconds | Yes (`--no-verify`) |
+| CI gate | On every PR | Minutes | Only by admins |
+| Admission controller | When applied to the cluster | At deploy time | No — the last line of defense |
+| Continuous scanning | On a schedule | Hours | N/A (detects, doesn't block) |
 
 Continuous compliance scanning checks deployed resources against policies on a schedule, detecting drift from compliant configurations.
 
@@ -818,7 +898,7 @@ Continuous compliance scanning checks deployed resources against policies on a s
 # Policy: ML model serving deployments must have GPU limits if they request GPUs
 package platform.ml
 
-import future.keywords.in
+# Rego v1: `in`, `contains`, `if` and `every` are built in (no imports needed)
 
 # List of GPU resource types
 gpu_resources := {
@@ -826,12 +906,13 @@ gpu_resources := {
     "amd.com/gpu",
 }
 
-violation[{"msg": msg}] {
+# `violation` with a {"msg": ...} object is the format OPA Gatekeeper expects
+violation contains {"msg": msg} if {
     input.review.kind.kind == "Deployment"
-    container := input.review.object.spec.template.spec.containers[_]
+    some container in input.review.object.spec.template.spec.containers
     
     # Container requests a GPU
-    resource_key in object.keys(container.resources.requests)
+    some resource_key in object.keys(container.resources.requests)
     resource_key in gpu_resources
     
     # But doesn't set a limit for it
@@ -844,7 +925,7 @@ violation[{"msg": msg}] {
 }
 
 # Policy: Production deployments must have at least 2 replicas
-violation[{"msg": msg}] {
+violation contains {"msg": msg} if {
     input.review.kind.kind == "Deployment"
     input.review.object.metadata.namespace == "ml-production"
     replicas := input.review.object.spec.replicas
@@ -862,7 +943,7 @@ violation[{"msg": msg}] {
 # policy_test.rego
 package platform.ml
 
-test_gpu_request_without_limit_denied {
+test_gpu_request_without_limit_denied if {
     count(violation) > 0 with input as {
         "review": {
             "kind": {"kind": "Deployment"},
@@ -883,7 +964,7 @@ test_gpu_request_without_limit_denied {
     }
 }
 
-test_valid_gpu_deployment_allowed {
+test_valid_gpu_deployment_allowed if {
     count(violation) == 0 with input as {
         "review": {
             "kind": {"kind": "Deployment"},
@@ -905,7 +986,7 @@ test_valid_gpu_deployment_allowed {
 }
 ```
 
-Policies tested with unit tests can be developed and refined with confidence, and the test suite documents exactly what each policy does and doesn't allow.
+You run these tests with `opa test . -v`, just like running `pytest` from Week 2. Policies tested with unit tests can be developed and refined with confidence, and the test suite documents exactly what each policy does and doesn't allow.
 
 ---
 
@@ -1062,4 +1143,27 @@ The metrics that matter most will differ by organization and by the platform's m
 
 ---
 
-The thread connecting all of them is this: an internal developer platform is fundamentally a product whose customers are engineers and whose purpose is to reduce the cognitive load, waiting time, and undifferentiated infrastructure work that prevents engineers from spending their time on the problems they exist to solve. Every concept here — from golden paths to policy as code to success metrics — is a specific answer to the question of how to build a platform that makes engineers measurably more productive while making the organization more secure, consistent, and resilient.
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **Platform engineering** | A team that builds internal tools as a product for other engineers |
+| **DevOps vs platform engineering** | DevOps is the culture; platform engineering makes it work at scale |
+| **IDP** | Self-service, opinionated, abstracted, composable, governed |
+| **Golden path** | The fast, supported, "paved road" way to do common tasks |
+| **Self-service infrastructure** | Get what you need in minutes, within guardrails and quotas |
+| **Developer experience** | Fast feedback, clear errors, good docs, simple defaults |
+| **Backstage** | Developer portal: software catalog, templates, docs, plugins |
+| **Service templates** | One form → repo, CI/CD, GitOps config, catalog entry |
+| **CI/CD templates** | Reusable workflows maintained once, used by every team |
+| **Infrastructure templates** | Platform Terraform modules with tagging, budgets, and encryption built in |
+| **Kubernetes templates** | Helm charts that require probes, resources, and security settings |
+| **Policy as code** | Rules in Rego (OPA) or Kyverno, enforced from IDE to cluster |
+| **Governance** | Built into automation, with a fast exception process |
+| **Platform API** | Async, versioned, resource-oriented, with helpful errors |
+| **Scaling** | Lower cognitive load, faster onboarding, fewer misconfigurations |
+| **Metrics** | Developer satisfaction, adoption, DORA, self-service rate, business value |
+
+The key idea: **an IDP is a product whose customers are engineers.** It packages everything from Week 4 (Terraform, GitOps, Helm, policies) into golden paths, so teams get secure, consistent, production-ready services without becoming infrastructure experts.
+
+That wraps up Week 4. You can now build infrastructure as code, deploy with GitOps, and wrap it all in a self-service platform. In **Week 5**, we'll bring Weeks 1–4 together into a complete **end-to-end AI platform architecture**, then go deeper into advanced deployment strategies (canary, blue-green, A/B testing), security and governance, and how to present all of this in your career.

@@ -5,6 +5,23 @@ weight: 20
 toc: true
 ---
 
+## The Big Picture First
+
+On the previous page you trained a model and tracked it in MLflow. Right now, though, that model lives inside a Python process or a file on someone's laptop. Nobody else can use it. This page is about turning it into a **service**: something any application can call over the network to get a prediction, reliably and fast.
+
+A helpful analogy: a trained model is like a **recipe that a chef perfected in a test kitchen**. To serve it to hundreds of customers, you need much more than the recipe. You need to write it down precisely (**serialization**), pack the ingredients and tools together (**packaging**), open a counter where customers can order (**the API**), put it in a standard kitchen that works anywhere (**the container**), check the kitchen is actually ready before opening (**health checks**), and add more cooks at rush hour (**scaling**).
+
+```text
+ Trained model ──► Serialize ──► Package ──► Wrap in an API ──► Containerize ──► Deploy & scale
+ (in memory)       (.onnx,       (model +     (FastAPI or        (Docker image)   (Kubernetes,
+                    .joblib)      preprocessing BentoML)                            health probes, HPA)
+                                  + schema)
+```
+
+You'll use a lot of what you already know: Python, FastAPI, and Pydantic from Week 2, and Docker, Kubernetes probes, HPA, and Prometheus from Week 1. Here we focus on what's **different** when the thing being served is an ML model.
+
+---
+
 ## 1. Model Serialization Techniques
 
 You've trained a model. The training process ran for hours, consumed gigabytes of GPU memory, and produced a set of learned parameters — numbers representing the patterns the model discovered in your data. When training finishes, those parameters exist only in your process's memory. The moment that process ends, they're gone forever unless you save them to disk. Serialization is the process of converting those in-memory parameters and model structure into a format that can be stored persistently and loaded back later.
@@ -41,8 +58,8 @@ torch.save(model.state_dict(), 'model_weights.pth')
 
 # Load requires having the model class definition available
 model = MyModelClass(config)  # Must define architecture first
-model.load_state_dict(torch.load('model_weights.pth'))
-model.eval()
+model.load_state_dict(torch.load('model_weights.pth', weights_only=True))  # load tensors only, no arbitrary code
+model.eval()  # switch off training-only behavior such as dropout
 ```
 
 This is the recommended PyTorch approach. The saved file is small (just numbers, no Python code), and loading it requires you to have the model class definition — which is good, because it means the architecture is explicitly defined in your codebase rather than hidden in a binary blob. The downside is that deployment requires your model class code, which creates a dependency on your training codebase.
@@ -54,11 +71,16 @@ This is the recommended PyTorch approach. The saved file is small (just numbers,
 ```python
 import tensorflow as tf
 
-# Save as SavedModel
-model.save('saved_model/my_model')  # Saves directory
+# Export a Keras model as a SavedModel directory (for TF Serving, TF Lite, etc.)
+model.export('saved_model/my_model')
 
-# Load
-loaded_model = tf.keras.models.load_model('saved_model/my_model')
+# Load it back (no Keras or model class code needed)
+loaded = tf.saved_model.load('saved_model/my_model')
+predictions = loaded.serve(input_batch)
+
+# For saving/reloading in Keras itself, use the single-file .keras format:
+model.save('my_model.keras')
+reloaded = tf.keras.models.load_model('my_model.keras')
 ```
 
 SavedModel is portable across languages (Python, Java, C++, Go) and deployable on many platforms including mobile and edge devices.
@@ -97,7 +119,17 @@ ONNX Runtime applies hardware-specific optimizations automatically — fusing op
 
 **MLflow Model format** wraps any model in a standardized envelope that includes the model flavor (scikit-learn, pytorch, tensorflow, onnx), input/output schema, example inputs, and environment specification. This enables MLflow to serve any model type through a consistent API without custom serving code.
 
-**Choosing the right format** comes down to your deployment context. If you're staying in Python and the scikit-learn ecosystem: joblib. If you're deploying PyTorch for production and want speed: ONNX. If you need mobile or edge deployment: TensorFlow Lite or ONNX. If you're using MLflow as your registry and want the simplest path: MLflow's native format. If you need maximum cross-language portability: ONNX or TensorFlow SavedModel.
+**Choosing the right format** comes down to your deployment context:
+
+| Situation | Good choice | Watch out for |
+|---|---|---|
+| scikit-learn, staying in Python | joblib (or `skops` for safer sharing) | Pin library versions; only load trusted files |
+| PyTorch, production speed | ONNX (+ ONNX Runtime) | Some custom operations may not export |
+| PyTorch, staying in PyTorch | `state_dict` (`.pt`) | Needs the model class code to load |
+| Mobile or edge devices | TensorFlow Lite or ONNX | Model may need to be quantized to fit |
+| Using MLflow as the registry | MLflow model format | Wraps one of the formats above |
+| Maximum cross-language portability | ONNX or TF SavedModel | |
+| Large language model weights | `safetensors` | Covered in Week 13 |
 
 ---
 
@@ -173,7 +205,7 @@ class FraudDetectionModel(mlflow.pyfunc.PythonModel):
 # Log the complete packaged model
 with mlflow.start_run():
     mlflow.pyfunc.log_model(
-        artifact_path="fraud_model",
+        name="fraud_model",              # older MLflow 2.x code uses artifact_path=
         python_model=FraudDetectionModel(),
         artifacts={
             "preprocessor": "artifacts/preprocessor.joblib",
@@ -185,21 +217,21 @@ with mlflow.start_run():
     )
 ```
 
-**BentoML packaging** provides a similar abstraction with additional production features. A BentoML Service defines how requests are handled, and a Bento is the complete packaged artifact including the service definition, models, dependencies, and Dockerfile:
+**BentoML packaging** provides a similar abstraction with additional production features. A BentoML Service is a Python class that defines how requests are handled, and a Bento is the complete packaged artifact including the service definition, models, dependencies, and Dockerfile. A minimal preview (Section 7 covers it fully):
 
 ```python
 import bentoml
-from bentoml.io import JSON, NumpyNdarray
+import numpy as np
 
-runner = bentoml.onnx.get("fraud_model:latest").to_runner()
+@bentoml.service
+class FraudDetection:
+    def __init__(self):
+        # Load the model once, when the service starts
+        self.session = bentoml.onnx.load_model("fraud_model:latest")
 
-svc = bentoml.Service("fraud_detection", runners=[runner])
-
-@svc.api(input=JSON(), output=JSON())
-def predict(input_data: dict) -> dict:
-    features = preprocess(input_data)
-    result = runner.run(features)
-    return {"fraud_probability": float(result[0])}
+    @bentoml.api
+    def predict(self, features: np.ndarray) -> np.ndarray:
+        return self.session.run(None, {"features": features.astype(np.float32)})[0]
 ```
 
 **Self-contained Docker images** are the gold standard for production packaging. The Dockerfile captures the complete environment — OS, system libraries, Python version, all packages — and the serving code. Anyone with Docker can run the model without any other setup.
@@ -273,7 +305,15 @@ POST /v1/predict/batch
 
 ## 4. Batch vs Real-Time Inference
 
-We covered this conceptually in earlier sections but here we go deep on the specific technical considerations for each pattern when building the serving infrastructure.
+There are two fundamentally different ways to use a model: answer one request right now, or score a big pile of data on a schedule. Here we look at the technical considerations for each pattern when building the serving infrastructure.
+
+| | Real-time (online) | Batch (offline) |
+|---|---|---|
+| **Who waits?** | A user or system, right now | Nobody; results are stored for later |
+| **Typical latency** | Milliseconds | Minutes to hours |
+| **Main metric** | Latency (p99) | Throughput and cost per prediction |
+| **Model in memory** | Always | Only during the job |
+| **Example** | Approve or block a card payment | Nightly churn score for every customer |
 
 **Real-time inference** (also called online inference) means a prediction is requested and returned synchronously, within milliseconds or seconds. The model is always running, ready to respond. The key metrics are latency (how fast is each prediction?) and throughput (how many predictions per second can be handled?).
 
@@ -352,13 +392,15 @@ Asynchronous serving works well for long-running inference (document analysis, v
 
 ## 6. FastAPI for Model Serving
 
-FastAPI is the most widely used Python framework for building ML inference APIs. It's chosen over Flask, Django, and other alternatives for ML use cases for several reasons: it's built on modern Python async/await, it's extremely fast (competitive with Node.js and Go for IO-bound workloads), it automatically generates OpenAPI documentation, and its request/response validation with Pydantic integrates perfectly with ML serving patterns.
+FastAPI, which you used in Week 2, is the most widely used Python framework for building ML inference APIs. It's chosen over Flask, Django, and other alternatives for ML use cases for several reasons: it supports modern Python async/await, it's fast, it automatically generates OpenAPI documentation, and its request/response validation with Pydantic integrates perfectly with ML serving patterns.
 
 Let's build a complete, production-quality model serving API with FastAPI:
 
 ```python
-from fastapi import FastAPI, HTTPException, BackgroundTasks
-from pydantic import BaseModel, Field, validator
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import Response
+from pydantic import BaseModel, Field, field_validator
 from typing import List, Optional
 import numpy as np
 import onnxruntime as ort
@@ -366,21 +408,24 @@ import joblib
 import time
 import uuid
 import logging
-from prometheus_client import Counter, Histogram, generate_latest
-from fastapi.responses import Response
+from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 
-# Define input/output schemas with validation
+# The fixed list of categories the model was trained with.
+# (Never use Python's built-in hash() for encoding: it changes every time the process restarts!)
+CATEGORY_CODES = {"electronics": 0, "grocery": 1, "restaurant": 2, "travel": 3, "other": 4}
+
+# Define input/output schemas with validation (Pydantic v2, as in Week 2)
 class TransactionFeatures(BaseModel):
     transaction_amount: float = Field(..., gt=0, lt=1_000_000)
     merchant_category: str = Field(..., min_length=1, max_length=50)
     user_account_age_days: int = Field(..., ge=0, le=36500)
     hour_of_day: int = Field(..., ge=0, le=23)
     
-    @validator('merchant_category')
-    def validate_category(cls, v):
-        valid = {'electronics', 'grocery', 'restaurant', 'travel', 'other'}
-        if v not in valid:
-            raise ValueError(f"Category must be one of {valid}")
+    @field_validator("merchant_category")
+    @classmethod
+    def validate_category(cls, v: str) -> str:
+        if v not in CATEGORY_CODES:
+            raise ValueError(f"Category must be one of {sorted(CATEGORY_CODES)}")
         return v
 
 class PredictionRequest(BaseModel):
@@ -410,14 +455,7 @@ INFERENCE_LATENCY = Histogram(
     buckets=[0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5]
 )
 
-# Application lifecycle
-app = FastAPI(
-    title="Fraud Detection API",
-    version="2.1.0",
-    description="Real-time fraud detection for payment transactions"
-)
-
-# Model loaded at startup, not per-request
+# Model loaded once at startup, not per request
 class ModelServer:
     def __init__(self):
         self.session = None
@@ -441,9 +479,20 @@ class ModelServer:
 
 model_server = ModelServer()
 
-@app.on_event("startup")
-async def startup_event():
+# Application lifecycle: code before `yield` runs at startup, code after it at shutdown
+# (older tutorials use @app.on_event("startup"), which is deprecated)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     model_server.load()
+    yield
+    logging.info("Shutting down")
+
+app = FastAPI(
+    title="Fraud Detection API",
+    version="2.1.0",
+    description="Real-time fraud detection for payment transactions",
+    lifespan=lifespan,
+)
 
 # Health and readiness endpoints (covered fully in section 10)
 @app.get("/health")
@@ -456,21 +505,23 @@ def readiness_check():
         raise HTTPException(status_code=503, detail="Model not loaded")
     return {"status": "ready", "model_version": model_server.model_version}
 
-# Main inference endpoint
+# Main inference endpoint.
+# Note: plain `def`, not `async def`. Model inference is CPU/GPU-heavy work that would
+# block the async event loop; FastAPI automatically runs `def` endpoints in a thread pool.
 @app.post("/v1/predict", response_model=PredictionResponse)
-async def predict(request: PredictionRequest):
+def predict(request: PredictionRequest):
     request_id = str(uuid.uuid4())
     start_time = time.time()
     
     try:
-        # Convert to feature matrix
+        # Convert to feature matrix (same column order as in training!)
         features_list = []
         for instance in request.instances:
             features_list.append([
                 instance.transaction_amount,
                 instance.user_account_age_days,
                 instance.hour_of_day,
-                hash(instance.merchant_category) % 5  # Simplified encoding
+                CATEGORY_CODES[instance.merchant_category]  # stable encoding
             ])
         
         features_array = np.array(features_list, dtype=np.float32)
@@ -521,25 +572,30 @@ async def predict(request: PredictionRequest):
 # Metrics endpoint for Prometheus scraping
 @app.get("/metrics")
 def metrics():
-    return Response(generate_latest(), media_type="text/plain")
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 ```
 
-**Async endpoints** with `async def` enable FastAPI to handle many concurrent requests without blocking. For CPU-bound inference (the model forward pass), you should run it in a thread pool executor to avoid blocking the event loop:
+Run it with `uvicorn server:app --port 8080`, then open `http://localhost:8080/docs` to try the API in your browser. Sending an invalid category returns a clear HTTP 422 error from Pydantic before the model is ever called.
+
+**Async endpoints** with `async def` enable FastAPI to handle many concurrent requests without blocking, **as long as everything inside them is non-blocking** (for example, awaiting a call to a feature store). The model forward pass is CPU/GPU-bound and blocking. You have two good options:
 
 ```python
-import asyncio
-from concurrent.futures import ThreadPoolExecutor
+# Option 1 (simplest): a plain `def` endpoint, as above. FastAPI runs it in a thread pool.
+@app.post("/v1/predict")
+def predict(request: PredictionRequest):
+    return run_inference(request)
 
-executor = ThreadPoolExecutor(max_workers=4)
+# Option 2: an async endpoint that awaits other I/O, then pushes the
+# blocking inference to a worker thread so the event loop stays free
+import asyncio
 
 @app.post("/v1/predict")
-async def predict_async(request: PredictionRequest):
-    # Run CPU/GPU-bound inference in thread pool
-    # This prevents blocking the async event loop
-    loop = asyncio.get_event_loop()
-    result = await loop.run_in_executor(executor, run_inference, request)
-    return result
+async def predict(request: PredictionRequest):
+    features = await fetch_features_from_store(request)          # non-blocking I/O
+    return await asyncio.to_thread(run_inference, features)       # blocking work in a thread
 ```
+
+❌ The mistake to avoid: `async def predict(...)` that calls `model.predict(...)` directly. Every request then freezes the whole server while the model runs.
 
 **Middleware for cross-cutting concerns** — add middleware for request logging, authentication, and CORS without cluttering endpoint code:
 
@@ -562,147 +618,139 @@ async def log_requests(request, call_next):
 
 ## 7. BentoML Fundamentals
 
-BentoML is a framework specifically designed for packaging and serving ML models in production. Where FastAPI is a general-purpose web framework that you use for ML serving, BentoML is purpose-built for ML serving — it understands model artifacts, runners, adaptive batching, and the full deployment lifecycle.
+BentoML is a framework specifically designed for packaging and serving ML models in production. Where FastAPI is a general-purpose web framework that you use for ML serving, BentoML is purpose-built for ML serving — it understands model artifacts, adaptive batching, resource allocation (CPU/GPU), and the full deployment lifecycle.
 
-The core abstractions in BentoML:
+The core abstractions in BentoML (version 1.2 and later):
 
-**Runners** are the compute units that execute model inference. A runner wraps a model and executes it, potentially on GPU, with internal request batching and async processing. The runner abstraction lets BentoML optimize execution independently of your service logic — it can batch requests from multiple API calls together, schedule execution across CPU and GPU, and handle concurrency.
+**The model store** is a local, versioned store for model files. You save a model once, and BentoML gives it a tag like `fraud_detection:abc123` (with `:latest` pointing to the newest).
 
-**Services** define the API interface — what endpoints exist, what they accept, what they return, and how they call runners. A service can have multiple runners (one for feature extraction, one for the main model, one for a post-processing model) and can define arbitrary business logic between runner calls.
+**Services** are Python classes decorated with `@bentoml.service`. The class loads the model once in `__init__`, and each method decorated with `@bentoml.api` becomes an HTTP endpoint. The decorator also declares the resources the service needs (CPU, GPU, memory) and settings like timeouts.
 
-**Bentos** are the complete packaged artifact — like a Docker image but specifically for ML services. A Bento includes the service definition, all models, all dependencies, the Python environment specification, and a generated Dockerfile. Building a Bento captures everything needed to run the service.
+**Bentos** are the complete packaged artifact — like a Docker image but specifically for ML services. A Bento includes the service code, all models, all dependencies, the Python environment specification, and a generated Dockerfile. Building a Bento captures everything needed to run the service.
 
 ```python
+# save_model.py — run once after training
 import bentoml
-import numpy as np
-from bentoml.io import JSON, NumpyNdarray
-from pydantic import BaseModel
-from typing import List
 
-# Save a model to BentoML's model store
 bentoml.onnx.save_model(
     "fraud_detection",
     onnx_model,
-    signatures={
-        "run": {
-            "batchable": True,          # Enable adaptive batching
-            "batch_dim": 0,             # Batch along first dimension
-        }
-    },
     metadata={
         "description": "Fraud detection model v2.1",
         "training_data": "transactions_2024_q1",
         "auc_roc": 0.943
     }
 )
+```
 
-# Create a runner for the saved model
-fraud_runner = bentoml.onnx.get("fraud_detection:latest").to_runner()
+```python
+# service.py
+import bentoml
+import numpy as np
+from pydantic import BaseModel
 
-# Define the service
-svc = bentoml.Service("fraud_detection_service", runners=[fraud_runner])
+CATEGORY_CODES = {"electronics": 0, "grocery": 1, "restaurant": 2, "travel": 3, "other": 4}
 
 class TransactionInput(BaseModel):
     transaction_amount: float
     merchant_category: str
     account_age_days: int
 
-class FraudPrediction(BaseModel):
-    fraud_probability: float
-    is_fraud: bool
-
-@svc.api(
-    input=JSON(pydantic_model=TransactionInput),
-    output=JSON(pydantic_model=FraudPrediction),
-    route="/v1/predict"
+@bentoml.service(
+    resources={"cpu": "2"},          # or {"gpu": 1} for GPU serving
+    traffic={"timeout": 10},
 )
-async def predict(input_data: TransactionInput) -> FraudPrediction:
-    # Preprocessing
-    features = np.array([[
-        input_data.transaction_amount,
-        input_data.account_age_days,
-        hash(input_data.merchant_category) % 5
-    ]], dtype=np.float32)
-    
-    # Runner handles batching and GPU scheduling
-    result = await fraud_runner.async_run(features)
-    probability = float(result[0][0])
-    
-    return FraudPrediction(
-        fraud_probability=probability,
-        is_fraud=probability > 0.7
-    )
+class FraudDetection:
+    def __init__(self):
+        # Runs once when the service starts: load the ONNX model from the model store
+        self.session = bentoml.onnx.load_model("fraud_detection:latest")
+
+    # Friendly endpoint: one transaction in, one answer out
+    @bentoml.api(route="/v1/predict")
+    def predict(self, transaction: TransactionInput) -> dict:
+        features = np.array([[
+            transaction.transaction_amount,
+            transaction.account_age_days,
+            CATEGORY_CODES[transaction.merchant_category],
+        ]], dtype=np.float32)
+        probability = float(self.session.run(None, {"features": features})[0][0][0])
+        return {"fraud_probability": probability, "is_fraud": probability > 0.7}
+
+    # High-throughput endpoint with adaptive batching (explained below)
+    @bentoml.api(batchable=True, max_batch_size=64, max_latency_ms=100)
+    def predict_batch(self, features: np.ndarray) -> np.ndarray:
+        return self.session.run(None, {"features": features.astype(np.float32)})[0]
 ```
 
-**Adaptive batching** is one of BentoML's most valuable features. When multiple requests arrive within a short time window, BentoML automatically batches them together for a single runner call. This dramatically improves GPU utilization because GPUs process batches far more efficiently than individual examples.
+Run it locally with `bentoml serve service:FraudDetection` and open `http://localhost:3000` for an auto-generated UI.
 
-```python
-# Configure adaptive batching on the runner
-fraud_runner = bentoml.onnx.get("fraud_detection:latest").to_runner(
-    max_batch_size=64,          # Maximum batch size
-    max_latency_ms=100,         # Maximum wait time to form a batch
-)
-```
+**Adaptive batching** is one of BentoML's most valuable features. When `batchable=True`, BentoML collects requests that arrive within a short time window (up to `max_latency_ms`) and passes them to your function as **one combined array** (up to `max_batch_size` rows). Your function processes the whole batch at once, and BentoML splits the results back to each caller. This dramatically improves GPU utilization because GPUs process batches far more efficiently than individual examples.
 
-Without adaptive batching, 100 simultaneous requests become 100 separate GPU calls. With adaptive batching, they're combined into one or a few GPU calls, with throughput improvements of 10-50x on GPU workloads.
+Without adaptive batching, 100 simultaneous requests become 100 separate GPU calls. With adaptive batching, they're combined into one or a few GPU calls, often improving throughput by an order of magnitude on GPU workloads.
+
+> **Older code you'll see online:** BentoML versions before 1.2 used `bentoml.Service(...)`, **runners** (`.to_runner()`), and `bentoml.io.JSON` descriptors. That style is deprecated; the class-based `@bentoml.service` style shown here replaces it.
 
 **Building and deploying a Bento:**
 
 ```bash
+# Describe what goes into the Bento (service, files, Python packages) in bentofile.yaml:
+#   service: "service:FraudDetection"
+#   include: ["*.py"]
+#   python:
+#     packages: ["onnxruntime", "numpy", "pydantic"]
+
 # Build the Bento (packages everything)
 bentoml build
 
 # The Bento is now in the local Bento store
 bentoml list
 
-# Containerize the Bento
-bentoml containerize fraud_detection_service:latest
+# Containerize the Bento (builds a Docker image)
+bentoml containerize fraud_detection:latest
 
 # Run the containerized service
-docker run -p 3000:3000 fraud_detection_service:latest
+docker run -p 3000:3000 fraud_detection:latest
 
-# Or deploy to BentoCloud, AWS, GCP
-bentoml deployment create fraud_detection_service
+# Or deploy to BentoCloud (BentoML's managed platform)
+bentoml deploy
 ```
 
-**BentoML vs FastAPI** — these are complementary, not competing. BentoML handles the ML-specific concerns (runner management, adaptive batching, model versioning, packaging). FastAPI is a better choice when you need fine-grained control over the HTTP layer, complex routing, or tight integration with existing FastAPI-based infrastructure. For greenfield ML serving where simplicity and ML-specific optimization matter, BentoML is excellent. Many teams also use both — BentoML for the model runner, wrapped in a FastAPI application for the API layer.
+**BentoML vs FastAPI** — these are complementary, not competing. BentoML handles the ML-specific concerns (model store, adaptive batching, resource allocation, packaging). FastAPI is a better choice when you need fine-grained control over the HTTP layer, complex routing, or tight integration with existing FastAPI-based infrastructure. For greenfield ML serving where simplicity and ML-specific optimization matter, BentoML is excellent. Many teams also use both — BentoML can even mount an existing FastAPI app inside a BentoML service.
 
 ---
 
 ## 8. Model Registry Concepts
 
-We've touched on model registries in earlier sections, but here we go deep on the specific concepts relevant to model serving — how the registry integrates with the serving infrastructure, how versioning works in production serving context, and what patterns make registry integration reliable and safe.
+You met the MLflow Model Registry on the previous page. Here we go deep on the specific concepts relevant to model serving — how the registry integrates with the serving infrastructure, how versioning works in production serving context, and what patterns make registry integration reliable and safe.
 
 A model registry is the authoritative source of truth for which models exist, what their metadata is, and which version should be serving traffic in each environment. Without a registry, the question "what model is currently in production?" requires checking server configurations, asking people, or inspecting running containers. With a registry, it's a query.
 
-**Registry as a deployment target** — one pattern is using the registry itself as the deployment mechanism. Your serving infrastructure watches the registry for changes to the "Production" stage and automatically deploys the newly promoted model. This creates an elegant workflow: data scientist trains and registers model, ML engineer validates and promotes to Production in the registry, serving infrastructure detects the promotion and updates running services. The registry becomes a GitOps-like declarative system for what should be deployed.
+**Registry as a deployment target** — one pattern is using the registry itself as the deployment mechanism. Your serving infrastructure watches the registry for changes to the `champion` alias and automatically deploys the newly promoted model. This creates an elegant workflow: data scientist trains and registers model, ML engineer validates it and moves the `champion` alias to it, serving infrastructure detects the change and updates running services. The registry becomes a GitOps-like declarative system for what should be deployed. (In Week 4 you'll see the fully Git-based version of this idea.)
 
-**Multi-environment registry** — registries typically have concept of stages or environments. A model moves from None → Staging → Production → Archived. The serving infrastructure in each environment loads the model from its corresponding stage:
+**Multi-environment registry** — the serving infrastructure in each environment loads the model version that holds that environment's alias. For example, staging loads `@challenger` and production loads `@champion` (or you can use one alias per environment, like `@staging` and `@production`):
 
 ```python
 import mlflow.pyfunc
+from mlflow import MlflowClient
 
 class ModelLoader:
-    def __init__(self, model_name: str, stage: str = "Production"):
+    def __init__(self, model_name: str, alias: str = "champion"):
         self.model_name = model_name
-        self.stage = stage
+        self.alias = alias
         self.model = None
         self.current_version = None
     
     def load(self):
-        model_uri = f"models:/{self.model_name}/{self.stage}"
-        client = mlflow.tracking.MlflowClient()
+        client = MlflowClient()
         
-        # Find the version in this stage
-        versions = client.get_latest_versions(self.model_name, stages=[self.stage])
-        if not versions:
-            raise ValueError(f"No model in {self.stage} stage")
+        # Find which version currently holds this alias
+        version = client.get_model_version_by_alias(self.model_name, self.alias)
         
-        version = versions[0]
-        self.model = mlflow.pyfunc.load_model(model_uri)
+        # Load that exact version (pinning the number avoids a race if the alias moves mid-load)
+        self.model = mlflow.pyfunc.load_model(f"models:/{self.model_name}/{version.version}")
         self.current_version = version.version
         
-        print(f"Loaded {self.model_name} v{self.current_version} from {self.stage}")
+        print(f"Loaded {self.model_name} v{self.current_version} (@{self.alias})")
         return self
     
     def predict(self, features):
@@ -714,38 +762,39 @@ class ModelLoader:
 ```python
 import threading
 import mlflow.pyfunc
+from mlflow import MlflowClient
 
 class HotReloadableModelServer:
-    def __init__(self, model_name, stage="Production"):
+    def __init__(self, model_name, alias="champion"):
         self.model_name = model_name
-        self.stage = stage
+        self.alias = alias
         self._model = None
         self._version = None
         self._lock = threading.RLock()
     
-    def load(self):
-        new_model = mlflow.pyfunc.load_model(
-            f"models:/{self.model_name}/{self.stage}"
-        )
-        # Atomic swap - requests using old model finish first
+    def reload_if_changed(self):
+        """Call this periodically (e.g. every 60s) or from a webhook."""
+        latest = MlflowClient().get_model_version_by_alias(self.model_name, self.alias)
+        if latest.version == self._version:
+            return  # nothing to do
+        
+        # Load the new model FIRST, while the old one keeps serving requests
+        new_model = mlflow.pyfunc.load_model(f"models:/{self.model_name}/{latest.version}")
+        
+        # Then swap the reference in one quick step
         with self._lock:
             self._model = new_model
-            self._version = self._get_current_version()
+            self._version = latest.version
     
     def predict(self, features):
         with self._lock:
-            model = self._model  # Get reference while holding lock
-        return model.predict(features)  # Use after releasing lock
-    
-    def _get_current_version(self):
-        client = mlflow.tracking.MlflowClient()
-        versions = client.get_latest_versions(
-            self.model_name, stages=[self.stage]
-        )
-        return versions[0].version if versions else None
+            model = self._model  # Grab the current model reference
+        return model.predict(features)  # In-flight requests finish on whichever model they grabbed
 ```
 
-**Registry webhooks** — MLflow and other registries support webhooks that fire when models are registered or stage transitions occur. A serving service can listen for these webhooks and trigger a hot reload when a new model is promoted to its stage. This creates a push-based deployment system — the registry pushes notifications rather than the serving service polling.
+In Kubernetes, a simpler and often safer alternative is to **not** hot-reload at all: change the model version in the deployment config and let a rolling update replace pods one by one (readiness probes make sure new pods only get traffic once the new model is loaded).
+
+**Registry webhooks** — some registries (for example, managed MLflow on Databricks, SageMaker Model Registry through EventBridge, and recent open-source MLflow versions) can send notifications when models are registered or aliases change. A serving service can listen for these webhooks and trigger a hot reload when a new model is promoted to its stage. This creates a push-based deployment system — the registry pushes notifications rather than the serving service polling.
 
 **Model metadata for serving** — the registry should store serving-relevant metadata alongside model artifacts. What is the model's expected inference latency? What resource requirements does it have? What's the minimum confidence threshold below which predictions should be flagged for review? What input schema does it expect? This metadata helps serving infrastructure configure itself appropriately for each model version.
 
@@ -753,20 +802,23 @@ class HotReloadableModelServer:
 
 ## 9. Containerizing ML Models
 
-Containerizing ML models means packaging the model, its dependencies, and the serving code into a Docker image that runs identically anywhere. We covered Docker fundamentals in the container security section — here we focus specifically on the ML-specific challenges and patterns.
+Containerizing ML models means packaging the model, its dependencies, and the serving code into a Docker image that runs identically anywhere. We covered Docker fundamentals and container security in Week 1 — here we focus specifically on the ML-specific challenges and patterns.
 
 ML containers have unique characteristics that make naive containerization produce poor results: they're large (PyTorch and CUDA alone can be several gigabytes), they have complex GPU driver dependencies, they often need large model weight files, and they benefit from specific optimization configurations.
 
 **GPU-capable base images** — ML serving with CUDA requires carefully matching the CUDA version in the container image with the GPU driver version on the host. The CUDA library in the container doesn't need to match the driver exactly, but must be compatible. NVIDIA provides official base images:
 
 ```dockerfile
-# For GPU serving
-FROM nvcr.io/nvidia/pytorch:23.10-py3  # NVIDIA's optimized PyTorch image
-# OR
-FROM nvidia/cuda:12.2.0-cudnn8-runtime-ubuntu22.04  # Minimal CUDA runtime
+# Pick ONE base image (comments in a Dockerfile must be on their own line)
 
-# For CPU-only serving, much smaller
-FROM python:3.11-slim
+# GPU serving, NVIDIA's full PyTorch image (large, everything included):
+FROM nvcr.io/nvidia/pytorch:24.10-py3
+
+# GPU serving, minimal CUDA + cuDNN runtime (you install Python packages yourself):
+FROM nvidia/cuda:12.6.3-cudnn-runtime-ubuntu24.04
+
+# CPU-only serving, much smaller:
+FROM python:3.12-slim
 ```
 
 NVIDIA's container images include CUDA, cuDNN, and optimized libraries, but they're large (several GB). For production, consider starting from `cudnn-runtime` (not `devel`) to save size — you don't need compilation tools at serving time.
@@ -774,45 +826,53 @@ NVIDIA's container images include CUDA, cuDNN, and optimized libraries, but they
 **Multi-stage builds for ML** are especially important because ML build environments are enormous but runtime environments can be much smaller:
 
 ```dockerfile
-# Stage 1: Build/install dependencies
-FROM python:3.11 AS builder
+# Stage 1: build wheels (compilers and build tools live only here)
+FROM python:3.12-slim AS builder
 WORKDIR /build
 
-# Install build dependencies for packages with native extensions
+# Build dependencies for packages with native extensions
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python packages
+# Turn every requirement into a ready-to-install wheel file
 COPY requirements.txt .
-RUN pip install --target=/build/packages --no-cache-dir -r requirements.txt
+RUN pip wheel --no-cache-dir -r requirements.txt -w /wheels
 
-# Stage 2: Runtime image
-FROM nvidia/cuda:12.2.0-cudnn8-runtime-ubuntu22.04 AS runtime
+# Stage 2: runtime image (CUDA runtime + Python, no compilers)
+FROM nvidia/cuda:12.6.3-cudnn-runtime-ubuntu24.04 AS runtime
 WORKDIR /app
 
-# Install Python runtime only
+# Ubuntu 24.04 ships Python 3.12, matching the builder stage
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3.11 python3-pip \
+    python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy installed packages from builder
-COPY --from=builder /build/packages /usr/lib/python3.11/
+# Install the pre-built wheels into a virtual environment (no internet, no compiling)
+COPY --from=builder /wheels /wheels
+COPY requirements.txt .
+RUN python3 -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir --no-index --find-links=/wheels -r requirements.txt \
+    && rm -rf /wheels
+ENV PATH="/opt/venv/bin:$PATH"
 
 # Copy model artifacts and serving code
 COPY artifacts/ /app/artifacts/
 COPY src/ /app/src/
 
-# Non-root user
+# Non-root user (as in Week 1's container security)
 RUN useradd --uid 1001 --create-home modelserver
 USER 1001
 
 EXPOSE 8080
+# Docker-level health check (Kubernetes ignores this and uses its own probes)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
-    CMD curl -f http://localhost:8080/health || exit 1
+    CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')" || exit 1
 
-CMD ["python3", "-m", "src.server", "--port", "8080"]
+CMD ["uvicorn", "src.server:app", "--host", "0.0.0.0", "--port", "8080"]
 ```
+
+The idea: the builder stage has compilers and build tools (hundreds of MB you don't need in production). The runtime stage only receives the finished wheels, so the final image is smaller and has fewer tools an attacker could use.
 
 **Model weights as a separate layer** — model weight files are large and change with every new model version, but the runtime dependencies (CUDA, PyTorch, serving framework) are large and change infrequently. If you put weights in a late layer of your Dockerfile, only the weights layer needs to be rebuilt when the model version changes, and the runtime layers are cached:
 
@@ -861,13 +921,21 @@ resources:
     nvidia.com/gpu: "1"
 ```
 
-GPU resources must be requested as limits — Kubernetes doesn't support fractional GPU requests in the standard scheduler (though NVIDIA's MIG — Multi-Instance GPU — enables sharing). One pod gets exclusive access to the requested number of GPUs.
+GPUs are specified in `limits` (if you also put them in `requests`, the two numbers must be equal), and only whole GPUs can be requested — you can't ask for `0.5` of a GPU in the standard scheduler. By default, one pod gets exclusive access to the requested number of GPUs. Sharing a GPU between pods requires extra setup, such as NVIDIA's MIG (Multi-Instance GPU, which splits one physical GPU into several smaller ones) or time-slicing. Week 13 covers GPU infrastructure in depth.
 
 ---
 
 ## 10. Health & Readiness Endpoints for Models
 
-We covered health and readiness probes in the Kubernetes section and Docker section. Here we focus specifically on what these endpoints should verify for ML serving containers, because the bar is different and higher than for regular web services.
+We covered liveness, readiness, and startup probes in Week 1's Kubernetes page. Here we focus specifically on what these endpoints should verify for ML serving containers, because the bar is different and higher than for regular web services.
+
+As a reminder, in plain words:
+
+| Probe | Question Kubernetes asks | If it fails... |
+|---|---|---|
+| **Startup** | "Have you finished starting up (loading the model)?" | Keep waiting (up to a limit), then restart |
+| **Liveness** | "Are you still alive, or stuck?" | Restart the container |
+| **Readiness** | "Can you serve predictions right now?" | Stop sending traffic (no restart) |
 
 For a regular web service, a health check might just verify the HTTP server is responding. For an ML serving container, the service might be responding to HTTP but unable to serve predictions — model not loaded, GPU unavailable, preprocessing pipeline missing, feature store unreachable. A health check that doesn't verify these conditions provides false confidence.
 
@@ -895,8 +963,9 @@ class ModelState:
     preprocessor = None
     model_version: str = None
     load_time: float = None
+    input_dim: int = 4   # number of input features the model expects
     
-state = ModelState()
+state = ModelState()   # filled in by the startup (lifespan) code that loads the model
 
 @app.get("/health")
 def health():
@@ -929,7 +998,7 @@ def readiness():
         )
     
     # Verify the model can actually run inference
-    # Use a cached warm-up result to avoid per-request overhead
+    # (for expensive models, cache this result — see ReadinessCache below)
     try:
         test_input = np.zeros((1, state.input_dim), dtype=np.float32)
         result = state.model_session.run(None, {"features": test_input})
@@ -998,24 +1067,22 @@ The startup probe with `failureThreshold: 60` and `periodSeconds: 10` gives the 
 **The readiness test inference** — running actual inference in the readiness check has an important tradeoff. It validates functional correctness but adds overhead (running inference every 10 seconds). For expensive models, cache the result with a short TTL instead of running inference on every readiness probe:
 
 ```python
-import asyncio
-
 class ReadinessCache:
     def __init__(self, ttl_seconds=30):
         self.is_ready = False
         self.last_check = 0
         self.ttl = ttl_seconds
     
-    async def check(self, model_session) -> bool:
+    def check(self, model_session, input_dim: int) -> bool:
         now = time.time()
         if now - self.last_check < self.ttl:
-            return self.is_ready
+            return self.is_ready   # reuse the recent answer
         
         try:
-            test_input = np.zeros((1, 10), dtype=np.float32)
+            test_input = np.zeros((1, input_dim), dtype=np.float32)
             model_session.run(None, {"features": test_input})
             self.is_ready = True
-        except:
+        except Exception:
             self.is_ready = False
         
         self.last_check = now
@@ -1053,20 +1120,22 @@ routing_config = {
 }
 
 @app.post("/v1/predict")
-async def predict(
+def predict(
     request: PredictionRequest,
     x_model_version: Optional[str] = Header(None)
 ):
-    # Explicit version request (for testing)
+    # Explicit version request (for testing), e.g. header "X-Model-Version: v2.1"
     if x_model_version and x_model_version in models:
-        model_key = x_model_version
-    # Canary routing
+        model_key = "explicit"
+        active_version = x_model_version
+    # Canary routing: ~5% of requests go to the new version
     elif random.random() < routing_config["canary_percentage"]:
         model_key = "canary"
+        active_version = routing_config["canary"]
     else:
         model_key = "default"
+        active_version = routing_config["default"]
     
-    active_version = routing_config[model_key]
     model = models[active_version]
     
     result = model.predict(prepare_features(request))
@@ -1081,7 +1150,7 @@ async def predict(
 **Kubernetes-based version routing** — at the infrastructure level, different model versions are separate Kubernetes Deployments with separate service selectors. Traffic splitting happens at the load balancer or service mesh layer:
 
 ```yaml
-# Blue deployment (current production)
+# Stable deployment (current production)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1096,7 +1165,7 @@ spec:
       app: model-server
       version: v2
 ---
-# Green deployment (canary)
+# Canary deployment (new version)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1112,7 +1181,7 @@ spec:
       version: v3
 ```
 
-With Istio or Argo Rollouts, traffic splitting is explicit and weight-based rather than replica-count-based, giving more precise control.
+A single Kubernetes Service selecting `app: model-server` sends traffic to all 10 pods, so roughly 10% lands on v3. With Istio or Argo Rollouts, traffic splitting is explicit and weight-based rather than replica-count-based, giving more precise control. Canary, blue-green, and shadow deployments are covered in depth in Week 5's Advanced Deployment Strategies.
 
 **Model version metadata in responses** — always include the model version in prediction responses. This enables: offline analysis correlating predictions to model versions, debugging by filtering logs by model version, A/B test analysis comparing outcomes by version. If a user calls support about a suspicious prediction, you can look up the exact model version that made the prediction and reproduce it.
 
@@ -1128,12 +1197,15 @@ An ML serving API that's slow is not just a bad user experience — it directly 
 
 **Request batching** dramatically improves throughput for GPU inference. A GPU executing one example at a time wastes most of its parallel compute capacity. Batching 32 examples together uses the GPU's parallelism effectively:
 
+Here's a simplified version of how dynamic batching works inside a server, so you can see the idea. In practice, use the built-in batching in BentoML, NVIDIA Triton, or vLLM rather than writing your own.
+
 ```python
 import asyncio
 from collections import deque
-import time
+import numpy as np
 
 class BatchProcessor:
+    """Create this inside FastAPI's lifespan (it needs a running event loop)."""
     def __init__(self, model_session, max_batch_size=32, max_wait_ms=50):
         self.session = model_session
         self.max_batch_size = max_batch_size
@@ -1143,7 +1215,7 @@ class BatchProcessor:
         asyncio.create_task(self._process_loop())
     
     async def predict(self, features):
-        future = asyncio.Future()
+        future = asyncio.get_running_loop().create_future()
         async with self.lock:
             self.pending.append((features, future))
         return await future
@@ -1165,10 +1237,10 @@ class BatchProcessor:
             if not batch:
                 continue
             
-            # Single GPU call for entire batch
-            import numpy as np
+            # Single GPU call for the entire batch (run in a thread so the event loop isn't blocked)
             batch_array = np.stack(batch, axis=0)
-            results = self.session.run(None, {"features": batch_array})[0]
+            results = (await asyncio.to_thread(
+                self.session.run, None, {"features": batch_array}))[0]
             
             # Distribute results to waiting requests
             for future, result in zip(futures, results):
@@ -1203,9 +1275,11 @@ import json
 import redis
 
 cache = redis.Redis(host='redis-service', port=6379)
+MODEL_VERSION = "v2.1.0"
 
-def get_cached_prediction(features: dict, ttl_seconds=300):
-    cache_key = hashlib.md5(
+def get_cached_prediction(features: dict):
+    # Include the model version in the key, so a new model never returns old cached answers
+    cache_key = MODEL_VERSION + ":" + hashlib.md5(
         json.dumps(features, sort_keys=True).encode()
     ).hexdigest()
     
@@ -1216,7 +1290,7 @@ def get_cached_prediction(features: dict, ttl_seconds=300):
     return None, False
 
 def cache_prediction(features: dict, result: dict, ttl_seconds=300):
-    cache_key = hashlib.md5(
+    cache_key = MODEL_VERSION + ":" + hashlib.md5(
         json.dumps(features, sort_keys=True).encode()
     ).hexdigest()
     cache.setex(cache_key, ttl_seconds, json.dumps(result))
@@ -1310,13 +1384,15 @@ gpu_session = ort.InferenceSession(
     })]
 )
 
-# CPU session with parallelism
+# CPU session with parallelism (set options BEFORE creating the session)
+cpu_options = ort.SessionOptions()
+cpu_options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+cpu_options.intra_op_num_threads = 8  # Use 8 CPU threads per inference
 cpu_session = ort.InferenceSession(
     "model.onnx",
-    sess_options=session_options,
+    sess_options=cpu_options,
     providers=['CPUExecutionProvider']
 )
-session_options.intra_op_num_threads = 8  # Use 8 CPU threads
 ```
 
 **Monitoring GPU utilization** to validate serving efficiency:
@@ -1340,7 +1416,7 @@ Scaling ML inference is fundamentally different from scaling regular web service
 
 **Horizontal scaling** — adding more replica pods of the model server. For stateless serving (each pod loads its own copy of the model and doesn't share state with other pods), horizontal scaling is the primary scaling mechanism. Kubernetes HPA scales replicas based on CPU, memory, or custom metrics.
 
-For GPU serving, horizontal scaling means adding more GPU nodes to your cluster, which is expensive. This makes right-sizing each pod important — you want each GPU pod to be as well-utilized as possible before adding more.
+You saw the HPA in Week 1. For GPU serving, horizontal scaling means adding more GPU nodes to your cluster, which is expensive. This makes right-sizing each pod important — you want each GPU pod to be as well-utilized as possible before adding more.
 
 **Autoscaling metrics for ML inference:**
 
@@ -1401,11 +1477,12 @@ spec:
   - type: prometheus
     metadata:
       serverAddress: http://prometheus:9090
-      metricName: kafka_consumer_lag
       query: |
         sum(kafka_consumer_group_lag{topic="inference-requests"})
-      threshold: "100"  # Scale up per 100 messages in queue
+      threshold: "100"  # Aim for about 100 waiting messages per worker
 ```
+
+With `threshold: "100"`, a lag of 1,000 messages means KEDA targets about 10 workers. KEDA can also scale a deployment all the way down to zero when the queue is empty, which the standard HPA can't do.
 
 **Model server frameworks with built-in scaling:**
 
@@ -1429,12 +1506,33 @@ response = client.infer("fraud_model", inputs, outputs=outputs)
 predictions = response.as_numpy("predictions")
 ```
 
-**Vertical scaling considerations** — for GPU serving, vertical scaling means using a larger GPU or a GPU with more memory. This is sometimes more cost-effective than running multiple smaller GPUs because large models might not fit in a smaller GPU's memory at all. A model requiring 20GB of GPU memory must run on an A100 (40GB or 80GB) — two T4s (16GB each) wouldn't work because the model can't be split without model parallelism.
+**Vertical scaling considerations** — for GPU serving, vertical scaling means using a larger GPU or a GPU with more memory. This is sometimes more cost-effective than running multiple smaller GPUs because large models might not fit in a smaller GPU's memory at all. A model requiring 20GB of GPU memory needs a GPU with at least that much memory, such as a 24GB L4 or A10G, or a 40/80GB A100 — two T4s (16GB each) wouldn't work because the model can't be split without model parallelism.
 
-**Model parallelism** is when a single model is too large to fit on a single GPU's memory and must be split across multiple GPUs. This adds significant serving complexity — latency increases because computation must be coordinated across GPUs — but enables serving models that literally don't fit on any single available GPU. Frameworks like DeepSpeed and Megatron-LM provide model parallelism for large language models.
+**Model parallelism** is when a single model is too large to fit on a single GPU's memory and must be split across multiple GPUs. This adds significant serving complexity — computation must be coordinated across GPUs — but enables serving models that literally don't fit on any single available GPU. For serving large language models, engines like vLLM and TensorRT-LLM handle this (tensor parallelism) for you; Week 13 covers them.
 
 **Serving cost optimization** combines all these dimensions: right-size the model (quantize, distill), right-size the hardware (CPU when sufficient, minimum GPU otherwise), right-size replicas (autoscale based on real demand), optimize batch size (maximize GPU utilization per dollar), and use spot instances for asynchronous workloads (70-90% cost reduction with acceptable interruption risk).
 
 ---
 
-The thread connecting all of them is this: training a model is the beginning, not the end. Getting a model from a Jupyter notebook to reliably serving predictions to real users at scale is an engineering discipline as demanding as the ML development itself. Serialization is about preserving the model reliably. Packaging is about making it deployable. The API is the interface to the world. Health checks are the mechanism by which the infrastructure knows you're reliable. Versioning is how you evolve without breaking. Performance optimization is how you make the whole thing economically viable. And scaling is how you handle the success of your system growing beyond what any single machine can serve.
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **Serialization** | Save the model in the right format: joblib, `state_dict`, SavedModel, ONNX |
+| **Packaging** | Model + preprocessing + schema + dependencies + serving code, together |
+| **REST API design** | POST with JSON, versioned URLs, model version and request ID in responses |
+| **Batch vs real-time** | Score on a schedule vs answer now; many systems use both |
+| **Sync vs async** | Client waits vs gets a job ID; queues for long or bursty work |
+| **FastAPI** | Pydantic validation, lifespan model loading, no blocking work in `async def` |
+| **BentoML** | `@bentoml.service` classes, adaptive batching, Bentos as deployable units |
+| **Model registry** | Serving loads the version behind an alias like `@champion` |
+| **Containers** | Multi-stage builds, CUDA runtime images, non-root user |
+| **Health checks** | Startup = model loaded, liveness = process alive, readiness = can predict |
+| **Versioned deployment** | Multiple versions side by side; canary routing; version in every response |
+| **Performance** | Profile first; batching, warmup, caching, quantization, ONNX Runtime |
+| **GPU vs CPU** | GPU for big models and high traffic; CPU for small models and low traffic |
+| **Scaling** | HPA on latency or queue depth, KEDA for queues, Triton for many models |
+
+The key idea: **training a model is the beginning, not the end.** A model only creates value once it's packaged, served through a reliable API, monitored by health checks, and scaled to real traffic at a sensible cost.
+
+Next, in **CI/CD for Machine Learning**, we'll automate everything from the last two pages: retraining, testing, evaluating, and deploying models through pipelines, so nobody has to do it by hand.

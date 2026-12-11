@@ -5,6 +5,31 @@ weight: 10
 toc: true
 ---
 
+## The Big Picture First
+
+In Week 3 you learned how ML models are trained, packaged, deployed, and monitored. All of that needs **somewhere to run**: networks, Kubernetes clusters, GPU nodes, storage buckets, databases, and permissions. Week 4 is about creating and operating that foundation **automatically and safely**.
+
+Week 4 has three pages, and they build on each other:
+
+| Page | Question it answers | Main tools |
+|---|---|---|
+| **1. Infrastructure as Code** (this page) | How do we **create the infrastructure** reliably? | Terraform |
+| **2. GitOps & Continuous Delivery** | How do we **deploy applications** onto it reliably? | Argo CD, Helm, Kustomize |
+| **3. Internal Developer Platform** | How do we make all of this **self-service** for other teams? | Backstage, templates, policy as code |
+
+A helpful analogy for Infrastructure as Code: think of the difference between **building a house from memory** and **building it from blueprints**. From memory, every house comes out slightly different, and nobody else can repeat your work. With blueprints, anyone can build the exact same house again, changes are reviewed on paper before any wall moves, and the blueprints themselves document what was built. Terraform files are your infrastructure's blueprints.
+
+```text
+You write .tf files ──► terraform plan (preview the changes) ──► review ──► terraform apply
+   (desired state)                                                           │
+                                                                             ▼
+                                                     Real cloud resources + state file
+```
+
+> **A note on tools:** this page uses **Terraform**. In 2023 HashiCorp moved Terraform to a source-available license (BSL), and the community created **OpenTofu**, an open-source fork under the Linux Foundation. OpenTofu uses the same language and nearly identical commands (`tofu plan`, `tofu apply`), so everything here applies to both.
+
+---
+
 ## 1. Infrastructure as Code Principles
 
 Let's start from the very beginning and understand why Infrastructure as Code exists, because once you understand the problem it solves, every other concept in this section makes intuitive sense.
@@ -45,7 +70,7 @@ Here's an imperative approach to creating a server: "Check if a server named web
 
 Notice that you have to think about the current state yourself. You have to check what exists, handle cases where things do or don't exist, and write different code paths for different scenarios. If you run this script twice and the server already exists from the first run, you need to handle that case explicitly — otherwise you might try to create a duplicate and fail.
 
-Most traditional programming and scripting is imperative. Bash scripts that provision infrastructure are imperative. AWS CLI commands run in sequence are imperative. Ansible in its earlier form was largely imperative.
+Most traditional programming and scripting is imperative. Bash scripts that provision infrastructure are imperative. AWS CLI commands run in sequence are imperative. (Configuration tools like Ansible sit somewhere in between: you write ordered steps, but each step is designed to be safe to repeat.)
 
 **Declarative** means you write a description of the desired end state. You tell the computer what you want to exist, not how to create it. The tool figures out the steps to get from the current state to your desired state.
 
@@ -57,7 +82,16 @@ If the server doesn't exist, Terraform creates it. If it already exists with the
 
 This has profound implications for how you write and reason about infrastructure.
 
-**Declarative code is self-healing** — if someone manually changes infrastructure outside of Terraform (someone goes into the AWS console and changes a setting), your declarative code still describes what it should look like. The next time you run Terraform, it detects the drift and corrects it back to the declared state. Imperative scripts don't have this property — they don't know what currently exists, so they can't detect or correct drift.
+**Declarative code makes drift fixable** — if someone manually changes infrastructure outside of Terraform (someone goes into the AWS console and changes a setting), your declarative code still describes what it should look like. The next time you run `terraform plan`, it shows the drift, and `terraform apply` corrects it back to the declared state. Note that Terraform only does this **when you run it**. It doesn't watch your infrastructure continuously. (That continuous "self-healing" is exactly what GitOps tools add for Kubernetes, which you'll see on the next page.) Imperative scripts don't have this property at all — they don't know what should exist, so they can't detect or correct drift.
+
+Here's the difference side by side:
+
+| | Imperative (script) | Declarative (Terraform) |
+|---|---|---|
+| **You write** | The steps: "check, then create, then attach" | The end result: "this should exist" |
+| **Run it twice** | Must handle "already exists" yourself | Second run changes nothing |
+| **Someone changes it by hand** | Script doesn't notice | Next plan shows the drift |
+| **Reading the code tells you** | What will be **done** | What **exists** |
 
 **Declarative code is easier to read and reason about** — you can look at a Terraform file and immediately understand what the infrastructure looks like. It's a description of reality, not a series of steps to build reality. New team members can understand your infrastructure by reading the declarations, without needing to mentally trace through procedural logic.
 
@@ -184,11 +218,29 @@ Without state, Terraform would have no choice but to query every possible resour
 
 **State file format** — the state file is JSON. You can open it and read it. This is also a security concern — if your configuration includes sensitive values (passwords, keys), they end up in the state file in plain text. This is why securing access to your state file is critical.
 
-**State drift** — drift happens when real infrastructure diverges from what's recorded in state. This can happen when someone modifies infrastructure manually outside of Terraform (going into the AWS console and changing a setting), when a resource changes state on its own (an EC2 instance is terminated by AWS due to a billing issue), or when the state file becomes inconsistent with reality for other reasons. Running `terraform refresh` updates the state file to reflect current reality without making any changes to infrastructure.
+**State drift** — drift happens when real infrastructure diverges from what's recorded in state. This can happen when someone modifies infrastructure manually outside of Terraform (going into the AWS console and changing a setting), when a resource changes state on its own (an EC2 instance is terminated by AWS due to a billing issue), or when the state file becomes inconsistent with reality for other reasons. Running `terraform plan -refresh-only` shows you what has drifted, and `terraform apply -refresh-only` updates the state file to match reality without changing any infrastructure. (The older `terraform refresh` command does the same thing without showing you first, and is deprecated for that reason.)
 
 **terraform state commands** — Terraform provides a set of commands for directly manipulating state when necessary. `terraform state list` shows all resources tracked in state. `terraform state show resource_type.name` shows the state of a specific resource. `terraform state mv` moves a resource in state — used when you rename a resource in your configuration and need state to follow. `terraform state rm` removes a resource from state without destroying it — used when you want Terraform to stop managing a resource without deleting the actual infrastructure. `terraform import` adds an existing resource that was created outside Terraform into state so Terraform can manage it going forward.
 
 These commands are powerful and should be used carefully. Corrupting state is one of the most painful situations in Terraform because it can cause Terraform to try to create resources that already exist or lose track of resources it should be managing.
+
+**Prefer config blocks over manual state commands.** Modern Terraform lets you express most of these operations **in code**, so they're reviewed in a pull request and shown in the plan, instead of being typed by hand:
+
+```hcl
+# Renamed a resource? Tell Terraform it's the same object (instead of `terraform state mv`)
+moved {
+  from = aws_s3_bucket.models
+  to   = aws_s3_bucket.model_artifacts
+}
+
+# Bring an existing, hand-made bucket under Terraform (instead of `terraform import`)
+import {
+  to = aws_s3_bucket.legacy_datasets
+  id = "company-legacy-datasets"
+}
+```
+
+Without the `moved` block, renaming a resource makes Terraform plan to **destroy** the old one and **create** a new one, which for a bucket full of model artifacts would be a disaster.
 
 ---
 
@@ -209,16 +261,27 @@ terraform {
     key            = "production/ml-platform/terraform.tfstate"
     region         = "us-east-1"
     encrypt        = true
-    dynamodb_table = "terraform-state-lock"
+    use_lockfile   = true   # S3-native state locking (Terraform 1.10+)
   }
 }
 ```
 
-This tells Terraform to store state in an S3 bucket at a specific path. The `encrypt = true` ensures the state file is encrypted at rest. The `dynamodb_table` reference is for state locking.
+This tells Terraform to store state in an S3 bucket at a specific path. The `encrypt = true` ensures the state file is encrypted at rest. The `use_lockfile = true` setting turns on state locking.
 
 **State locking** is the mechanism that prevents two Terraform operations from running simultaneously against the same state, which would corrupt it. When you run `terraform apply`, Terraform first tries to acquire a lock on the state. If the lock is held by another process (another engineer or CI/CD run is in progress), Terraform waits or fails with an error telling you the lock is held and by whom. After the apply finishes, the lock is released.
 
-For S3 backends, locking is implemented using a DynamoDB table. Terraform creates a record in DynamoDB when it acquires a lock and deletes it when done. DynamoDB's conditional writes ensure that only one process can acquire the lock at a time. For GCS backends, locking uses GCS object locking. For Terraform Cloud, locking is built into the service.
+For S3 backends, Terraform now writes a small `.tflock` file next to the state file in the bucket, using S3's conditional writes, so only one process can create it at a time. Older setups used a separate **DynamoDB table** for the lock (`dynamodb_table = "..."`). You'll still see that in many existing projects, but it's deprecated in favor of `use_lockfile`. For GCS backends, locking is built into the GCS backend. For HCP Terraform (formerly Terraform Cloud), locking is built into the service.
+
+It's like a "room occupied" sign on a meeting room door: whoever flips the sign first gets the room, and everyone else waits.
+
+```text
+$ terraform apply
+Error: Error acquiring the state lock
+Lock Info:
+  Who:       ci-runner@github-actions
+  Operation: OperationTypeApply
+  Created:   2026-03-14 09:21:07 UTC
+```
 
 **State file organization** — as your infrastructure grows, you'll have state for many different components and environments. How you organize state files matters. The key principle: state should be scoped to what can change together and what has similar blast radius. If your networking infrastructure and your ML training infrastructure are in the same state file, then every Terraform operation that touches networking must have access to the full state including ML training resources. This creates unnecessary coupling.
 
@@ -291,7 +354,7 @@ module "staging_cluster" {
 
 Two clusters, completely different sizes and names, from the same module definition. The underlying pattern — how the cluster is structured, what IAM roles it gets, what security groups control its access — is defined once and reused.
 
-**Module sources** — modules can come from different places. Local directories (as above), the Terraform public registry (`hashicorp/kubernetes/aws`), a private registry, Git repositories, or S3 buckets. Using modules from the public registry gives you community-maintained, well-tested implementations of common patterns. Using private Git repositories lets you share modules across your organization without making them public.
+**Module sources** — modules can come from different places. Local directories (as above), the Terraform public registry (for example, the widely used `terraform-aws-modules/eks/aws` module for EKS clusters), a private registry, Git repositories, or S3 buckets. Using modules from the public registry gives you community-maintained, well-tested implementations of common patterns. Using private Git repositories lets you share modules across your organization without making them public.
 
 **Module versioning** — when you use a module from a Git source, you should pin it to a specific version tag:
 ```hcl
@@ -326,7 +389,17 @@ variable "instance_type" {
 
 Several things to note here. The `description` is not optional in good Terraform code — it documents what the variable does. The `type` constraint ensures the variable receives the right kind of value — string, number, bool, list, map, or complex object types. The `default` makes the variable optional — if no value is provided, the default is used. The `validation` block enforces business rules on the input — here ensuring only GPU instance types are used for model serving.
 
-**How variable values are provided** — in order of precedence (highest wins): command line flags (`terraform apply -var="instance_type=p3.2xlarge"`), `.tfvars` files (files containing variable assignments), environment variables prefixed with `TF_VAR_` (`TF_VAR_instance_type=p3.2xlarge`), and default values in the variable declaration. In practice, you use `.tfvars` files for environment-specific values and default values for sensible defaults.
+**How variable values are provided** — in order of precedence (highest wins):
+
+| Priority | Source | Example |
+|---|---|---|
+| 1 (highest) | `-var` and `-var-file` on the command line | `terraform apply -var="instance_type=p3.2xlarge"` |
+| 2 | `*.auto.tfvars` files (loaded automatically) | `gpu.auto.tfvars` |
+| 3 | `terraform.tfvars` (loaded automatically) | `instance_type = "g4dn.xlarge"` |
+| 4 | Environment variables prefixed with `TF_VAR_` | `TF_VAR_instance_type=p3.2xlarge` |
+| 5 (lowest) | The `default` in the variable declaration | `default = "g4dn.xlarge"` |
+
+If no value is found anywhere and there's no default, Terraform asks for one interactively (or fails in CI). In practice, you use `.tfvars` files for environment-specific values and defaults for sensible fallbacks.
 
 **tfvars files** — you typically have one per environment. `production.tfvars` contains production-specific values (larger instance types, higher replica counts, production database sizes). `staging.tfvars` contains staging-specific values. You pass the appropriate file when running Terraform: `terraform apply -var-file=production.tfvars`.
 
@@ -340,6 +413,8 @@ variable "database_password" {
 ```
 
 This prevents Terraform from displaying the value in plan output or logs. It doesn't prevent the value from being stored in state (it still is, in plain text), but it prevents accidental exposure in terminal output.
+
+A better approach for passwords is to avoid putting them in Terraform at all. For example, many AWS database resources can let AWS generate and store the master password in Secrets Manager for you (`manage_master_user_password = true` on `aws_db_instance`). Newer Terraform versions also add **ephemeral** values and **write-only** arguments, which are used during apply but never saved to state. Week 5's Security & Governance page covers secrets management in depth.
 
 **Output Values** are declared with an `output` block:
 ```hcl
@@ -674,8 +749,30 @@ Terraform's power — it can create, modify, and destroy production infrastructu
 
 **Audit logging for Terraform applies** — every `terraform apply` against production should be logged — who ran it, when, what plan was applied, what the outcome was. In CI/CD environments, this is captured in pipeline logs. For human applies, use a wrapper script that logs applies to a centralized system. Combined with state file versioning, this gives you a complete audit trail of every infrastructure change.
 
-**Scanning Terraform code for security issues** — static analysis tools like `tfsec`, `checkov`, and `Terrascan` analyze your Terraform code for security misconfigurations before you apply anything. They catch common mistakes: S3 buckets without logging enabled, security groups too permissive, unencrypted EBS volumes, public-facing resources that should be private. Run these in your CI pipeline alongside `terraform validate`.
+**Scanning Terraform code for security issues** — static analysis tools like **Checkov**, **Trivy** (which now includes the checks from the older `tfsec` tool), and **Terrascan** analyze your Terraform code for security misconfigurations before you apply anything. They catch common mistakes: S3 buckets without logging enabled, security groups too permissive, unencrypted EBS volumes, public-facing resources that should be private. Run these in your CI pipeline alongside `terraform validate`.
 
 ---
 
-The thread that runs through all of them is this: infrastructure is code, and everything that makes application code better — version control, testing, code review, modularity, documentation, least privilege — applies equally to infrastructure code. Terraform is the tool, but the discipline is treating infrastructure with the same rigor and care you'd give to any production software system.
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **IaC principles** | Infrastructure in Git: reproducible, reviewable, rebuildable |
+| **Declarative** | Describe the end state; Terraform works out the steps |
+| **Architecture** | Core + providers + resources + data sources + state |
+| **State** | Terraform's memory of what it built; protect it like a secret |
+| **Remote backends and locking** | Shared state in S3/GCS, with locks so only one apply runs at a time |
+| **Modules** | Reusable "functions" for infrastructure patterns, pinned to versions |
+| **Variables and outputs** | The inputs and outputs of your configuration |
+| **Workspaces vs directories** | Workspaces for similar or temporary environments; directories for real ones |
+| **Dependencies** | References create the order automatically; `depends_on` only when needed |
+| **DRY** | Modules, locals, and `for_each`, without over-abstracting |
+| **Provisioners** | A last resort; prefer pre-built images and cloud-init |
+| **Plan and apply** | Always read the plan; apply exactly the saved plan in CI |
+| **Versioning** | Pin Terraform, providers, and modules; tag resources |
+| **Multi-environment** | Same modules, different values, separate state (ideally separate accounts) |
+| **Security** | No secrets in code, least privilege, OIDC credentials, policy checks, scanning |
+
+The key idea: **infrastructure is code.** Everything that makes application code better (version control, review, testing, modularity, least privilege) applies equally to the code that builds your infrastructure.
+
+Next, in **GitOps & Continuous Delivery**, we'll move up one layer: once Terraform has built the Kubernetes cluster, how do you deploy and update **applications** on it, using Git as the single source of truth?
