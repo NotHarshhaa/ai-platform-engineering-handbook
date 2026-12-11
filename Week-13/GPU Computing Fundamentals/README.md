@@ -2,164 +2,224 @@
 
 ## The Big Picture First
 
-Everything we've discussed throughout this series so far — RAG, agents, LLMOps, security — has assumed that somewhere underneath it all, physical computing hardware is doing the heavy lifting of running these models. Week 12 finally opens up the hood and looks at what is happening at the hardware level.
+Everything we've discussed so far (RAG, agents, LLMOps, security) has assumed that somewhere underneath it all, physical hardware is doing the heavy lifting of running the models. Week 13 finally opens the hood and looks at what's happening at the hardware level.
 
-Here is the core fact that explains almost everything in this explanation. Training and running large language models involves an enormous number of relatively simple mathematical calculations, mostly multiplying and adding numbers together, over and over, at massive scale. Regular computer processors, despite being powerful and flexible, are not the best-suited tool for this kind of work. A different kind of processor, the GPU, turns out to be dramatically better suited to it. Understanding why is the foundation for understanding this entire week's material.
+This week has three explanations:
+
+1. **GPU computing fundamentals** (this explanation): the hardware and the software layers that make it usable.
+2. **Production AI serving:** the tools and tricks for serving models efficiently to many users.
+3. **Distributed AI infrastructure:** coordinating many machines and GPUs together.
+
+Here is the one fact that explains almost everything in this explanation. Training and running large language models involves an **enormous number of simple calculations**, mostly multiplying and adding numbers, repeated billions of times. Regular computer processors are powerful and flexible, but they aren't the best tool for this kind of repetitive work. A different kind of processor, the **GPU**, turns out to be dramatically better at it. Understanding why is the foundation for this whole week.
 
 ---
 
 ## 1. AI Infrastructure Overview
 
-AI infrastructure is the complete stack of physical hardware and supporting software that makes it possible to train and run AI models at meaningful scale. It runs from the physical computer chips doing the raw calculations, all the way up through the software layers that let a developer write and run AI code without personally understanding every detail of the underlying hardware.
+AI infrastructure is the complete stack of hardware and supporting software that makes it possible to train and run AI models at meaningful scale. It runs from the physical chips doing the calculations, all the way up to the software that lets a developer write AI code without understanding every hardware detail.
 
-It helps to think of this as a layered stack, where each layer builds on top of the one below it:
+It helps to picture it as a **layered stack**, where each layer builds on the one below:
 
-- **Physical hardware (the bottom layer).** This includes the specialized processors (covered shortly), the physical memory, and the networking that connects many machines together.
-- **Low-level software.** This layer lets higher-level programs communicate with and make use of that specialized hardware. We'll cover several of its pieces later in this explanation, such as the driver stack and the CUDA toolkit.
-- **Higher-level software frameworks.** These are tools like PyTorch and TensorFlow, which you may have come across if you've done any hands-on AI development. Most developers work with these directly, day to day, without thinking too hard about what is happening underneath.
+```
+┌─────────────────────────────────────────────┐
+│ Your AI code (training scripts, apps)       │
+├─────────────────────────────────────────────┤
+│ Frameworks: PyTorch, TensorFlow             │
+├─────────────────────────────────────────────┤
+│ Libraries: CUDA toolkit, cuDNN, NCCL        │
+├─────────────────────────────────────────────┤
+│ NVIDIA driver                               │
+├─────────────────────────────────────────────┤
+│ Hardware: GPUs, memory, networking          │
+└─────────────────────────────────────────────┘
+```
 
-Why does this layered infrastructure matter so much? Because the hardware and software choices made at each layer have an enormous, direct impact on how fast a model can be trained, how much it costs to run, and how many users it can serve at once. A team that understands this stack well can make much better decisions about what hardware to buy or rent, and how to configure it, than a team that treats it as a mysterious black box.
+- **Hardware (bottom layer):** the specialized processors, their memory, and the networking that connects machines together.
+- **Low-level software:** the driver and libraries that let programs actually use that hardware. We'll cover each piece later in this explanation.
+- **Frameworks:** tools like PyTorch and TensorFlow. Most AI developers work at this level day to day, without thinking much about what's underneath.
+
+Why does this matter? Because the choices made at each layer directly decide **how fast** a model trains, **how much** it costs to run, and **how many users** it can serve. A team that understands this stack can make much better decisions about what hardware to buy or rent, and how to set it up, than a team that treats it as a mysterious black box.
 
 ---
 
 ## 2. GPU Architecture
 
-GPU stands for Graphics Processing Unit. To understand why it has become so central to AI, it helps to know where it came from. GPUs were originally built for an entirely different purpose: rendering graphics for video games and other visual applications. In those applications, a computer needs to calculate the color and position of millions of individual pixels on a screen, many times every second, to produce smooth, moving images.
+**GPU** stands for Graphics Processing Unit. To understand why it became so central to AI, it helps to know where it came from. GPUs were originally built for **video games and graphics**. To draw a smooth, moving image, a computer must calculate the color of millions of pixels on the screen, dozens of times every second.
 
-Here is the key architectural insight that turned out to matter enormously for AI. Calculating the value of one pixel is a small, simple, well-defined mathematical task. Critically, the calculation for one pixel generally doesn't depend on the calculation for another pixel. That means millions of these simple calculations can all be done at the same time, independently and in parallel, rather than strictly one after another.
+Here's the key insight. Calculating one pixel's color is a **small, simple** math task. And crucially, one pixel's calculation usually **doesn't depend on any other pixel's**. That means millions of these calculations can all happen **at the same time, in parallel**, instead of one after another.
 
-GPU designers built chips specifically around this insight. A regular computer processor, a CPU, has just a few individually very powerful processing units. A GPU instead contains many thousands of smaller, individually simpler processing units, all working at the same time in parallel.
+GPU designers built their chips around this idea:
 
-It turns out that the core mathematical operations involved in running an AI model have exactly this same character. Take matrix multiplication, which means multiplying huge grids of numbers together. It is the fundamental core operation underlying almost everything a neural network does. Like rendering pixels, it consists of an enormous number of relatively simple calculations that can all be done in parallel. This is exactly why GPUs, originally built for a different purpose, turned out to be so remarkably well suited to AI workloads once people started using them that way.
+- A **CPU** has a small number of very powerful processing units (cores).
+- A **GPU** has **thousands** of smaller, simpler cores, all working at once.
+
+It turns out that AI has exactly the same character. The core operation inside a neural network is **matrix multiplication**: multiplying large grids of numbers together. Like drawing pixels, it breaks down into a huge number of small, independent calculations that can run in parallel. That's why GPUs, originally built for games, turned out to be so well suited to AI.
 
 ---
 
 ## 3. CPU vs GPU
 
-Now that we understand the basic architectural difference, it's worth comparing CPUs and GPUs directly. Knowing exactly when each one is the better tool for a given job is an important part of understanding AI infrastructure.
+Let's compare CPUs and GPUs directly, since knowing which to use for which job is an important part of understanding AI infrastructure.
 
-A CPU (Central Processing Unit) is the general-purpose "brain" of a regular computer. It is designed to be highly flexible and very good at handling a wide, diverse range of tasks, often one complex task after another, in a fairly sequential order. A CPU typically has a relatively small number of individually very powerful, sophisticated cores. Common machines have somewhere between around 4 and 64, and high-end server processors can have more. Each core can handle complex, varied logic and make rapid, sophisticated decisions.
+A **CPU** (Central Processing Unit) is the general-purpose "brain" of a computer. It's designed to be flexible and good at a wide range of tasks, often handling complex steps one after another. A typical CPU has a modest number of powerful cores (often somewhere between 4 and 64, and more in high-end servers). Each core can handle complicated, varied logic and make quick decisions.
 
-A GPU, by contrast, has thousands of individually much simpler cores, all optimized for doing the same type of relatively simple calculation, over and over, on many different pieces of data at the same time. A helpful analogy:
+A **GPU** has thousands of much simpler cores, all optimized for doing the same kind of simple calculation, over and over, on lots of different data at once.
 
-- Think of a CPU as a small team of a few brilliant, highly skilled specialists. Each one can tackle a wide range of complex problems, one after another.
-- Think of a GPU as an enormous crowd of thousands of people. Each one can only do one simple task, like basic addition, but they can all do it at the same time.
+A helpful analogy:
 
-For tasks that need complex, varied, sequential decision-making, such as running a website's core application logic or managing a computer's operating system, a CPU is the better tool. For tasks that involve doing the same relatively simple calculation an enormous number of times in parallel, such as training or running an AI model, a GPU is dramatically faster, often by many multiples, for exactly this kind of work.
+- A **CPU** is like a small team of a few brilliant specialists. Each one can tackle a wide range of complex problems, one after another.
+- A **GPU** is like a huge crowd of thousands of people who can each only do simple arithmetic, but who can all do it at the same moment.
+
+If you need to solve one tricky puzzle, the specialists win. If you need to add up a million pairs of numbers, the crowd wins easily.
+
+So:
+
+- For **complex, varied, step-by-step** work, such as running a website's application logic or an operating system, a **CPU** is the better tool.
+- For doing **the same simple calculation an enormous number of times**, such as training or running an AI model, a **GPU** is dramatically faster, often tens of times faster or more.
+
+In practice, the two work together. The CPU runs the overall program and hands the heavy number-crunching to the GPU.
 
 ---
 
 ## 4. CUDA Fundamentals
 
-Knowing that GPUs are well suited to AI workloads is one thing. But a GPU's specialized hardware, on its own, doesn't automatically know how to run AI code. CUDA (originally short for Compute Unified Device Architecture) is a platform and programming approach created by NVIDIA, currently the dominant maker of GPUs used for AI. It lets developers write code that can run on, and make full use of, a GPU's specialized parallel architecture.
+Knowing that GPUs are good at AI is one thing. But a GPU doesn't automatically know how to run your AI code. **CUDA** (originally short for Compute Unified Device Architecture) is a platform created by **NVIDIA**, currently the dominant maker of GPUs for AI. It lets developers write code that runs on, and makes full use of, a GPU's parallel hardware.
 
-Here is the problem CUDA solves. Writing code that correctly and efficiently splits a task across thousands of simple parallel cores, and then coordinates and combines all their individual results, is a different and more complex kind of programming than writing regular, sequential code for a CPU. CUDA gives developers a structured, well-documented way to write this kind of parallel code, without needing to understand every low-level detail of the GPU's physical hardware.
+Here's the problem CUDA solves. Writing code that correctly splits a task across thousands of cores, then coordinates and combines all their results, is a different and harder kind of programming than writing normal step-by-step code for a CPU. CUDA gives developers a structured, well-documented way to write this kind of parallel code, without having to understand every low-level detail of the chip.
 
-CUDA has become enormously important across the whole AI industry. It is not just one technical tool among several interchangeable options. It has been adopted and embedded so broadly and so deeply that:
+CUDA has become hugely important across the whole AI industry:
 
-- Most major AI frameworks, like PyTorch, are built with deep, extensive CUDA support.
-- A massive amount of the world's existing AI code and infrastructure assumes CUDA is available and in use.
+- Most major AI frameworks, like PyTorch, are built with deep CUDA support.
+- A massive amount of the world's AI code and tooling assumes CUDA is available.
 
-This is a significant part of why NVIDIA's GPUs have become so dominant in AI. It's not only that their physical hardware is particularly good (though it is). CUDA, as a whole software platform and surrounding ecosystem, has become deeply embedded throughout the industry's software.
+This is a big part of why NVIDIA GPUs dominate AI. It's not only that the hardware is good (though it is). It's that CUDA and its surrounding ecosystem of tools and libraries have become deeply embedded throughout the industry's software. Alternatives do exist, such as AMD's ROCm platform for AMD GPUs, but CUDA has a large head start.
 
 ---
 
 ## 5. CUDA Cores
 
-CUDA cores are the individual processing units that physically sit inside an NVIDIA GPU. They are the actual hardware components that CUDA, the broader software platform we just discussed, is designed to let a developer's code use efficiently.
+**CUDA cores** are the individual processing units physically inside an NVIDIA GPU. They're the actual hardware that CUDA, the software platform, lets your code use.
 
-Going back to our CPU-versus-GPU comparison, CUDA cores are the concrete embodiment of the "thousands of simple processing units" idea. A single modern, high-end NVIDIA GPU can contain many thousands of CUDA cores, sometimes well over ten thousand, depending on the specific model and generation of the chip. Each individual core is relatively simple and not very powerful on its own. But having thousands of them work together in parallel is what gives a GPU its enormous total computational power for the kinds of parallel workloads we've been discussing.
+They are the concrete version of the "thousands of simple workers" idea from the CPU vs GPU section. A modern high-end NVIDIA GPU can contain well over **ten thousand** CUDA cores, depending on the model. Each one is fairly simple and not very powerful on its own. But thousands of them working in parallel give the GPU its enormous total computing power.
 
-It's worth understanding that the number of CUDA cores a GPU has is not the complete picture of its real performance. Other factors matter too:
+The number of CUDA cores isn't the whole story of a GPU's performance, though. Other things matter too:
 
-- The speed and efficiency of each individual core.
-- How quickly the chip can access its own memory (covered as a separate topic below).
-- Other specialized hardware features, such as the tensor cores covered shortly.
+- How fast and efficient each core is (newer generations do more per core).
+- How quickly the chip can move data to and from its memory (see GPU memory, next).
+- Specialized hardware such as **tensor cores** (covered shortly).
 
-Still, the number of CUDA cores remains a useful, commonly cited, rough indicator of a GPU's raw parallel processing capability, and it is often referenced when people compare different GPU models.
+Still, the CUDA core count is a useful rough indicator of a GPU's raw parallel power, and it's often quoted when comparing GPUs.
 
 ---
 
 ## 6. GPU Memory
 
-GPU memory, often called VRAM (for "video RAM," reflecting graphics cards' original purpose), is the dedicated physical memory that sits directly on a GPU. It is used to store the data the GPU is currently working with. It is separate from a computer's main system memory (RAM), which the CPU primarily uses for its own work. In data-center GPUs, this memory is usually a faster, more specialized type known as HBM (high bandwidth memory).
+**GPU memory**, often called **VRAM** (video RAM, a name left over from graphics cards' original purpose), is memory that sits directly on the GPU and holds the data the GPU is currently working on. It's separate from the computer's main memory (RAM), which the CPU uses. Data-center GPUs usually use a faster, specialized type called **HBM** (High Bandwidth Memory).
 
-GPU memory matters enormously in practice, for a simple, concrete reason. An AI model, along with all the data it is currently working with (like a batch of text being processed), needs to fit within the GPU's available memory for the GPU to work with it at all. Modern large language models can be enormous. Some of the largest need many tens or even hundreds of gigabytes of memory just to hold the model's learned parameters, before even counting the additional working data needed to run it.
+GPU memory matters enormously, for a simple reason: **the model, plus the data it's working on, has to fit in the GPU's memory** for the GPU to use it at all.
 
-If a model doesn't fit in a single GPU's memory, you have two options:
+Here's a handy rule of thumb for estimating how much memory a model needs. Each parameter is a number, and at the common 16-bit precision, each number takes **2 bytes**. So:
 
-- Use a GPU with considerably more memory.
-- Split the model across multiple GPUs working together. This is a real technical challenge in its own right, and it connects directly to the NCCL topic covered below.
+- A **7-billion-parameter** model needs about 7 billion × 2 bytes ≈ **14 GB**, just to hold its parameters.
+- A **70-billion-parameter** model needs about **140 GB**, which is more than any single GPU holds today.
 
-GPU memory capacity has become one of the most significant and most often limiting factors in modern AI infrastructure, because of how large today's models have grown. A GPU with excellent raw processing speed but insufficient memory simply can't run a given large model at all, no matter how fast its individual cores are. This is why, when people compare GPU models for serious AI work, memory capacity is very often one of the most heavily weighted factors, right alongside raw processing speed.
+And that's **before** counting the extra working memory needed to actually run the model, such as the KV cache (covered in the next explanation).
+
+If a model doesn't fit on one GPU, you have three main options:
+
+- **Use a GPU with more memory.**
+- **Shrink the model** using quantization (covered in the next explanation), which stores each number in fewer bits.
+- **Split the model across several GPUs** working together. This is a real technical challenge in its own right, and it connects to NCCL (below) and to the distributed infrastructure explanation later this week.
+
+Memory capacity has become one of the most common **limiting factors** in modern AI. A GPU with blazing-fast cores but too little memory simply can't run a given large model, however fast it is. That's why memory size is usually one of the first things people check when comparing GPUs for serious AI work.
 
 ---
 
 ## 7. Tensor Cores
 
-Tensor cores are a more specialized type of processing unit found on newer NVIDIA GPUs. They are separate from the more general-purpose CUDA cores discussed above. They are specifically built to accelerate one particular type of mathematical operation that is especially central to how AI models work.
+**Tensor cores** are a more specialized kind of processing unit found on newer NVIDIA GPUs, alongside the general-purpose CUDA cores. They are built to do one thing extremely fast: **matrix multiplication**, the core operation of neural networks mentioned in the GPU Architecture section.
 
-That operation is matrix multiplication, which we mentioned earlier in the GPU Architecture section as the fundamental core operation underlying almost everything a neural network does. Regular CUDA cores are already quite good at this kind of calculation. Tensor cores are even more specialized, built specifically for certain kinds of matrix math, and they can perform it considerably faster than regular CUDA cores alone.
+Regular CUDA cores are already good at this math. Tensor cores go further. They are designed specifically to multiply small blocks of numbers in a single step, especially at the lower precisions common in AI (such as 16-bit and 8-bit numbers). For the calculations AI models depend on, they can be many times faster than CUDA cores alone.
 
-This additional specialization matters a great deal for real-world AI performance. NVIDIA has reported that tensor cores can deliver dramatically faster performance on exactly the kinds of calculations that AI models rely on, compared with using regular CUDA cores alone for the same work.
-
-This is a clear illustration of a broader principle in modern hardware design. Instead of only building more and more general-purpose processing power, chip designers increasingly build dedicated hardware optimized for especially common and important types of calculations. Matrix multiplication is so central to modern AI that tensor cores are a particularly clear and well-motivated example of this specialization in real hardware.
+This illustrates a broader trend in hardware design. Instead of only adding more general-purpose power, chip designers increasingly build **dedicated hardware for especially common jobs**. Matrix multiplication is so central to modern AI that tensor cores are a clear, well-justified example. Most of the speed of a modern AI GPU actually comes from its tensor cores.
 
 ---
 
 ## 8. NVIDIA Driver Stack
 
-A driver, as a general software concept, is the piece of software that lets a computer's operating system communicate with and control a specific piece of physical hardware. The NVIDIA driver stack is the collection of software layers that lets a computer recognize and make use of an installed NVIDIA GPU in the first place.
+A **driver**, in general, is the software that lets a computer's operating system talk to and control a specific piece of hardware. The **NVIDIA driver** is what lets a computer recognize and use an installed NVIDIA GPU in the first place.
 
-Without a properly installed and functioning driver, an operating system has no reliable way of knowing how to communicate with a GPU at all. The physical chip might be correctly installed inside the machine, but without the matching driver software, the rest of the computer can't make any real use of it. The driver handles the lowest-level, most fundamental communication with the hardware itself. This includes sending computational work to the GPU to be processed, and retrieving the results once that work is finished.
+Without a working driver, the operating system has no way to communicate with the GPU. The chip might be physically installed, but the rest of the computer can't use it. The driver handles the lowest-level communication: sending work to the GPU and getting results back.
 
-For anyone setting up AI infrastructure themselves, getting the correct driver version installed is one of the most common and frustrating early challenges. Different driver versions need to match up with the other software layers above them in the stack, such as the CUDA toolkit covered next. A mismatch between the versions of these layers is a very common, well-known source of technical problems when trying to get a GPU-based AI system up and running.
+For anyone setting up AI infrastructure, getting the **right driver version** is one of the most common early frustrations. Each layer of the stack must be compatible with the layers around it. For example, a newer CUDA toolkit (next section) requires a driver that is at least a certain version. A version mismatch between the driver, the CUDA toolkit, and the framework is one of the most common reasons a GPU setup fails with confusing errors.
+
+A useful first command on any NVIDIA machine is `nvidia-smi`. It shows whether the driver can see the GPU, which driver version is installed, how much memory is in use, and how busy the GPU is.
 
 ---
 
 ## 9. CUDA Toolkit
 
-The CUDA toolkit is the complete collection of software tools, code libraries, and documentation that NVIDIA provides so that developers can write, build, and run CUDA-based code. It is a distinct software layer one level above the raw driver we just discussed. It provides the higher-level tools a developer needs for real, hands-on AI development work.
+The **CUDA toolkit** is the collection of tools, code libraries, and documentation NVIDIA provides so developers can build and run CUDA code. It sits one layer above the driver.
 
-The driver handles the lowest-level communication between the operating system and the physical chip. The CUDA toolkit provides the higher-level tools a developer uses day to day:
+While the driver handles the raw communication with the chip, the toolkit provides what developers actually work with:
 
-- **A compiler.** This is the tool that translates a developer's human-written code into the low-level instructions a GPU can understand and execute.
-- **Pre-built code libraries.** These handle a lot of the common, repeated underlying computational work, so developers don't each need to write all of that complex code from scratch every time.
+- **A compiler**, which translates human-written code into instructions the GPU can execute.
+- **Pre-built libraries** for common heavy calculations, such as cuBLAS for matrix math, so developers don't have to write this complex code from scratch.
 
-Most everyday developers use a higher-level framework like PyTorch (mentioned at the start of this explanation), and for them most of the toolkit's complexity stays hidden. A framework like PyTorch handles most of the direct interaction with CUDA on the developer's behalf, so a typical developer doesn't need to write raw CUDA code by hand. Still, having the correct, matching version of the CUDA toolkit installed underneath everything else remains essential, since these frameworks are built directly on top of it.
+Most developers use a framework like PyTorch, which handles the CUDA interaction behind the scenes. A typical developer never writes raw CUDA code. But the right, compatible CUDA version still has to be present underneath, because these frameworks are built on top of it. (When you install PyTorch, you often pick a version "built for CUDA 12.x" for exactly this reason.)
 
 ---
 
 ## 10. cuDNN
 
-cuDNN (short for "CUDA Deep Neural Network library") is another specialized software library, built on top of the more general CUDA toolkit. It is optimized for the particular calculations that show up repeatedly in deep learning and neural networks. By contrast, the general CUDA toolkit supports a much broader range of parallel computing tasks.
+**cuDNN** (CUDA Deep Neural Network library) is another NVIDIA library, built on top of the CUDA toolkit. It's specifically optimized for the operations that come up again and again in deep learning, such as the calculations inside a neural network's layers. The general CUDA toolkit, by contrast, supports many kinds of parallel computing, not just deep learning.
 
-You can think of the relationship as similar to the one between CUDA cores and tensor cores discussed earlier. CUDA, as the more general toolkit, lets you do general-purpose parallel computing of many kinds. cuDNN further optimizes for the specific operations that come up over and over in deep learning, such as the mathematical operations involved in a neural network's individual layers.
+The relationship is similar to CUDA cores versus tensor cores:
 
-The practical value of cuDNN is real, meaningful extra speed for exactly these deep-learning operations, beyond what you would get from the general CUDA toolkit alone. As with the CUDA toolkit, most developers don't interact with cuDNN directly. It operates quietly underneath higher-level frameworks like PyTorch. But having the correct, matching version installed underneath everything else meaningfully affects how fast a model trains and runs in everyday practice.
+- **CUDA (general)** lets you do all kinds of parallel computing.
+- **cuDNN (specialized)** squeezes extra speed out of the specific operations deep learning uses most.
+
+As with the CUDA toolkit, most developers never call cuDNN directly. It works quietly underneath PyTorch and other frameworks. But having a compatible version installed makes a real difference to how fast models train and run.
 
 ---
 
 ## 11. NCCL
 
-NCCL (pronounced "nickel," and short for "NVIDIA Collective Communications Library") addresses a practical problem that comes up once you need several GPUs working closely together. Given how enormous today's largest AI models have become (connecting back to the GPU memory discussion above), this is an extremely common, everyday scenario.
+**NCCL** (pronounced "nickel," short for NVIDIA Collective Communications Library) solves a problem that appears as soon as **several GPUs need to work together**. Given how large modern models are (see the GPU memory section), this is an everyday situation.
 
-When you train or run an AI model across several GPUs at once, those GPUs need to communicate with each other efficiently and reliably. For example, they need to share and combine their individual partial results, so that the whole system can arrive at one unified, correct final answer. NCCL is designed to handle this communication as efficiently and reliably as possible. It gives developers a set of well-designed, pre-built, ready-to-use tools for coordinating and sharing data across multiple GPUs. Developers don't each need to write all of that complex multi-GPU coordination logic by hand, from scratch, every time.
+When a model is trained or run across several GPUs, those GPUs must constantly **share and combine their partial results** so the whole system arrives at one correct answer. For example, during training, each GPU calculates how the model's parameters should change based on its own share of the data. Those changes then have to be averaged across all GPUs, so every copy of the model stays in sync.
 
-This becomes increasingly important the larger an AI workload gets. Training one of today's largest language models often requires many hundreds, or sometimes thousands, of GPUs working together in close coordination. How well those GPUs can communicate with each other becomes a significant factor in the whole system's real-world performance, right alongside the raw computational power of each GPU taken individually.
+NCCL provides fast, reliable, ready-made tools for exactly this kind of group communication. It automatically uses the fastest available connection between GPUs, such as NVLink (a high-speed direct link between GPUs in the same machine) or high-speed networking between machines. Developers don't have to write this complicated coordination logic themselves.
+
+This matters more and more as workloads grow. Training today's largest models can involve **thousands** of GPUs. At that scale, how quickly GPUs can talk to each other becomes as important as how fast each GPU computes. A slow connection leaves expensive GPUs sitting idle, waiting for data.
 
 ---
 
 ## 12. GPU Scheduling
 
-GPU scheduling is the process of deciding which task or job gets to use a given available GPU, and exactly when. It becomes an especially important concern in shared environments, where multiple users, teams, or applications all need to share access to a limited pool of GPU resources.
+**GPU scheduling** means deciding **which job gets to use which GPU, and when**. It matters most in shared environments, where many users, teams, or applications all need GPUs from a limited pool.
 
-Here is the practical problem GPU scheduling needs to solve. GPUs, particularly powerful, high-end ones suited to serious AI work, are expensive pieces of specialized hardware. Organizations sensibly don't want to buy a completely separate, dedicated GPU for every team or project they have running. Instead, they typically maintain a shared pool of GPUs, and a scheduling system decides which job gets to use which GPU, and for how long, in a fair, efficient way.
+The practical problem is that powerful GPUs are expensive. An organization doesn't want to buy dedicated GPUs for every team and project, many of which would sit idle much of the time. Instead, it keeps a **shared pool**, and a scheduler decides who gets what. It works a bit like a shared office's meeting-room booking system.
 
-Good GPU scheduling needs to balance several competing considerations at once:
+A good scheduler balances several competing goals:
 
-- **Utilization.** It should keep the whole pool of GPUs as busy and efficiently used as reasonably possible. An expensive GPU sitting idle is wasted money.
-- **Fairness.** It should be reasonably fair across the organization's different users and teams, rather than letting any one team or user monopolize the entire shared pool.
-- **Priority.** It should handle jobs of different priority appropriately. For example, an urgent, time-sensitive production request should reasonably take priority over a much less time-sensitive, experimental research job that can easily wait its turn.
+- **Utilization:** keep the GPUs as busy as possible. An expensive GPU sitting idle is wasted money.
+- **Fairness:** don't let one team or user monopolize the whole pool.
+- **Priority:** handle urgent work first. A live production request should go ahead of an experimental research job that can easily wait.
 
-This connects closely back to the rate limiting and cost allocation concepts from the earlier Week 10 enterprise architecture material. GPU scheduling is the same fundamental idea of fairly, sensibly, and efficiently sharing a limited, valuable resource across many competing internal consumers. The difference is that here it applies directly to physical computing hardware, rather than to the software-based API rate limits discussed in that earlier explanation.
+This is the same basic idea as the rate limiting and cost allocation concepts from the Week 11 enterprise platform architecture material: sharing a limited, valuable resource fairly and efficiently among many users. The difference is that here, the resource is physical hardware rather than API calls. You'll see how GPU scheduling works in practice on Kubernetes in the Distributed AI Infrastructure explanation later this week.
+
+---
+
+## Putting It All Together
+
+Here's the whole picture in one place:
+
+- **GPUs** are fast at AI because they run thousands of simple calculations in parallel, and AI is mostly matrix multiplication, which is exactly that kind of work.
+- **CUDA cores and tensor cores** are the hardware doing the math. Tensor cores are specialized for matrix multiplication.
+- **GPU memory** decides which models can run at all. A rough estimate is 2 bytes per parameter at 16-bit precision.
+- **The software stack** (driver → CUDA toolkit → cuDNN → framework) must be installed with compatible versions.
+- **NCCL** lets many GPUs cooperate efficiently.
+- **GPU scheduling** shares expensive GPUs fairly and keeps them busy.
+
+With the hardware foundations in place, the next explanation looks at how to use that hardware to **serve models efficiently** to many real users at once.

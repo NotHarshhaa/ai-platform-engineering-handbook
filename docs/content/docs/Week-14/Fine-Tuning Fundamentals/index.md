@@ -7,174 +7,224 @@ toc: true
 
 ## The Big Picture First
 
-Throughout almost this entire series, we've treated the underlying language model as a fixed, unchanging thing. You connect to it through an API, prompt it cleverly, and build tools and RAG systems around it, but you never modify it directly. Fine-tuning is something different: actually changing the model itself, by adjusting its internal learned parameters, so that it behaves differently going forward in every future conversation, without needing to be re-instructed through a prompt each time.
+Throughout most of this course, we've treated the language model as a **fixed, unchanging thing**. You connect to it through an API, prompt it cleverly, and build tools and RAG systems around it, but you never change the model itself.
 
-Here is a useful way to think about the relationship between prompting and fine-tuning:
+**Fine-tuning** is different. It means actually changing the model, by adjusting its internal learned numbers, so that it behaves differently in every future conversation, without needing to be told again in each prompt.
 
-- **Prompting** is like giving someone very detailed, careful instructions right before they start a specific task. It's helpful, but it has to be repeated every single time.
-- **Fine-tuning** is more like training and coaching that same person over time, so the new behavior becomes a natural, built-in part of how they approach things, without being told again each time.
+A useful way to compare prompting and fine-tuning:
 
-Let's build up an understanding of how this works.
+- **Prompting** is like giving someone detailed instructions right before each task. It works, but you have to repeat the instructions every single time.
+- **Fine-tuning** is like training and coaching that person over time, until the new behavior becomes a natural part of how they work, with no reminders needed.
+
+This week has three explanations:
+
+1. **Fine-tuning fundamentals** (this explanation): what fine-tuning is, and the full process of doing it.
+2. **Parameter-efficient fine-tuning (PEFT):** techniques like LoRA that make fine-tuning affordable.
+3. **Human feedback & alignment:** teaching a model to behave the way people actually want.
 
 ---
 
 ## 1. Transfer Learning
 
-Transfer learning is the foundational concept that makes fine-tuning possible, so it's worth understanding clearly before anything else. The core idea is this: rather than training a brand new AI model from scratch every time you want it to do something new, you start with a model that has already been trained on something else, and you adapt that existing knowledge toward your own new purpose.
+**Transfer learning** is the idea that makes fine-tuning possible, so it's worth understanding first. Instead of training a brand-new model from scratch for every new task, you **start with a model that has already learned a lot**, and adapt that existing knowledge to your new purpose.
 
-The reasoning is intuitive once you see it laid out. When a large language model is originally trained, it doesn't just learn to answer specific questions. It learns a huge range of broader, more transferable things along the way: how grammar and language structure work, general facts about the world, how to reason through problems logically, and how to follow instructions. A large portion of this general knowledge turns out to be useful for all sorts of more specific downstream tasks, even ones the model was never directly trained on. Transfer learning is the principle of taking advantage of this existing general knowledge, instead of wastefully throwing it away and starting from zero every time.
+The reasoning is intuitive. When a large language model is first trained, it doesn't just learn to answer particular questions. Along the way, it learns a huge range of general, reusable things: how grammar and language work, general facts about the world, how to reason through a problem, and how to follow instructions. Much of that general knowledge is useful for all sorts of specific tasks, even ones the model never directly trained on. Transfer learning means **building on that existing knowledge**, rather than throwing it away and starting from zero.
 
-This matters enormously in practice because training a large language model completely from scratch is extraordinarily expensive. It requires massive amounts of training data and computing power, connecting directly back to the GPU infrastructure material from the previous Week 12 explanations. Fine-tuning, which we'll get into next, is transfer learning applied specifically to large language models. It takes an already fully trained model and further adapts it, which requires dramatically less additional data and computing power than training an entirely new model from scratch.
+Think of hiring an experienced accountant to work at your company. You don't teach them arithmetic or accounting from scratch. They already know all that. You just teach them **your** company's specific systems and conventions. That's transfer learning.
+
+This matters enormously because training a large language model from scratch is extraordinarily expensive. It can take thousands of GPUs running for weeks or months (the infrastructure from Week 13), plus trillions of words of training text. Fine-tuning is transfer learning applied to language models. It takes an already-trained model and adapts it further, using a tiny fraction of the data and computing power.
 
 ---
 
 ## 2. Fine-Tuning Fundamentals
 
-Now that we understand transfer learning as the underlying principle, let's get specific about what fine-tuning involves. Fine-tuning means taking an already-trained language model and continuing its training, but now using a smaller, more focused dataset designed to adjust the model's behavior in a particular, deliberate direction.
+Now let's be specific. **Fine-tuning** means taking an already-trained language model and **continuing its training** on a smaller, focused dataset, chosen to push the model's behavior in a particular direction.
 
-Here is a helpful way to think about what is physically happening at a technical level. A language model's entire "knowledge" and "behavior" is encoded in an enormous number of internal numerical values, generally called parameters or weights. These are the specific numbers that determine exactly how the model processes and responds to any input. During the model's original training, these numbers are carefully adjusted, over and over, based on an enormous amount of training data, until the model becomes good at predicting text accurately. Fine-tuning takes those already-adjusted numbers as a starting point, and then adjusts them a bit more, based on your own new, more focused dataset. This nudges the model's existing behavior in a specific, deliberate new direction, without throwing away the vast general knowledge and capability it already has.
+Here's what's physically happening. A model's entire "knowledge" and "behavior" is stored in an enormous number of internal numbers, called **parameters** or **weights**. A 7-billion-parameter model has 7 billion of them. During the model's original training, these numbers are adjusted over and over, using vast amounts of text, until the model becomes good at predicting text. Fine-tuning starts from those already-adjusted numbers and **nudges them a little further**, using your own focused dataset. That shifts the model's behavior in your chosen direction, while keeping the broad knowledge and ability it already has.
 
-Why would you want to do this, rather than rely purely on clever prompting, which we've spent so much of this series discussing? There are a few good reasons:
+Why fine-tune, instead of just using good prompts, which we've spent much of this course discussing? A few good reasons:
 
-- **Consistent style and tone.** Fine-tuning can teach a model a particular style or tone more reliably than prompting alone, especially across long, extended usage.
-- **Consistent output format.** It can teach a model to reliably follow a specific output format, without repeating the same formatting instruction in every prompt.
-- **Better performance on a narrow task.** It can make a model meaningfully better at a particular task than the original general-purpose base model, especially for tasks quite different from what the model was typically trained on.
+- **Consistent style and tone.** For example, always answering in your brand's voice. Fine-tuning can do this more reliably than a prompt, especially across long conversations.
+- **Consistent output format.** For example, always producing a specific JSON structure, without repeating formatting instructions in every prompt.
+- **Better performance on a narrow task.** For example, classifying support tickets into your company's 40 specific categories. Fine-tuning can make a model noticeably better at a specialized task than the general-purpose original.
+- **Shorter prompts, and often a smaller model.** Once the behavior is built in, you don't need long instructions in every request, and a small fine-tuned model can sometimes match a much larger general one on your specific task. That saves cost and time.
+
+An important thing fine-tuning is **not** good at is reliably teaching a model **new facts**, especially facts that change often. For that, RAG (Week 7) is usually the better tool. There's more on this in the domain adaptation section below.
 
 ---
 
 ## 3. Instruction Tuning
 
-Instruction tuning is a specific type of fine-tuning, and it's worth understanding well because it's the kind of fine-tuning that turned earlier, rawer language models into the helpful, conversational assistants we all use today.
+**Instruction tuning** is a specific type of fine-tuning, and it's the kind that turned raw language models into the helpful, conversational assistants we use today.
 
-Here is the distinction to understand. A model's original, initial training (often called "pretraining") mostly involves learning to predict the next likely word across an enormous amount of general text from the internet and other large sources. A model trained only this way is quite good at generating fluent, statistically plausible text. But it isn't specifically trained to be helpful, to follow explicit instructions, or to behave the way a useful conversational assistant should.
+Here's the distinction. A model's first stage of training, called **pretraining**, mostly teaches it to **predict the next word** across enormous amounts of general text from the internet and other sources. A model trained only this way (often called a **base model**) is very good at producing fluent, plausible-sounding text. But it isn't trained to be **helpful**, to **follow instructions**, or to behave like an assistant.
 
-Instruction tuning addresses this gap. It involves further training a model on a large collection of examples that show what a good, helpful response looks like, given an explicit instruction or question.
+Instruction tuning fills that gap. The model is further trained on a large collection of examples, each showing an instruction or question paired with a good, helpful response.
 
-The real-world effect is dramatic. A model that has only been pretrained might respond to "explain photosynthesis" by generating more similar-sounding questions, since that's statistically what often follows that kind of text on the internet. An instruction-tuned model understands that this input is a request for a helpful explanation, and responds accordingly. This transformation, from a model that predicts likely-sounding text into one that tries to be helpful and follow what is being asked, is largely the result of instruction tuning, combined with further alignment techniques that typically come after it.
+The effect is dramatic. Ask a base model "Explain photosynthesis," and it might reply with:
+
+> Explain cellular respiration. Explain the water cycle. Explain the nitrogen cycle.
+
+That's because, on the internet, a line like that is often followed by more lines like it, for example in a list of homework questions. An instruction-tuned model understands that "Explain photosynthesis" is a **request**, and actually explains photosynthesis.
+
+This change, from a text predictor into a helpful assistant, comes largely from instruction tuning, combined with the alignment techniques covered in the third explanation this week.
 
 ---
 
 ## 4. Domain Adaptation
 
-Domain adaptation is a specific use of fine-tuning where the goal is to make a model meaningfully better at working within a particular specialized field or industry, such as law, medicine, or finance, or a particular company's own internal terminology and way of doing things.
+**Domain adaptation** is fine-tuning aimed at making a model better within a **specialized field**, such as law, medicine, or finance, or within one company's own terminology and ways of working.
 
-Here is the problem it addresses. A general-purpose language model is trained on a broad range of text from across the internet. It knows at least a little about almost everything, but may lack real depth in any one specialized area. A model asked to help draft a legal contract, for example, may lack familiarity with the specific conventions, terminology, and stylistic norms that real legal documents require. Domain adaptation addresses this by further fine-tuning the model on text representative of the target domain. For example, you might fine-tune on a large collection of real legal documents, to improve the model's understanding of, and fluency with, legal language and conventions.
+Here's the problem. A general-purpose model is trained on broad text from across the internet. It knows a little about almost everything, but may lack depth in any one specialized area. Asked to draft a legal contract, it may not follow the specific conventions, terms, and style real legal documents require. Domain adaptation fixes this by fine-tuning the model on text from the target field. For example, fine-tuning on thousands of real contracts improves the model's fluency with legal language and conventions.
 
-It's worth understanding how domain adaptation relates to, and differs from, the RAG concepts covered earlier in this series:
+It's important to understand how this differs from RAG (Week 7):
 
-- **RAG** gives a model access to specific external information at the moment of a query. It's great for injecting particular facts and current information.
-- **Domain adaptation** changes how the model itself fundamentally behaves and "thinks." It improves the model's inherent style, tone, and general familiarity with a specialized area, in a way that persists across every future interaction, instead of only when a relevant document happens to be retrieved.
+| | RAG | Domain adaptation (fine-tuning) |
+|---|---|---|
+| What it changes | What information the model **sees** for each question | How the model **itself** behaves |
+| Best for | Specific facts, up-to-date information, citing sources | Style, tone, terminology, format, specialized skills |
+| Updating it | Just add or edit documents | Retrain the model |
 
-In practice, the two approaches are often sensibly combined. Domain adaptation improves a model's general fluency and tone within a specialized field, while RAG separately supplies the specific, up-to-date facts that the field's work requires.
+In practice, the two are often **combined**. Domain adaptation gives the model fluency and the right style in a specialized field, while RAG supplies the specific, current facts each question needs. A useful rule of thumb: **fine-tune for behavior, retrieve for knowledge.**
 
 ---
 
 ## 5. Dataset Preparation
 
-Dataset preparation is the practical work of assembling the collection of examples that will be used to fine-tune a model. It's worth knowing upfront that this part often ends up being the most time-consuming part of a fine-tuning project, and arguably the most important.
+**Dataset preparation** is the practical work of assembling the examples used to fine-tune a model. It's worth knowing upfront that this is often the **most time-consuming** part of a fine-tuning project, and arguably the most important.
 
-A fine-tuning dataset typically consists of a large number of individual examples. Each one generally shows a particular input (such as a question or an instruction) paired with the desired output, meaning the kind of response you want the model to learn to produce for that input. The quality of these examples matters enormously. A model fine-tuned on well-written, consistent, accurate examples will learn to produce well-written, consistent, accurate outputs. A model fine-tuned on sloppy, inconsistent, or error-filled examples will learn to reproduce exactly those same problems.
+A fine-tuning dataset is usually a large set of individual examples. Each one pairs an **input** (such as a question or instruction) with the **desired output** you want the model to learn to produce. Datasets are commonly stored as JSONL files, with one example per line:
 
-Good dataset preparation involves several considerations working together:
+```json
+{"messages": [{"role": "user", "content": "My order hasn't arrived and it's been 10 days."}, {"role": "assistant", "content": "I'm sorry your order is late. Could you share your order number? I'll check its status right away."}]}
+{"messages": [{"role": "user", "content": "How do I reset my password?"}, {"role": "assistant", "content": "You can reset it from the login page: click 'Forgot password', enter your email, and follow the link we send you."}]}
+```
 
-- **Representativeness.** The dataset needs to cover the full range of situations the model will actually encounter once deployed, not just a narrow, limited subset of them.
-- **Diversity.** Including a wide, varied range of phrasings and scenarios helps the model learn to generalize well, rather than rigidly memorizing a few specific patterns.
-- **Appropriate volume.** Fine-tuning generally requires dramatically less data than a model's original training. But you still need enough representative examples for the model to reliably learn the intended pattern, rather than picking up on a few quirks that happen to appear in a collection that is too small.
+The quality of these examples matters enormously. A model fine-tuned on well-written, consistent, accurate examples learns to produce well-written, consistent, accurate outputs. A model fine-tuned on sloppy or error-filled examples learns to reproduce those same problems.
+
+Good dataset preparation balances three things:
+
+- **Representativeness.** The examples should cover the full range of situations the model will actually face once deployed, not just a narrow slice. If real users sometimes write angry messages, include angry messages.
+- **Diversity.** A wide variety of phrasings and scenarios helps the model learn the general pattern, instead of memorizing a few specific examples.
+- **Enough volume.** Fine-tuning needs far less data than original training. Often hundreds to a few thousand high-quality examples is enough for a focused task. But you still need enough for the model to learn the real pattern, rather than picking up quirks from a collection that's too small.
 
 ---
 
 ## 6. Dataset Cleaning
 
-Dataset cleaning is closely related to dataset preparation, but it's worth understanding as its own distinct step. It focuses on identifying and removing or fixing problems within a dataset, rather than the broader task of assembling the dataset in the first place.
+**Dataset cleaning** is closely related to preparation, but it's a separate step. It focuses on **finding and fixing or removing problems** in a dataset, rather than assembling it.
 
-This step matters enormously because of a well-known principle in data work: "garbage in, garbage out." If a fine-tuning dataset contains factual errors, inconsistent formatting, duplicate entries, or irrelevant, off-topic examples, the resulting fine-tuned model will tend to pick up and reproduce exactly those problems in its outputs.
+This step matters because of a well-known principle in data work: **"garbage in, garbage out."** If a fine-tuning dataset contains factual errors, inconsistent formatting, duplicates, or off-topic examples, the fine-tuned model will tend to reproduce exactly those problems.
 
-Good dataset cleaning involves several practical tasks:
+Good dataset cleaning involves several practical tasks, using the data cleaning skills from Week 2:
 
-- **Removing duplicates.** The same, or very similar, example repeated many times can cause a model to over-emphasize that pattern, relative to other equally important but less frequently repeated examples.
-- **Fixing formatting inconsistencies.** All examples should follow the same general structure, so the model learns a consistent pattern, rather than getting confused by varying formatting that has nothing to do with the substance of what is being taught.
-- **Removing low-quality or incorrect examples.** Connecting back to "garbage in, garbage out," a careful manual or automated review to catch and remove wrong or misleading examples before they influence the model's final learned behavior is critical.
-- **Checking for bias.** This connects back to the bias detection concepts from the earlier Week 9 material. A dataset that systematically favors certain perspectives, or underrepresents certain groups, will tend to produce a similarly biased fine-tuned model.
+- **Removing duplicates.** The same (or nearly the same) example repeated many times makes the model over-emphasize that one pattern, compared with other equally important ones.
+- **Fixing formatting inconsistencies.** All examples should follow the same structure. Otherwise, the model may learn the random formatting differences instead of the actual lesson.
+- **Removing incorrect or low-quality examples.** A careful manual or automated review should catch wrong or misleading examples before they shape the model's behavior.
+- **Removing sensitive data.** Personal information, such as customer names, emails, and phone numbers, should be removed or masked, because models can memorize and later repeat their training data. This connects to the data privacy material from Week 12.
+- **Checking for bias.** Following the bias and fairness ideas from the Week 12 governance material, a dataset that consistently favors certain perspectives, or under-represents certain groups, will tend to produce a similarly biased model.
 
 ---
 
 ## 7. Tokenization for Training
 
-We touched on tokenization early on, in the very first LLM APIs explanation, in the context of token usage and API costs. It's worth revisiting here in the training context, where it plays a somewhat different but equally important role during fine-tuning.
+Tokenization came up in Week 6, in the context of token usage and API costs. It plays an important role during fine-tuning too.
 
-Recall that tokenization is the process of breaking text down into smaller pieces (tokens) that a language model can work with directly. Models fundamentally operate on these numerical token representations, not on raw human-readable text. During fine-tuning, every one of your carefully prepared, carefully cleaned dataset examples needs to be converted into this tokenized format. It has to be converted using the exact same tokenizer the underlying base model was originally trained with.
+Recall that **tokenization** breaks text into smaller pieces (tokens), each mapped to a number, because models work with numbers rather than raw text. During fine-tuning, every example in your dataset must be converted into tokens, using **exactly the same tokenizer** the base model was originally trained with.
 
-A few practical considerations become especially important in this training context:
+A few practical considerations matter during training:
 
-- **Consistency.** Using a different tokenizer, or even a slightly mismatched version of the same tokenizer, than the one the base model was originally trained with can cause significant problems. The model's existing learned knowledge is built around that exact tokenization scheme.
-- **Sequence length limits.** Connecting back to the context window concept from the earlier LLM APIs explanation, each training example needs to fit within the model's maximum sequence length. Deciding how to handle examples that are too short or too long (through padding or truncation, respectively) affects the quality of the final fine-tuned model.
-- **Marking input versus output.** The training process needs to know which parts of an example represent the input and which represent the desired output. It needs to understand which parts it should learn to generate, and which parts simply provide surrounding context.
+- **Use the matching tokenizer.** The model's existing knowledge is built around one specific tokenization scheme. Using a different tokenizer, or even a slightly mismatched version, is like suddenly changing what every word means. The model's learned knowledge stops lining up with its inputs. (Libraries such as Hugging Face Transformers load the matching tokenizer for you, which is the safest approach.)
+- **Respect the sequence length limit.** Each example must fit within the model's maximum length, its context window (Week 6). Examples that are too long must be **truncated** (cut off), which can lose important content. In a batch, shorter examples are **padded** (filled out with special blank tokens) to the same length.
+- **Mark which part is input and which is output.** The training process needs to know which tokens are the **prompt**, which the model should read, and which are the **response**, which the model should learn to produce. Typically, the model is only trained on the response tokens, so it learns to answer, rather than to imitate user questions. **Chat templates** (special formatting that marks each user and assistant turn) handle this, and the template must match the one the base model expects.
 
 ---
 
 ## 8. Hyperparameter Tuning
 
-Hyperparameters are the configuration settings that control how the training process itself proceeds. They are distinct from the model's learned parameters (the internal numerical weights discussed in the Fine-Tuning Fundamentals section above). Hyperparameters are the knobs and dials that a human developer sets before training even begins.
+**Hyperparameters** are the settings that control **how the training process runs**. They're different from the model's **parameters** (the learned weights described in the Fine-Tuning Fundamentals section). Parameters are learned during training. Hyperparameters are the knobs a person sets **before** training starts.
 
-A few particularly important hyperparameters are worth understanding:
+A few especially important ones:
 
-- **Learning rate** controls how large a step the training process takes each time it adjusts the model's internal parameters. Think of it like the size of a stride when walking toward a destination. If the stride is too large, you risk overshooting your destination repeatedly. If it is too small, it takes an impractically long time to get there at all.
-- **Training epochs** is the number of times the training process goes back through the entire dataset. With too few epochs, the model may not learn the intended pattern well enough. With too many, the model risks a problem called "overfitting," where it starts to rigidly memorize the specific training examples instead of learning the broader, more useful pattern they were meant to teach.
-- **Batch size** is the number of individual training examples processed together, at once, before the model's internal parameters are updated again.
+- **Learning rate:** how big a step the training takes each time it adjusts the model's parameters. Think of it like the length of your stride when walking toward a destination. Too large, and you keep overshooting it, so training becomes unstable. Too small, and it takes forever to get there. Fine-tuning usually uses a fairly small learning rate, because the model is already close to where you want it, and large steps could damage what it already knows.
+- **Epochs:** how many times training goes through the whole dataset. Too few, and the model may not learn the pattern well enough. Too many, and the model risks **overfitting**: memorizing the specific training examples instead of learning the general pattern. An overfitted model does great on its training examples but poorly on anything new, like a student who memorized last year's exam answers instead of understanding the subject.
+- **Batch size:** how many examples are processed together before the model's parameters are updated. Larger batches give smoother, more stable updates, but need more GPU memory.
 
-Finding the right combination of these settings is often as much an art as a precise science. There isn't a single universally correct set of values that works for every situation. Finding a good combination typically requires running several separate training attempts with slightly different settings, and then carefully comparing the results. This connects back to the evaluation concepts covered as their own topic later in this explanation.
+Finding a good combination is as much an art as a science. No single set of values works for every situation. It usually takes several training runs with different settings, compared carefully using the evaluation methods in section 11.
 
 ---
 
 ## 9. Training Pipelines
 
-A training pipeline is the complete, end-to-end sequence of steps involved in taking a prepared dataset all the way through to producing a finished, fine-tuned model. It connects together essentially all the individual pieces we've discussed in this explanation into one unified, working system.
+A **training pipeline** is the complete sequence of steps that takes a prepared dataset all the way to a finished, fine-tuned model. It connects all the pieces in this explanation into one system, much like the ML pipelines from Week 3.
 
-A typical, well-organized training pipeline includes several stages in sequence:
+A typical training pipeline includes these stages:
 
-1. **Data loading and preprocessing.** Take the cleaned, prepared dataset discussed above and convert it into the tokenized format the training process requires.
-2. **The core training loop.** This is the repeated process of feeding batches of training examples through the model and measuring how far off its current outputs are from the desired outputs. The measurement uses something called a "loss function," which is the technical way of precisely measuring that difference. The training process then adjusts the model's internal parameters in the direction that should reduce that difference.
-3. **Periodic evaluation checkpoints.** Along the way, the pipeline regularly checks how well the model is progressing, connecting to the evaluation metrics topic covered later.
-4. **Saving the final model.** Finally, the pipeline carefully saves the resulting fine-tuned model, ready to be deployed and used.
+1. **Data loading and preprocessing.** Load the cleaned dataset and tokenize it, as described above.
+2. **The training loop.** This is the heart of training, repeated many times:
+   - Feed a batch of examples through the model.
+   - Measure how far the model's outputs are from the desired outputs, using a **loss function** (a formula that turns "how wrong was the model?" into a single number, where lower is better).
+   - Adjust the model's parameters slightly, in the direction that reduces the loss.
+3. **Regular evaluation.** Every so often, check how well the model is doing on held-out data it hasn't trained on (section 11).
+4. **Saving the model.** Save the finished fine-tuned model, ready to deploy.
 
-Well-built training pipelines also typically include automation and reliability safeguards. These include automatically saving intermediate progress along the way (connecting to the model checkpoints topic covered next), and handling unexpected failures gracefully, without having to restart the entire training process from scratch. This connects back to some of the same reliability concerns discussed in the Ray Train section of the previous Week 12 explanation.
+Well-built pipelines also include reliability safeguards, such as automatically saving progress along the way (model checkpoints, next section) and recovering from failures without restarting from scratch. This is the same concern discussed in the Ray Train section of the Week 13 Distributed AI Infrastructure explanation. Tools such as Hugging Face's Transformers and TRL libraries provide ready-made training pipelines, so most teams don't need to write the training loop themselves.
 
 ---
 
 ## 10. Model Checkpoints
 
-A model checkpoint is a saved snapshot of a model's internal state, captured at a particular point during training. It allows a team to go back and resume from that saved point later, rather than always restarting the entire training process from the very beginning.
+A **model checkpoint** is a saved snapshot of a model's state at a particular point during training. It lets a team go back to that point later, instead of always starting training from the very beginning. It's like a save point in a video game.
 
-Why does this matter so much in practice? There are two good reasons:
+Checkpoints matter for two main reasons:
 
-- **Protection against failures.** Large training runs can take a considerable amount of time to complete, and things can go wrong partway through. A machine might crash, or an unexpected error might occur. With regular checkpoints saved along the way, a team can resume from the most recent one instead of losing all the prior training progress and starting over from the beginning.
-- **Comparing different points along the way.** As discussed in the hyperparameter tuning section, too much training can sometimes make a model worse (through overfitting). Having several checkpoints captured at different points during training lets a team compare how the model was performing at each point, and then pick whichever checkpoint performed best, rather than automatically using whichever one happened to be last.
+- **Protection against failures.** Training runs can take hours or days, and things go wrong: a machine crashes, or an error occurs. With regular checkpoints, you resume from the most recent one, instead of losing all progress.
+- **Picking the best version.** As the hyperparameter section explained, training too long can make a model **worse**, through overfitting. If you save checkpoints at different points, you can compare them and pick whichever performed best on held-out data, not just whichever came last.
 
-In practice, teams typically save checkpoints at regular intervals throughout training. For example, they might save one after every completed epoch, or after a fixed number of training steps. This does require additional storage space, since each checkpoint contains a complete copy of the model's current state. So teams need to balance how often to save checkpoints against the storage cost of doing so.
+Teams typically save checkpoints at regular intervals, such as after every epoch, or every few hundred training steps. Each checkpoint can be large (for a full model, a complete copy of all its parameters), so teams balance how often they save against storage costs, often keeping only the most recent few plus the best one.
 
 ---
 
 ## 11. Evaluation Metrics
 
-We covered AI evaluation thoroughly in the earlier Week 9 material, in the broader context of evaluating already-deployed AI systems. Evaluation metrics, in this fine-tuning context, are the more specific measurements used to assess how well a model is performing during and right after the fine-tuning process.
+AI evaluation was covered in depth in Week 10, mainly for deployed systems. Here, **evaluation metrics** are the measurements used to judge how well a model is doing **during and right after fine-tuning**.
 
-A few considerations become especially relevant in this training context:
+A few practices matter especially:
 
-- **Held-out validation data.** A standard, important practice is to deliberately set aside a portion of the prepared dataset, keeping it entirely separate and never using it directly during training. It is then used afterward to evaluate how well the resulting model performs on new, previously unseen examples. This helps reveal whether the model has learned the intended broader pattern well, or has simply memorized its own training examples (connecting back to the overfitting concern above).
-- **Task-specific metrics.** Depending on what task the model is being fine-tuned for, different measurements are appropriate. A model fine-tuned for classification might be measured using accuracy. A model fine-tuned for text generation might need the more subjective, nuanced quality evaluation discussed in the earlier RAG evaluation and AI evaluation explanations.
+- **Hold out validation data.** Set aside part of your dataset (often 10–20%) and **never train on it**. Use it afterward to test the model on examples it hasn't seen. This shows whether the model learned the general pattern, or just memorized its training examples (overfitting).
+- **Watch training loss and validation loss together.** Training loss measures how well the model fits its training data. Validation loss measures how well it does on the held-out data. If training loss keeps falling while validation loss starts **rising**, the model has begun overfitting. That's your signal to stop, or to use an earlier checkpoint.
+- **Use task-specific metrics.** The right measurement depends on the task. A classification model can be measured with **accuracy** (the percentage of correct labels). A text-generation model needs richer quality evaluation, such as human review or an LLM judge, as discussed in the Week 7 RAG evaluation and Week 10 evaluation material.
+- **Compare against the original model.** Always check that the fine-tuned model actually beats the base model (and a well-prompted base model) on your task. Otherwise, fine-tuning wasn't worth it.
 
-The core goal running through all of this evaluation work is the same one emphasized throughout this series: you can't reliably know whether a fine-tuning effort succeeded without a solid, reliable way of measuring it. A team that skips evaluation, and simply assumes their fine-tuned model turned out well based on a vague gut feeling, risks deploying a model that either didn't learn what it was supposed to, or that picked up an unintended problem along the way, such as overfitting or bias, that nobody checked for.
+The core point, repeated throughout this course: **you can't know whether fine-tuning succeeded without measuring it properly.** A team that just tries a few examples and goes with a gut feeling risks deploying a model that didn't learn what it was meant to, or that picked up an unintended problem, such as overfitting or bias, that nobody checked for.
 
 ---
 
 ## 12. Training Optimization
 
-Training optimization is the broad collection of techniques used to make the fine-tuning process faster, cheaper, and more efficient overall. It connects back to many of the same infrastructure concepts covered throughout the previous Week 12 material.
+**Training optimization** is the collection of techniques that make fine-tuning faster, cheaper, and more memory-efficient. It connects closely to the GPU and infrastructure material from Week 13.
 
-A few particularly important techniques are worth understanding:
+A few especially important techniques:
 
-- **Mixed precision training** means deliberately using lower numerical precision for certain parts of the training calculation. It is related to the idea behind quantization from the earlier Week 12 material, though the two are not the same thing. Quantization usually compresses a model's stored values, while mixed precision changes the number format used during training calculations. It can considerably reduce memory use and training time, at the cost of only a small, often barely noticeable reduction in the final model's quality.
-- **Gradient accumulation** is a clever technique that lets a team effectively simulate using a larger batch size than would physically fit in a GPU's memory. It does this by accumulating several smaller partial updates first, and then applying them all together at once.
-- **Parameter-efficient fine-tuning** techniques are an especially important broader approach. A particularly well-known example is LoRA (short for "Low-Rank Adaptation"). Instead of updating every one of a model's enormous number of internal parameters during fine-tuning, which requires considerable memory and computation, these techniques update only a small, carefully chosen set of additional parameters, and keep the vast majority of the original model's parameters frozen and unchanged. This can dramatically reduce the memory and computation needed for fine-tuning, often by a large margin, while achieving results that remain comparable in quality to updating the entire model.
+- **Mixed precision training:** using lower-precision numbers, such as 16-bit instead of 32-bit, for most of the training calculations, while keeping higher precision where it matters for accuracy. This roughly halves memory use for those calculations and lets the GPU's tensor cores work much faster, usually with no noticeable loss in quality. It's related to quantization from Week 13, but different. Quantization compresses a model's **stored** numbers, while mixed precision changes the number format used **during training calculations**.
+- **Gradient accumulation:** a way to get the effect of a large batch size even when a large batch won't fit in GPU memory. The model processes several small batches one at a time, adds up their updates, and only then applies them all together. For example, four batches of 8 examples act like one batch of 32.
+- **Parameter-efficient fine-tuning (PEFT):** the most important approach of all. Instead of updating **every** one of a model's billions of parameters, techniques such as **LoRA** (Low-Rank Adaptation) train only a small number of extra parameters, and keep the original model frozen. This dramatically cuts the memory and computation needed, often with results close to updating the whole model.
 
-Given how expensive the underlying GPU infrastructure from the previous Week 12 material is, these optimization techniques matter enormously in practice. They often make the difference between fine-tuning being practically affordable and accessible for a smaller team, and being prohibitively expensive and out of reach entirely.
+Given how expensive GPUs are, these techniques often make the difference between fine-tuning being affordable for a small team and being completely out of reach. PEFT is so important that it gets the whole next explanation.
+
+---
+
+## Putting It All Together
+
+Here's the full fine-tuning process this explanation walked through:
+
+1. **Decide whether to fine-tune at all.** Fine-tune for behavior (style, format, specialized skills). Use RAG for facts.
+2. **Start from a good pretrained model.** That's transfer learning.
+3. **Prepare and clean a high-quality dataset.** This is usually the biggest job, and the most important one.
+4. **Tokenize correctly,** with the base model's own tokenizer and chat template.
+5. **Choose hyperparameters,** with a small learning rate, a sensible number of epochs, and a batch size that fits in memory.
+6. **Run a training pipeline,** saving checkpoints along the way.
+7. **Evaluate on held-out data,** watch for overfitting, and compare against the base model.
+8. **Optimize** with mixed precision, gradient accumulation, and, above all, PEFT.
+
+The next explanation dives into PEFT: how techniques like LoRA and QLoRA make fine-tuning possible on modest, affordable hardware.

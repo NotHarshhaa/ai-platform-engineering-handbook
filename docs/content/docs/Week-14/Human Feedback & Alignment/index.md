@@ -7,165 +7,213 @@ toc: true
 
 ## The Big Picture First
 
-The previous two Week 13 explanations focused on teaching a model new knowledge, new formats, or new domain-specific skills. This final section addresses a different, and arguably even more fundamental, question: how do you teach a model to behave the way humans want it to behave? How do you make it helpful, honest, and safe, rather than simply good at predicting statistically plausible-sounding text?
+The previous two explanations this week focused on teaching a model new **knowledge, formats, or specialized skills**. This final explanation of Week 14 tackles a different, and arguably more fundamental, question: **how do you teach a model to behave the way people want?** How do you make it helpful, honest, and safe, rather than just good at producing plausible-sounding text?
 
-This is exactly the gap that instruction tuning, which we touched on earlier, only partially closes. A model can be instruction-tuned to follow the general format of instructions, while still producing responses that are subtly unhelpful, misleading, or occasionally harmful. Alignment techniques, including RLHF, DPO, and everything else in this section, are about closing that remaining gap. They use real human judgment about what "good" looks like to further shape a model's behavior in that direction.
+Instruction tuning, covered in Fine-Tuning Fundamentals, only partly answers this. A model can be instruction-tuned to follow the general shape of a request, and still give answers that are subtly unhelpful, misleading, or occasionally harmful. **Alignment** techniques (RLHF, DPO, and the others in this explanation) aim to close that remaining gap. They use real human judgment about what "good" looks like to steer the model's behavior.
+
+A useful analogy: instruction tuning is like teaching a new employee **how to do the job**. Alignment is like teaching them **good judgment**: which answers are genuinely helpful, when to be careful, and when to say no.
 
 ---
 
 ## 1. RLHF
 
-RLHF stands for Reinforcement Learning from Human Feedback. It is one of the most important, foundational techniques that helped transform earlier, rawer language models into the helpful, well-behaved assistants people use today. It's worth unpacking each piece of the name carefully, because the full name tells you a lot about how the technique works.
+**RLHF** stands for **Reinforcement Learning from Human Feedback**. It's one of the key techniques that turned raw language models into the helpful, well-behaved assistants people use today. The name describes the technique piece by piece:
 
-Here is the general process, broken into its practical steps:
+- **Human Feedback:** people judge the model's responses, saying which ones are better.
+- **Reinforcement Learning:** a training method where a system learns by **trial and error**, getting a reward for good outcomes and gradually doing more of what earns rewards. It's like training a dog with treats.
+- **From:** the rewards are based on that human feedback.
 
-1. **Generate responses.** An already instruction-tuned model generates several different possible responses to the same prompt.
-2. **Rank them.** Human reviewers look at these responses and rank them from best to worst, based on which ones they would prefer.
-3. **Train a reward model.** Rather than using this human ranking data directly to adjust the model, a separate model, called a "reward model" (covered as its own topic below), is trained. It learns to predict what rankings a human reviewer would likely give to any new response, based on the patterns in the human ranking data.
-4. **Fine-tune with reinforcement learning.** The original language model is then further fine-tuned using a machine learning technique called "reinforcement learning." Through a great many repeated trial-and-error attempts, the model learns to produce responses that the trained reward model scores highly. In effect, it learns to produce the kinds of responses that real human reviewers would likely prefer.
+The process works in four steps:
 
-The reason this multi-step, somewhat roundabout approach works so well comes down to a point worth appreciating. It is often much easier for a human to judge and compare two responses (simply picking which one they prefer) than it is for the same human to write one perfect, ideal response from scratch. RLHF takes advantage of this insight. It uses the comparatively easier task of human comparison and preference to teach a model, at scale, to reliably produce better, more preferred responses, well beyond what could ever be achieved through manual human writing alone.
+1. **Generate responses.** An instruction-tuned model writes several different responses to the same prompt.
+2. **Humans compare them.** Human reviewers look at the responses and rank them from best to worst. For example: "Response B is better than A, and A is better than C."
+3. **Train a reward model.** Instead of using these rankings directly, a **separate** model, called a **reward model** (section 4), is trained on them. It learns to **predict** how a human would rate any new response.
+4. **Improve the model with reinforcement learning.** The original model is then trained further. Over many rounds of trial and error, it learns to produce responses that the reward model scores highly. In effect, it learns to produce the kinds of responses humans prefer. (Training is also usually constrained so the model doesn't drift too far from its original behavior while chasing high scores.)
+
+Why such a roundabout process? Because of a simple insight: **it's much easier for a person to compare two answers than to write a perfect answer from scratch.** Most of us can easily say which of two essays is better, even if we couldn't write either one ourselves. RLHF uses that easier task, comparison, to teach a model at scale to produce better, more preferred responses, far beyond what humans could achieve by writing every ideal answer by hand.
 
 ---
 
 ## 2. DPO
 
-DPO stands for Direct Preference Optimization. It is a more recent and notably simpler alternative approach to achieving broadly similar goals to those RLHF is trying to achieve.
+**DPO** stands for **Direct Preference Optimization**. It's a newer and much simpler way to achieve broadly the same goal as RLHF.
 
-Here is the core insight behind DPO, and why it is a meaningful practical improvement in several respects. Recall that RLHF requires several separate steps working together: training a separate reward model first, and then using a comparatively complex reinforcement learning process to update the original model. While this overall process is demonstrably effective, it is also quite complex to implement correctly, and it can be somewhat unstable and difficult to get working reliably in practice.
+Here's why it's an improvement in several ways. RLHF needs several separate stages: train a reward model, then run a fairly complex reinforcement learning process. That works, but it's complicated to implement correctly, and it can be **unstable**: training can go wrong in ways that are hard to diagnose.
 
-DPO's insight is that you can mathematically skip the separate reward-model step altogether. Instead, you use the same human preference data (which response was preferred over which other response) to directly adjust the original model in one more streamlined step.
+DPO's key insight is that you can **skip the reward model entirely**. Using some clever math, DPO takes the same human preference data (pairs of responses, with one marked as preferred) and uses it to **directly** adjust the model in a single, simpler training step. In plain terms, for each pair, it nudges the model to make the preferred response more likely and the rejected one less likely.
 
-The practical appeal of DPO is that it is:
+| | RLHF | DPO |
+|---|---|---|
+| Separate reward model needed? | Yes | No |
+| Training steps | Several (reward model, then reinforcement learning) | One |
+| Complexity | Higher | Lower |
+| Stability | Can be tricky | Generally more stable |
+| Compute needed | More | Less |
 
-- Considerably simpler to implement correctly.
-- More stable throughout the training process.
-- Generally less demanding on computational resources than full, traditional RLHF.
-
-It still achieves results that are quite comparable in quality for many practical use cases. Because of these advantages, DPO has become an increasingly popular default choice across the industry, and in many cases it now replaces full, traditional RLHF. However, both approaches are still in active use today, and the right choice between them often comes down to a team's particular circumstances and available resources.
+DPO often reaches comparable quality for many practical uses. Because of these advantages, it has become a popular default, especially for teams fine-tuning open models, and in many cases it now replaces traditional RLHF. Both remain in active use, though, and the right choice depends on a team's circumstances and resources.
 
 ---
 
 ## 3. Preference Optimization
 
-Preference optimization is the broader, more general umbrella term that both RLHF and DPO fall underneath. It refers to the entire family of techniques designed to adjust a model's behavior based on human preferences, expressed through comparisons between several possible responses. This is different from the more traditional approach of direct labeled "correct answer" examples, of the kind discussed in the earlier fine-tuning fundamentals explanation.
+**Preference optimization** is the umbrella term that covers RLHF, DPO, and related techniques. It means adjusting a model's behavior using **human preferences, expressed by comparing responses**, rather than using single "correct answer" examples like the fine-tuning datasets in the first explanation this week.
 
-To understand why this comparative approach matters, it helps to appreciate an important distinction. For a great many practical tasks a language model needs to handle well, there simply isn't a single, uniquely, objectively "correct" answer. Think about a creative writing request, or a request for a thoughtful, nuanced opinion on a complex, contested topic. In situations like these, it's far more practical and meaningful to ask a real human "which of these responses do you prefer?" than to try to force the existence of one supposedly correct labeled answer, which often doesn't exist in any meaningful sense.
+Why use comparisons? Because for many tasks, there **isn't** one single correct answer. Think of a request for a short story, a friendly email, or a balanced take on a complex topic. There are many good answers and many bad ones, but no one "right" one. It's much more practical to ask a person "which of these do you prefer?" than to pretend there's one correct answer to train on.
 
-Beyond RLHF and DPO, this broader family includes several additional related techniques and variations. Examples include IPO, KTO, and ORPO. Another related idea is RLAIF, where feedback generated by AI supplements the feedback from humans. Each represents a somewhat different approach to using the same underlying kind of comparative preference data. The shared goal running through this whole family of techniques is the same: to use human judgment about which responses are better to steer a model's behavior, at meaningful scale, in the preferred direction.
+Here's what a single piece of preference data looks like:
+
+```json
+{
+  "prompt": "Explain what a VPN is to my grandmother.",
+  "chosen": "A VPN is like a private tunnel for your internet. Normally, what you do online travels along a public road where others could peek in. A VPN wraps it in a secure tunnel so it stays private.",
+  "rejected": "A VPN establishes an encrypted tunnel using protocols such as IPsec or WireGuard to route traffic through a remote endpoint."
+}
+```
+
+Both answers are technically correct, but the first is clearly better **for this request**. That's the kind of judgment preference data captures.
+
+Beyond RLHF and DPO, this family includes several newer variations, such as **IPO**, **KTO**, and **ORPO**. Each uses preference data in a slightly different way. For example, KTO can learn from simple thumbs-up or thumbs-down ratings on single responses, rather than needing pairs. Another related idea is **RLAIF** (Reinforcement Learning from **AI** Feedback), where a capable AI model, guided by a written set of principles, provides some of the preference judgments, supplementing human reviewers and making feedback cheaper to collect at scale.
+
+They all share the same goal: using judgments about which responses are better to steer a model's behavior, at scale.
 
 ---
 
 ## 4. Reward Models
 
-We touched briefly on reward models in the RLHF section above. They are worth understanding as their own, dedicated topic, since they play such a central role in the traditional RLHF process.
+Reward models came up in the RLHF section. They deserve their own section, because they're so central to how RLHF works.
 
-A reward model is a separate AI model, trained to take a prompt together with a response as its input, and to output a single numerical score representing roughly how good that response is. In effect, it learns to automatically predict what rating or ranking a human reviewer would likely give that response. It bases this on everything it has learned from studying a great many prior human preference comparisons.
+A **reward model** is a separate AI model that takes a **prompt and a response** as input, and outputs a **single score** for how good that response is. In effect, it learns to predict how a human reviewer would rate the response, based on many examples of real human comparisons.
 
-Why does this separate model need to exist at all, rather than always using real human judgment directly? The practical answer comes down to scale. Real RLHF training requires evaluating an enormous number of model responses across many training steps. Having a human personally evaluate every one of them would be completely impractical and unaffordable. The reward model serves as an automated, scalable stand-in for human judgment. It is trained once, using a more modest, manageable amount of human-provided preference data. It can then automatically and efficiently evaluate a vast number of later model responses, at much greater scale and speed than any human reviewer alone could achieve.
+Why have a separate model instead of always asking humans? **Scale.** RLHF training needs to score an enormous number of responses, often millions. Having a person judge every one would be impossibly slow and expensive. A reward model is trained **once**, on a manageable amount of human preference data, and can then score vast numbers of new responses quickly and cheaply. It's an automated stand-in for human judgment.
 
-The quality of the reward model matters enormously, because the entire rest of the RLHF process depends on it. Suppose a reward model has learned a subtly incorrect or biased notion of what counts as a "good" response. For example, it might have mistakenly learned to systematically favor longer responses, simply because they look more thorough on the surface, rather than because they are actually better in substance. Then the final fine-tuned model will learn and reproduce that same flaw, at scale.
+Because everything else in RLHF depends on it, the **reward model's quality matters enormously**. If it learns a subtly wrong idea of what "good" means, the final model will learn that same flaw, at scale. A classic example is that reward models can learn to **favor longer answers**, simply because longer answers often look more thorough to reviewers. The model being trained then learns to pad its answers with unnecessary length. More generally, when a model finds ways to score highly on the reward model without actually being better, that's called **reward hacking**. Guarding against it is a constant concern in RLHF.
 
 ---
 
 ## 5. Human Feedback Collection
 
-Human feedback collection is the practical, hands-on process of gathering the human judgments and preferences that both RLHF and DPO, and the broader preference optimization family, depend on in the first place.
+**Human feedback collection** is the practical work of gathering the human judgments that RLHF, DPO, and the rest of the preference family depend on. It involves several important considerations:
 
-This process involves several important practical considerations:
+- **Choosing the right reviewers.** Reviewers need expertise relevant to the task. Judging whether medical advice is correct needs people with medical knowledge. Judging code needs programmers.
+- **Writing clear guidelines.** Reviewers need to know exactly what to judge, such as helpfulness, accuracy, safety, and tone, and how to weigh them against each other. Without clear guidelines, each person applies their own personal standard, and the data becomes inconsistent.
+- **Keeping reviewers consistent.** Large projects use many reviewers. Making sure they all apply broadly the same standards is a real challenge. A common check is to have several people rate the same examples, and measure how often they agree.
 
-- **Selecting appropriate reviewers.** The people providing feedback need appropriate expertise and judgment, relevant to the task the model is being trained for. Feedback about correct medical guidance, for example, requires reviewers with relevant medical expertise.
-- **Designing clear evaluation criteria.** Reviewers need to understand exactly which qualities to look for and evaluate (such as helpfulness, accuracy, safety, and appropriate tone). Otherwise they are left to their own potentially inconsistent personal judgment, with no shared standard to work from.
-- **Ensuring consistency across many reviewers.** A great many different reviewers typically need to provide this feedback collectively, at scale. Making sure they are all applying broadly similar standards becomes a real and often significant practical challenge.
-
-There is also an important ethical dimension worth being upfront about. This connects back to the AI ethics concepts from the earlier Week 11 material. The human reviewers doing this work are real people. Any team undertaking this kind of work has a serious responsibility to make sure these reviewers are fairly compensated. They also need to be protected from excessive exposure to disturbing or harmful content, which can unfortunately come up during safety-related evaluation work, covered next.
+There's also an important **ethical** side, connecting to the AI ethics material from the Week 12 governance explanation. Human reviewers are real people. Teams doing this work have a responsibility to **pay them fairly**, and to **protect them** from excessive exposure to disturbing or harmful content. That kind of content often comes up in safety work (next section), where reviewers must read harmful requests and responses in order to judge them.
 
 ---
 
 ## 6. Safety Alignment
 
-Safety alignment is a specific and especially important application of the alignment techniques discussed in this explanation. It focuses on deliberately teaching a model to reliably avoid generating harmful, dangerous, or inappropriate content. It connects directly back to the broader Week 11 security and safety material.
+**Safety alignment** is a specific and especially important use of the techniques in this explanation. It focuses on teaching a model to **reliably avoid harmful, dangerous, or inappropriate output**. It connects directly to the guardrails material from Week 10 and the security material from Week 12. Guardrails add protection **around** a model, while safety alignment builds better judgment **into** the model itself. Real systems use both.
 
-Here is how safety alignment fits into the broader picture. The same RLHF and DPO techniques discussed above can be applied with safety as the specific training objective. Human reviewers evaluate model responses not just for general helpfulness, but specifically for questions like:
+The same RLHF and DPO techniques can be used with **safety** as the goal. Reviewers judge responses not just for helpfulness, but for questions like:
 
-- Does the model appropriately decline harmful requests?
-- Does it avoid producing dangerous technical information?
-- Does it handle sensitive topics with appropriate care?
+- Does the model appropriately decline genuinely harmful requests?
+- Does it avoid giving out dangerous information, such as instructions for causing serious harm?
+- Does it handle sensitive topics, such as health, self-harm, or personal crises, with appropriate care?
 
-An important tension is worth being upfront about, and understanding clearly. Safety alignment involves real tradeoffs that don't always have a simple, clean answer:
+There's a real tension here, and it's important to be honest about it:
 
-- A model that is excessively cautious risks becoming unreasonably restrictive. It might refuse entirely legitimate requests out of an overabundance of caution.
-- A model that is insufficiently cautious risks producing real harm.
+- **Too cautious:** a model that refuses legitimate requests out of excessive caution becomes frustrating and less useful. For example, it might refuse to explain how a common medication works because it mentions "dosage," or refuse to help write a crime novel.
+- **Not cautious enough:** a model that goes along with genuinely harmful requests can cause real harm.
 
-Finding the right balance between these competing concerns is an ongoing and difficult challenge. The AI industry continues to work through it and refine its approach. It has never been fully and permanently solved once and for all.
+Finding the right balance is difficult and ongoing. The AI industry keeps refining its approach, and this problem has never been solved once and for all.
 
 ---
 
 ## 7. Model Alignment
 
-Model alignment is the broadest, most encompassing term in this explanation. It is the overall umbrella concept that RLHF, DPO, preference optimization, and safety alignment all fall underneath, together, as one unified whole.
+**Model alignment** is the broadest term in this explanation. It's the umbrella that RLHF, DPO, preference optimization, and safety alignment all sit under.
 
-At its core, alignment refers to the broader challenge of making sure an AI system's goals and behaviors match up with what real humans want and value. The risk is that a model instead optimizes for some different, narrower, potentially misaligned objective that only superficially looks similar on the surface. In that case, it isn't actually aligned with authentic human intent and values underneath.
+At its core, alignment means making sure an AI system's **goals and behavior match what people actually want and value**. The risk alignment guards against is a model that optimizes for something narrower or different, something that looks similar on the surface but isn't what people really intended.
 
-A helpful way to see why this matters: a model's original pretraining objective is simply "predict the statistically likely next word." That objective, on its own, has nothing inherently to do with being helpful, honest, or safe. A model trained exclusively on this objective might become extremely good at producing plausible-sounding text, while having no built-in tendency to be helpful, truthful, or safe in any meaningful sense.
+Here's why this is a real issue. A model's original pretraining goal is simply: **"predict the next word."** That goal, on its own, has nothing to do with being helpful, honest, or safe. A model trained only on it can become extremely good at producing convincing text, including confident-sounding nonsense, or text that imitates the worst parts of the internet, because that is also "likely text."
 
-The whole alignment process, with instruction tuning, RLHF, DPO, and safety alignment working together, is the effort to close this gap. It takes a model that is already extremely capable at the underlying task of predicting plausible text, and deliberately shapes that raw capability toward being helpful, honest, and safe, in ways that reflect real human values and intent.
+The whole alignment process, with instruction tuning, then RLHF or DPO, then safety alignment, is the effort to close this gap. It takes a model that is already extremely capable at predicting text, and shapes that raw ability toward being **helpful, honest, and harmless**, in ways that reflect real human values and intentions.
 
 ---
 
 ## 8. Evaluation Pipelines
 
-We've covered AI evaluation thoroughly in several parts of this series, most notably in the earlier Week 9 material, and again recently in the previous fine-tuning fundamentals explanation. In this alignment context, an evaluation pipeline means building a systematic, repeatable process to assess whether an alignment effort (RLHF, DPO, or whichever technique was used) actually achieved its intended goal.
+AI evaluation has come up throughout this course, especially in Week 10, and in the Fine-Tuning Fundamentals explanation this week. In the context of alignment, an **evaluation pipeline** is a systematic, repeatable process for checking whether an alignment effort actually worked.
 
-A well-built evaluation pipeline in this context needs to assess several distinct dimensions together:
+A good pipeline checks several things together:
 
-- **Helpfulness.** Did the model become more helpful? This uses held-out test questions and human or automated quality assessments, connecting back to the AI evaluation concepts from Week 9.
-- **Safety.** Did the model's safety properties actually improve? This uses dedicated adversarial safety test sets, connecting back to the red teaming and adversarial testing concepts from Week 11.
-- **No unintended damage.** Critically, did the alignment process inadvertently make the model worse at other things it was previously good at? This real phenomenon is sometimes called the "alignment tax," where safety or helpfulness improvements come at some cost to the model's raw capability elsewhere.
+- **Helpfulness:** did the model actually get more helpful? This uses held-out test prompts, scored by humans or by an LLM judge (the evaluation methods from Week 10).
+- **Safety:** did its safety behavior actually improve? This uses dedicated sets of adversarial test prompts, connecting to the red teaming material from Week 12. It should also check **over-refusal**: does the model now wrongly refuse harmless requests?
+- **No unintended damage:** critically, did alignment accidentally make the model **worse** at things it used to do well, such as coding, math, or factual accuracy? This side effect is sometimes called the **"alignment tax"**: improvements in safety or helpfulness that come at a cost to raw capability elsewhere.
 
-Running these evaluations systematically, and running them repeatedly throughout the alignment process rather than only once at the very end, lets a team catch problems early. This connects back to the AI CI/CD and regression testing concepts from Week 9, applying the same philosophy here in an alignment-specific context.
+Running these checks **regularly throughout** the alignment process, not just once at the end, lets a team catch problems early. This is the same idea as the CI/CD and regression testing practices from the Week 10 LLMOps material, applied to alignment.
 
 ---
 
 ## 9. Benchmarking
 
-Benchmarking means evaluating a model's performance using standardized, widely recognized tests, so its results can be meaningfully compared against other models using a shared, consistent standard. The alternative is each team evaluating its own model using its own separate, inconsistent criteria.
+**Benchmarking** means testing a model on **standardized, widely recognized tests**, so its results can be compared fairly with other models. The alternative is every team testing its own way, which makes comparisons meaningless.
 
-A few widely recognized types of benchmarks are worth being aware of:
+There are a few broad kinds of benchmarks:
 
-- Some test raw general knowledge and reasoning across a broad range of academic subjects.
-- Others test coding ability, or mathematical reasoning specifically.
-- Some test safety and alignment properties directly, such as how reliably a model refuses harmful requests, or how well it avoids known common forms of bias.
+- **General knowledge and reasoning:** for example, **MMLU**, which tests knowledge across dozens of academic subjects.
+- **Specific skills:** for example, **HumanEval** for writing code, or **GSM8K** for grade-school math word problems.
+- **Safety and alignment:** for example, how reliably a model refuses harmful requests, how truthful it is, or how much bias it shows.
 
-The practical value of standardized benchmarking comes down to comparability. A shared, standardized way of measuring things lets the whole industry meaningfully compare different models, and lets an individual team track its own model's progress consistently over time. It is similar in spirit to how a shared standard like the OWASP Top 10 list, covered in Week 11, gives security teams a common vocabulary.
+The value of benchmarks is **comparability**. A shared yardstick lets the whole industry compare models, and lets a single team track its own model's progress over time. It's similar in spirit to how the OWASP Top 10 list (from the Week 12 security material) gives security teams a shared vocabulary.
 
-It's worth being aware, though, that benchmarks have real limitations. A model can be deliberately optimized to perform well on a specific benchmark, without that improvement translating into better real-world performance more broadly. This is sometimes called "benchmark gaming" or "benchmark overfitting." That is why careful evaluation generally combines standardized benchmarking with the more holistic, real-world evaluation pipelines discussed above, rather than relying only on standardized benchmark scores.
+But benchmarks have real limits. A model can be tuned to score well on a specific benchmark without actually getting better in real use. This is called **benchmark gaming** or **benchmark overfitting**. Sometimes benchmark questions also leak into a model's training data, so the model has effectively seen the answers in advance (called **contamination**). It's like a student who memorizes the answers to a well-known practice exam: a great score, but not real understanding.
+
+That's why careful teams combine standard benchmarks with their own **task-specific evaluations**, built from realistic examples of how their model will actually be used.
 
 ---
 
 ## 10. Fine-Tuned Model Deployment
 
-Once a model has been fine-tuned and aligned, and has passed through the evaluation and benchmarking process discussed in this explanation, it still needs to be deployed. That means making it available for real use, which connects back to the AI serving material from Week 12.
+Once a model has been fine-tuned, aligned, evaluated, and benchmarked, it still has to be **deployed**: made available for real use. This connects to the serving material from Week 13.
 
-A few considerations are especially relevant for deploying a fine-tuned model, beyond what the earlier Week 12 serving material covered more generally:
+A few things are specific to deploying a fine-tuned model:
 
-- **Serving LoRA adjustments.** If a team used a parameter-efficient technique like LoRA (covered in the previous explanation), they need to decide how to serve the result. One option is to merge the trained LoRA adjustment permanently back into the original base model, which creates one complete, combined model. The other option is to keep them separate and combine them dynamically at inference time. This lets one shared base model serve several different LoRA adjustments at the same time, which is the flexibility benefit discussed in the earlier LoRA section.
-- **Ongoing monitoring.** Teams also generally need to set up ongoing monitoring specifically for the newly fine-tuned model, connecting back to the Week 9 observability material. This helps catch unexpected behavior that may only appear once the model starts handling real, live production traffic, rather than only the controlled, artificial test scenarios it was evaluated against beforehand.
+- **How to serve LoRA adapters.** If the model was fine-tuned with LoRA (previous explanation), there are two options:
+  - **Merge** the adapter into the base model permanently, creating one combined model. This is simple to serve and runs at full speed.
+  - **Keep them separate** and apply the adapter at request time. This lets **one** shared base model serve **many** different adapters at once, for example a different adapter for each customer or task. Serving engines such as vLLM support this ("multi-LoRA serving"), and it's much cheaper than running a separate full model for each.
+- **Rolling out carefully.** Release the new model gradually, using the canary deployment ideas from the Week 5 advanced deployment strategies material. Compare it against the previous model on real traffic before switching everyone over.
+- **Ongoing monitoring.** Set up monitoring for the newly fine-tuned model (Week 10 observability). Some problems only show up once the model meets real, live traffic, which is far more varied than any test set.
+- **Version tracking.** Record which base model, which dataset, and which training settings produced the deployed model, using a model registry (Week 10 LLMOps). That way, any behavior can be traced back to its source, and the team can roll back if needed.
 
 ---
 
 ## 11. Continuous Improvement
 
-To close out this Week 13 material, and in a real sense this entire thirteen-week course, it's worth understanding continuous improvement as the final piece that ties this explanation, and the whole series, together.
+Finally, **continuous improvement** ties this explanation together.
 
-Alignment is never a one-time, finished task. This connects back to a recurring theme emphasized throughout this series. Once a fine-tuned, aligned model is deployed in real, live production, real users will inevitably encounter situations that the original training and evaluation never quite anticipated. Collecting ongoing feedback from these real-world interactions (connecting back to the production monitoring and failure analysis concepts from Week 9), and then using it to inform the next round of alignment work, creates an ongoing, continuous cycle. It is never a single, one-time project.
+Alignment is **never a one-time, finished task**. Once an aligned model is live, real users will inevitably bring situations that training and evaluation never anticipated: new kinds of questions, new ways of phrasing requests, and new attempts at misuse.
 
-This ongoing cycle connects together essentially every major theme covered throughout this course:
+So alignment becomes a **cycle**:
 
-- Building a system well (the earlier weeks).
-- Operating it reliably (the LLMOps material).
-- Securing it properly (the security and red teaming material).
-- Scaling its underlying infrastructure efficiently (the infrastructure material).
-- Continuously refining its behavior over time (this final alignment material).
+1. **Deploy** the model.
+2. **Monitor** how it behaves in real use (Week 10 observability and failure analysis).
+3. **Collect feedback**, both from users (thumbs-up and thumbs-down ratings, complaints) and from reviewing failures.
+4. **Turn that feedback into new training data**, such as new preference pairs and new safety examples.
+5. **Re-train, re-evaluate, and re-deploy.**
+6. Repeat.
 
-The single most important takeaway to close this course on is this: building a good, responsible AI system was never about any single, one-time achievement. It is about the full, ongoing discipline of continuously learning, continuously improving, and continuously realigning a system's behavior toward authentic human values and human needs, reliably, over an extended period of time.
+This cycle connects to almost every major theme of the course so far: **building** a system well, **operating** it reliably (LLMOps), **securing** it (security and red teaming), **running** it on efficient infrastructure, and **refining** its behavior over time (this week). You'll see the same feedback-loop idea again in Week 16, applied to whole AI products.
+
+The key takeaway: building a good, responsible AI system is never a single achievement. It's an ongoing discipline of learning, improving, and re-aligning the system's behavior with real human needs and values, over time.
+
+---
+
+## Putting It All Together
+
+Here's how the pieces of alignment fit together:
+
+| Concept | In one line |
+|---|---|
+| RLHF | Humans compare responses → train a reward model → reinforce high-scoring behavior |
+| DPO | Use the same comparisons to adjust the model directly, with no reward model |
+| Preference optimization | The family of methods that learn from "this is better than that" |
+| Reward model | An automated stand-in for human judgment (watch out for reward hacking) |
+| Feedback collection | Expert reviewers, clear guidelines, consistency, and fair treatment |
+| Safety alignment | Avoid harm without refusing legitimate requests |
+| Evaluation and benchmarks | Check helpfulness, safety, and the "alignment tax," beyond benchmark scores |
+| Deployment and improvement | Serve carefully, monitor, and keep improving in a cycle |
+
+This completes Week 14. You've now seen the full journey of changing a model: fine-tuning it for new skills, doing so affordably with PEFT, and aligning it with what people actually want. Next, in Week 15, we move beyond text, to models that can see, hear, and work with images, audio, and video.
