@@ -5,222 +5,354 @@ weight: 70
 toc: true
 ---
 
+## The Big Picture First
+
+So far in this course, the AI has mostly **answered**. In Week 6 you called LLM APIs and wrote prompts. In Week 7 you used RAG to give the model the right documents before it answers. In both cases, the flow is: question in, answer out, done.
+
+Week 8 introduces **agents**: AI systems that don't just answer, but **take actions** to reach a goal.
+
+Here's an everyday analogy:
+
+- A **chatbot** is like asking a knowledgeable friend a question over the phone. They answer from what they know, and that's it.
+- An **agent** is like asking a capable assistant to **get something done**. They might look things up, make a few calls, check a calendar, notice something's wrong, try another way, and come back when the job is finished.
+
+Week 8 has three pages:
+
+1. **AI Agent Fundamentals** (this page): what an agent is and how it works inside.
+2. **Agent Patterns**: proven designs for organizing agents (ReAct, planner/executor, router, supervisor, and more).
+3. **Agent Frameworks**: the libraries people use to build agents (LangGraph, CrewAI, OpenAI Agents SDK, and others).
+
+---
 
 ## 1. What is an AI Agent
 
-At its core, an AI agent is an AI system that can autonomously take actions to accomplish a goal, rather than just generating a single response to a single question. The word "autonomously" is doing a lot of work here. It means the system itself decides what to do next, instead of a human explicitly telling it every step.
+An **AI agent** is an AI system that can **take actions on its own to accomplish a goal**, instead of just generating one response to one question. "On its own" is the key part: the system decides what to do next, instead of a human telling it every step.
 
-To make this concrete, let's compare a regular AI chatbot interaction with an agent. Suppose you ask a basic chatbot "what's the weather going to be like tomorrow." It can only answer based on the knowledge it already has from training. Since weather changes constantly and is specific to the moment, a basic chatbot can't answer this well. An AI agent, given the same question, might realize on its own that it doesn't know the current weather. It could decide to use a weather-lookup tool to check a live weather service, read the result, and then use that real, current information to give you an accurate answer.
+Here's a concrete example. You ask: *"What's the weather going to be like tomorrow?"*
 
-The key ingredients that make something an "agent" rather than just a chatbot are:
+- A **basic chatbot** can only answer from its training data. Weather changes every day, so it can't give a reliable answer.
+- An **agent** realizes it doesn't know the current forecast, **decides** to use a weather tool, calls a live weather service, reads the result, and answers with real, current information.
 
-- **The ability to take actions.** It doesn't just generate text. It actually does things, such as searching, calculating, or calling other software.
-- **The ability to use tools.** These are external capabilities beyond its built-in knowledge, like a calculator, a search engine, a code execution environment, or a company's internal database.
-- **Some degree of independent decision-making** about what steps are needed and in what order, instead of following a single, fixed, pre-written script every time.
+What makes something an agent instead of a chatbot:
 
-It's worth being clear that "agent" isn't a single precise technical term with one universally agreed definition. You'll see it used somewhat loosely across the industry. Sometimes it refers to fairly simple systems that use just one or two tools. Sometimes it refers to much more sophisticated systems that plan multi-step projects, remember things over long periods, and coordinate with other agents. The common thread is an AI system that can take real actions toward a goal, rather than just answering questions.
+| Ingredient | Meaning | Example |
+|---|---|---|
+| **Takes actions** | It **does** things, not just writes text | Searches, calculates, calls software |
+| **Uses tools** | Has capabilities beyond its built-in knowledge | Calculator, search engine, code runner, company database |
+| **Makes decisions** | Chooses which steps to take and in what order | Decides to check the calendar **before** the weather |
+
+"Agent" isn't a precise term with one agreed definition. People use it for simple systems with one or two tools, and also for sophisticated systems that plan long projects, remember things for months, and work with other agents. The common thread is **an AI that takes real actions toward a goal**.
 
 ---
 
 ## 2. AI Agent Architecture
 
-Now that we understand what an agent is at a conceptual level, let's look at what is happening inside one. This means the different pieces that need to work together to make autonomous, goal-pursuing behavior possible.
+What's inside an agent? At the center is a **language model**, the "brain" that understands the goal, decides what to do, and interprets results. But a model alone can only produce text. It needs supporting parts around it:
 
-At the center of almost every AI agent is a language model (like GPT or Claude) acting as the "brain." It is the component responsible for understanding the goal, deciding what to do, and interpreting results. But the language model alone isn't enough to make a full agent. It needs several supporting pieces built around it:
+```text
+                ┌──────────────────────────────┐
+                │   ORCHESTRATION / CONTROL     │
+                │  (runs the loop, decides when │
+                │   to call model vs. tools)    │
+                └──────────────┬───────────────┘
+                               │
+     ┌─────────────┐    ┌──────┴──────┐    ┌──────────────┐
+     │   MEMORY    │◄──►│  LANGUAGE   │◄──►│    TOOLS     │
+     │ (what's     │    │   MODEL     │    │ (search, run │
+     │  happened)  │    │  ("brain")  │    │  code, email)│
+     └─────────────┘    └─────────────┘    └──────┬───────┘
+                                                  │
+                                           ┌──────┴───────┐
+                                           │ ENVIRONMENT  │
+                                           │ (browser,    │
+                                           │  files, APIs)│
+                                           └──────────────┘
+```
 
-- **A tools layer.** This is a defined set of specific actions the agent is allowed to take, like "search the web," "read a file," "run this piece of code," or "send an email." Each tool usually has a clear description of what it does and what information it needs, so the language model can understand when and how to use it appropriately.
-- **A memory component.** This is a way for the agent to keep track of what has happened so far during its current task, and sometimes across multiple separate tasks over time. It stops the agent from losing track of what it has already tried, what it has learned, or what the original goal was, especially during a long, multi-step task. We'll dig into memory more deeply later in this explanation.
-- **An orchestration or control layer.** This is the logic that manages the overall flow. It decides when to call the language model, when to execute a tool, when to feed a tool's result back to the language model, and when the task is finally complete. It is essentially the "wiring" that connects all the other pieces into a working system.
-- **An environment.** This is the actual context the agent operates within. It might be a web browser it can control, a file system it can read and write to, a company's software systems it can interact with, or a sandboxed coding environment. We'll come back to this concept later too.
+- **Tools layer:** the specific actions the agent is allowed to take, such as "search the web," "read a file," "run code," or "send an email." Each tool has a clear description so the model knows when and how to use it. (Week 9 covers tool calling in depth.)
+- **Memory:** keeps track of what's happened so far in the task, and sometimes across tasks, so the agent doesn't lose track of its goal or repeat itself. (Week 9 covers memory in depth.)
+- **Orchestration (control layer):** the "wiring" that runs everything. It decides when to call the model, when to run a tool, when to feed results back, and when the task is finished.
+- **Environment:** the world the agent works in, such as a browser, a file system, a company's systems, or a sandboxed coding environment.
 
-Together, these pieces form the architecture that lets an agent do something a plain language model alone cannot. It can perceive information beyond its training data, decide what to do, actually do it, observe what happened, and use that observation to inform its next decision. It repeats this cycle until the goal is achieved.
+Together, these let an agent do what a plain model can't: get information beyond its training data, decide what to do, **do it**, see what happened, and use that to decide the next step.
 
 ---
 
 ## 3. Agent Loop
 
-The agent loop is the repeating cycle of steps an agent goes through as it works on a task. It is really the heartbeat of how an agent operates. Understanding this loop is one of the most useful things for building a solid mental model of how agents function, because nearly everything else in this guide fits into one part of it.
+The **agent loop** is the repeating cycle an agent goes through while working. It's the heartbeat of every agent, and almost everything else on this page fits somewhere inside it.
 
-At a high level, the loop generally looks like this:
+```text
+   ┌──► Observe (goal + what's happened so far)
+   │        │
+   │        ▼
+   │     Decide (what to do next)
+   │        │
+   │        ▼
+   │     Act (call a tool)
+   │        │
+   │        ▼
+   └─── Observe the result
+            │
+   (repeat until the goal is done or a limit is hit)
+```
 
-1. The agent **observes** its current situation: what the goal is, what has happened so far, and what information is available right now.
-2. It **decides** what action to take next based on that observation.
-3. It **executes** that action, like calling a tool.
-4. It **observes the result** of that action.
-5. The whole cycle repeats, using this new information to decide the next action. It continues until the agent determines the goal has been achieved, or until some limit is reached, like a maximum number of steps that prevents the agent from looping forever.
+The loop stops when the agent decides the goal is achieved, or when it hits a safety limit (like a maximum number of steps), so it can't loop forever.
 
-A simple, concrete way to picture this: imagine you ask an agent to "find out how many days until my flight and tell me if I need to pack a jacket based on the weather at my destination." The loop might go like this:
+Here's an example. You ask: *"How many days until my flight, and do I need a jacket at my destination?"*
 
-- Observe the goal.
-- Decide it first needs to find the flight date.
-- Take the action of checking a calendar tool.
-- Observe the result (the flight is in 12 days).
-- Decide it now needs the destination weather.
-- Take the action of calling a weather tool.
-- Observe the result (cold weather expected).
-- Decide it now has enough information.
-- Take the final action of generating a summary answer for the user.
-- Done.
+| Step | Agent's thinking | Action | Result |
+|---|---|---|---|
+| 1 | "I need the flight date first." | `check_calendar("flight")` | Flight to Oslo on 24 March, which is 12 days away |
+| 2 | "Now I need Oslo's weather around then." | `get_forecast("Oslo", "24 March")` | 2°C, windy |
+| 3 | "I have everything I need." | Write the final answer | "Your flight is in 12 days. Pack a warm jacket, since Oslo will be around 2°C." |
 
-This looping structure is exactly what lets an agent handle tasks that can't be solved in a single step. A basic chatbot gets only one shot to generate a response based on the original question. An agent, through this repeating loop, can gather information, act, observe, and adjust, as many times as needed, before arriving at a final answer or completing a task.
+A chatbot gets **one shot** to answer. An agent can gather information, act, observe, and adjust as many times as needed.
+
+Here's how simple the core loop can be in code:
+
+```python
+def run_agent(goal, max_steps=10):
+    history = [{"role": "user", "content": goal}]
+    for step in range(max_steps):               # safety limit
+        decision = llm.decide(history, tools=TOOLS)
+        if decision.is_final_answer:
+            return decision.text                # goal reached
+        result = run_tool(decision.tool, decision.args)
+        history.append(decision.as_message())   # what it decided
+        history.append(tool_result(result))     # what happened
+    return "Stopped: step limit reached."
+```
+
+Every agent framework on the third page is, underneath, a more powerful version of this loop.
 
 ---
 
 ## 4. Perception
 
-Perception is how an agent takes in and understands information about its current situation. It is how the agent "senses" the world it operates in. The word is used in a similar spirit to human senses like sight and hearing, but applied to an AI system's much more limited and specific ways of gathering information.
+**Perception** is how an agent takes in information about its situation. It's the agent's version of senses.
 
-For an AI agent, perception typically comes through a few channels:
+An agent perceives through:
 
-- **The original instruction or goal** given by the user. This is the starting point of what the agent needs to understand and work toward.
-- **Information returned from tools.** When an agent calls a tool (like a web search or reading a file), the result that comes back is a form of perception. It gives the agent new information about the world beyond what it already knew.
-- **The current state of the environment** it is working in. For example, an agent working within a code repository perceives the current contents of the files it is looking at. An agent controlling a web browser perceives the current contents of the webpage.
+- **The goal or instruction** from the user.
+- **Tool results:** a search result, a file's contents, an API response.
+- **The environment's current state:** the code in a repository, or what's on the web page it's looking at.
 
-It's worth understanding that an AI agent's perception is fundamentally limited compared to a human's. It can only "see" or "know" whatever information is explicitly fed into it. That might be the original text of the goal, the output of a tool it called, or content it was given access to. A human continuously and passively absorbs all sorts of ambient information through their senses. An AI agent's perception is much more deliberate and narrow. It perceives only what has been explicitly provided to it, or what it has explicitly retrieved through a specific action.
+The important point: an agent's perception is **much narrower than a human's**. A person constantly soaks up background information, such as overheard conversations, the time of day, or the mood in the room. An agent knows **only** what's been explicitly given to it or what it explicitly fetched.
 
-This is an important thing to keep in mind when designing agent systems. If an agent seems to be making a poor decision, it is often because it didn't have access to some piece of information a human would have naturally picked up on. It is often not because the agent was fundamentally unable to reason about that information, had it been given it.
+This has a very practical consequence for debugging:
+
+> When an agent makes a poor decision, it's often because it **didn't have** some piece of information a human would naturally have, not because it **couldn't reason** about it.
+
+For example, if a scheduling agent books a meeting at 9am for a colleague in another time zone, the fix might simply be giving it a tool that returns each person's time zone.
 
 ---
 
 ## 5. Reasoning
 
-Reasoning is the agent's process of thinking through a problem: working through the logic of a situation, weighing different options, and drawing conclusions before deciding what to do. This is the part of the agent loop that happens "inside the agent's head," so to speak. It connects what the agent has perceived to what it decides to do next.
+**Reasoning** is the agent thinking through a problem: working through the logic, weighing options, and drawing conclusions before deciding what to do. It connects what the agent perceived to what it does next.
 
-For AI agents built on language models, reasoning generally happens through the model generating text that works through a problem step by step, instead of jumping straight to a final answer or action. You may have heard the term "chain of thought." It refers to exactly this: encouraging the model to write out its reasoning explicitly, step by step, before reaching a conclusion or deciding on an action. Models tend to produce much better, more accurate decisions when they work through the logic first. (Many newer "reasoning models" now do this kind of step-by-step thinking internally, before they give their answer, but the underlying idea is the same.)
+For LLM-based agents, reasoning usually happens through the model writing out its thinking step by step before acting. This is called **chain of thought**. Models tend to make much better decisions when they work through the logic first, instead of jumping straight to an answer:
 
-Good reasoning in an agent context often involves:
+```text
+Thought: The user asked if the API outage affected EU customers.
+         The status page says the outage was in us-east-1 only.
+         But EU customers might call services hosted in us-east-1.
+         I should check which region the EU checkout service uses
+         before answering.
+```
 
-- Breaking a complex situation down into smaller, more understandable pieces.
-- Weighing multiple possible next actions against each other, and considering which is most likely to move the task forward.
-- Noticing when something unexpected or contradictory has happened, and figuring out why.
-- Connecting the dots between the original goal, everything perceived so far, and what logically needs to happen next.
+(Many newer **reasoning models** do this kind of step-by-step thinking internally before they answer, but the idea is the same.)
 
-Reasoning and planning (the next topic) are closely related and sometimes talked about interchangeably. But there is a useful distinction. Reasoning is the moment-to-moment logical thinking involved in interpreting a situation and deciding on an immediate next step. Planning is more forward-looking and structured. It maps out a fuller sequence of intended steps in advance. Let's look at planning next.
+Good reasoning involves:
+
+- breaking a complex situation into smaller pieces,
+- comparing possible next actions,
+- noticing when something unexpected or contradictory happens, and figuring out why,
+- connecting the goal, what's been learned, and what needs to happen next.
+
+**Reasoning vs. planning:** reasoning is the moment-to-moment thinking about the **next** step. Planning is mapping out a **sequence** of steps ahead of time. That's next.
 
 ---
 
 ## 6. Planning
 
-Planning is an agent's ability to think ahead and map out a sequence of steps needed to accomplish a goal. The alternative is only ever deciding on the single next immediate action, with no broader sense of the path forward.
+**Planning** is the agent thinking ahead and laying out the steps needed to reach its goal, instead of only ever deciding the single next action.
 
-Why does this distinction matter? Some simpler agent designs are very "reactive." At each point in the loop, they only figure out the single next step, with no real plan for the steps beyond it. They may end up circling back and forth inefficiently, or miss an important step until they stumble onto the need for it later. More sophisticated agents try to form an actual plan early on, something like "to accomplish this goal, I'll need to do step A, then step B, then step C." This is mapped out before diving into execution. It is similar to how a person planning a road trip might sketch out the overall route and the cities they'll pass through before starting to drive, rather than picking a direction and figuring out each turn only when they arrive at it.
+Compare two approaches:
 
-Good planning tends to make an agent noticeably more effective at complex, multi-step tasks. It helps the agent stay organized, avoid unnecessary repeated or wasted actions, and recognize dependencies between steps. For example, it can realize that step C can't be done until steps A and B are both finished. That said, planning in agents isn't usually a rigid, unchangeable script. A good agent typically stays willing to revise its plan partway through if it perceives new information suggesting the original plan needs to change. This connects closely to the idea of reflection, covered shortly. The most effective agent designs treat planning as a flexible, living guide, not a fixed set of instructions to be followed no matter what.
+| Reactive (no plan) | Planned |
+|---|---|
+| Decides only the next step each time | Sketches the full route first |
+| May go back and forth, or forget a step until late | Sees what's needed and in what order |
+| Like driving with no map, choosing each turn as it comes | Like planning a road trip's route and stops before leaving |
+
+Planning helps an agent stay organized, avoid wasted actions, and notice **dependencies**. For example, it can see that the report can't be written until both data sources have been fetched.
+
+But a good plan isn't a rigid script. If the agent learns something new partway through, it should **update the plan**. The best agents treat a plan as a flexible guide, not instructions to follow no matter what. That flexibility comes from **reflection**, covered shortly.
 
 ---
 
 ## 7. Acting
 
-Acting is the actual execution step in the agent loop. It is the point where the agent moves from thinking (reasoning and planning) to doing something in the real world, or at least in whatever environment it operates within.
+**Acting** is the step where thinking turns into **doing**: a tool actually gets called. A search runs, code executes, a file gets written, or an email gets sent. Until this step, everything was internal thinking. Acting has real effects outside the agent.
 
-This is where a tool actually gets called. A web search is run, a piece of code is executed, a file is written, or an email is sent. Up to this point, everything the agent has done has essentially been internal thinking. Acting is the step where that thinking translates into a real, concrete effect outside the agent itself.
+Two practical points:
 
-There are a couple of important practical considerations around the acting step:
+- **Actions must be clearly defined.** Each tool has a specific format for its inputs and a clear description of what it does, so the model can use it correctly. A vague tool leads to vague, failing actions.
+- **Actions have different levels of risk:**
 
-- **Actions need to be clearly defined.** Each tool an agent can use typically has a specific, well-documented format for what information it needs and what it will do with it. That lets the agent (really, the underlying language model) use it reliably and correctly. Otherwise the agent might try to take a vague, poorly specified action that the surrounding system doesn't know how to carry out.
-- **Some actions are reversible and low-risk, while others are not.** Performing a search has essentially no real-world consequence beyond retrieving information. Sending an email, deleting a file, or making a purchase is irreversible or higher-risk. Well-designed agent systems often build in extra safeguards around these higher-risk actions, such as requiring explicit human confirmation. An agent autonomously taking a wrong, irreversible action can cause real, tangible harm, in a way that an agent generating a slightly wrong sentence of text generally cannot.
+  | Low risk (easy to undo, or no side effects) | High risk (hard or impossible to undo) |
+  |---|---|
+  | Searching the web | Sending an email |
+  | Reading a file | Deleting a file |
+  | Running a read-only database query | Making a purchase or payment |
+
+Well-designed agents add extra safeguards for high-risk actions, often **requiring a human to confirm** first. A wrong sentence of text is a small problem. A wrong irreversible action can cause real harm.
 
 ---
 
 ## 8. Reflection
 
-Reflection is an agent's ability to look back at what it has done so far, meaning its previous actions and their results, and evaluate whether things are going well. It also checks whether the original plan still makes sense and whether any adjustments are needed.
+**Reflection** is the agent looking back at what it has done so far and asking: *Is this working? Does my plan still make sense? Am I actually done?*
 
-This is an important capability, because without it an agent can end up in unproductive situations:
+Without reflection, agents fall into traps:
 
-- Repeating the same failed action over and over.
-- Continuing to follow an original plan even after it has become clear that the plan won't work.
-- Declaring a task "complete" when it hasn't fully accomplished what was asked.
+- repeating the same failed action again and again,
+- following a plan that has clearly stopped working,
+- declaring "done!" when the task isn't actually finished.
 
-Reflection is what lets an agent catch and correct these kinds of problems.
+Reflection usually means the model explicitly asks itself questions like:
 
-In practice, reflection often involves the agent explicitly asking itself questions, typically through the underlying language model generating text that evaluates the situation:
+- Did that last action give the result I expected?
+- Am I making real progress, or am I stuck?
+- Does my plan need to change based on what I've learned?
+- Have I **fully** achieved the goal?
 
-- Did that last action produce the result I expected, or did something go wrong?
-- Am I making genuine progress toward the overall goal, or am I stuck?
-- Does my original plan still make sense given everything I've learned so far, or does it need to change?
-- Have I achieved the goal now, or is there still more to do?
+```text
+Reflection: I searched for "Q3 revenue" three times and got the same
+            press release each time. Repeating the search won't help.
+            I should query the finance database directly instead.
+```
 
-Some more advanced agent designs build in dedicated, explicit reflection steps. They deliberately pause after a set of actions to evaluate progress before continuing, instead of only reasoning about the immediate next step in a purely forward-moving way. This kind of deliberate self-checking tends to make agents noticeably more reliable on longer, more complex tasks. It gives the agent a real opportunity to catch and correct its own mistakes along the way, rather than blindly plowing forward on a flawed approach until it runs out of steps or time.
+Some agents build in **dedicated reflection steps**, pausing after a few actions to review progress. This makes them noticeably more reliable on long, complex tasks. (The next page covers this as the **Reflection pattern**.)
 
 ---
 
 ## 9. Memory
 
-Memory is an agent's ability to retain and use information over time. This applies both within a single task and, sometimes, across entirely separate tasks or conversations at different points in time.
+**Memory** is the agent's ability to keep and use information over time. There are two broad kinds:
 
-It's useful to think about agent memory in two broad categories:
+| Kind | What it holds | Example |
+|---|---|---|
+| **Short-term (working) memory** | Everything about the **current** task: the goal, actions taken, results | "I already checked the logs, and they showed a timeout." |
+| **Long-term memory** | Information kept **across** separate sessions | "This user prefers short answers." |
 
-- **Short-term memory** (sometimes called working memory) is the information the agent needs to keep track of within the current task or conversation. That includes what the original goal was, what actions it has taken, what results those actions produced, and the running history of the current session. Without this, an agent would forget what it was doing partway through a multi-step task. It would repeat actions it had already completed, or lose track of its own original goal.
-- **Long-term memory** is information an agent retains and can draw on across completely separate sessions, potentially for a very long time. This might include a user's stated preferences from a previous conversation, general facts the agent has learned and deemed worth remembering, or a record of past tasks and their outcomes that might be useful context for future, related tasks.
+Without short-term memory, an agent forgets what it was doing halfway through a task. Long-term memory lets it remember useful things between conversations.
 
-Long-term memory connects directly back to the RAG and vector database concepts covered earlier. It is very often implemented, under the hood, using the same kind of vector database and semantic search techniques discussed there. This lets an agent efficiently search through a large history of past information and retrieve just the pieces relevant to its current situation. It doesn't need to carry everything it has ever learned in its immediate working context at all times.
+Long-term memory is often built with the same **vector database and semantic search** techniques you learned for RAG in Week 7. The agent searches its own history and pulls back just the relevant pieces, instead of carrying everything around.
 
-Getting memory right is a difficult and important design challenge in agent systems. With too little memory, an agent seems forgetful, repeats itself, or loses track of important context. With too much undifferentiated memory crammed into its immediate context, you run into the same context window and cost problems discussed in the RAG section. There is also the practical risk of important information getting buried and effectively lost among a lot of less relevant accumulated history.
+Getting the amount right is a balancing act:
+
+- **Too little** memory → forgetful, repetitive agents.
+- **Too much** memory crammed into the prompt → context window limits, higher token costs (Week 6), and important details buried in noise.
+
+Week 9 covers memory systems in much more depth.
 
 ---
 
 ## 10. Environment
 
-The environment is the actual space or system that an agent operates within and takes actions upon. It is the "world" the agent exists in and can perceive and affect, as touched on briefly in the architecture and perception sections above.
+The **environment** is the world the agent works in: what it can perceive and what it can act on.
 
-Different agents operate in very different kinds of environments, depending on what they are built to do:
+| Agent type | Its environment |
+|---|---|
+| Coding agent | A code repository and a terminal: read files, write code, run commands |
+| Web-browsing agent | A real browser: click links, fill in forms, read pages |
+| Customer service agent | The support ticket system and knowledge base |
+| Research agent | The open internet, through search and page-reading tools |
 
-- **A coding agent's environment** might be a code repository and a command-line terminal, where it can read files, write code, and run commands.
-- **A web-browsing agent's environment** might be an actual web browser it can control, letting it click links, fill out forms, and read webpage content.
-- **A customer service agent's environment** might be a company's internal support ticketing system and knowledge base.
-- **A research agent's environment** might be the open internet, accessed through search and page-reading tools.
+The environment matters enormously, because **an agent can only be as capable as its environment allows**. A coding agent that can **run and test** its code can check its own work. One that can't must rely on reasoning alone, which is a big handicap.
 
-The choice and design of an agent's environment matters enormously for how well it can accomplish its intended tasks. The environment defines both what the agent can perceive and what actions it can take. An agent can only be as effective as the environment allows. A coding agent that can't run and test the code it writes is working with a significant handicap compared to one that can. It has no reliable way to verify its own work through action and observation, and must rely on pure reasoning alone. Well-designed agent environments aim to give the agent enough access and capability to accomplish realistic tasks. They are also appropriately sandboxed or restricted where necessary, so that mistakes or unexpected agent behavior don't cause unintended damage beyond the intended scope of the task.
+At the same time, environments should be **sandboxed** or restricted where needed, so mistakes can't cause damage beyond the task. For example, a coding agent might work in a container (Week 1) with no access to production systems.
 
 ---
 
 ## 11. Agent Lifecycle
 
-The agent lifecycle is the overall beginning-to-end journey of a single agent task, from the moment it is given a goal to the moment the task is considered finished. It zooms out from the repeating agent loop discussed earlier, to look at the whole shape of a task from start to finish.
+The **agent loop** is one cycle of observe → decide → act. The **agent lifecycle** zooms out to show a whole task, from start to finish:
 
-A typical lifecycle generally looks like this:
+1. **Initialization.** The agent receives its goal, plus its context, tools, and environment access.
+2. **Working phase.** The agent loop runs again and again (perceive, reason, plan, act, reflect), building up memory as it goes.
+3. **Termination.** The task ends for one of several reasons:
+   - ✅ The agent decides the goal is achieved.
+   - ⏱️ It hits a limit (maximum steps, time, or budget).
+   - ❌ It hits an error it can't recover from.
+   - 🧑 A human stops it, to correct course or because it's done enough.
+4. **Wrap-up.** The agent summarizes what it did, presents results, and may save useful information to long-term memory.
 
-1. **Initialization.** The agent receives its goal or instruction, along with whatever initial context, tools, and environment access it has been given for this task.
-2. **The main working phase.** The agent loop runs repeatedly, cycling through perceiving, reasoning, planning, acting, and reflecting. It gradually makes progress toward the goal, potentially over many individual steps for a complex task. Throughout this phase, the agent's memory (short-term, and sometimes long-term) accumulates and is used to inform each subsequent step.
-3. **Termination.** The task ends for one of a few possible reasons:
-   - Ideally, the agent has determined, through its own reflection, that the goal has been accomplished.
-   - It hits a predefined limit, like a maximum number of steps or a time limit. These are put in place to prevent an agent from looping indefinitely if something has gone wrong.
-   - It encounters an error it can't recover from.
-   - A human intervenes and stops it, either to correct its course or because enough of the task is done for the human's purposes.
-4. **Wrap-up.** Often, the agent summarizes what was done, presents final results to the user, and potentially saves relevant information to long-term memory for future reference.
-
-Understanding this full lifecycle matters for building reliable agent systems. It highlights the importance of building in sensible limits and clear completion criteria from the start. Systems shouldn't be designed only for the optimistic case, where everything goes smoothly and the agent correctly recognizes exactly when it is done.
+The key lesson: **design for things going wrong, not just the happy path.** Always set limits (steps, time, cost) and clear "done" criteria, so a confused agent can't run forever or quietly burn money.
 
 ---
 
 ## 12. Single Agent Systems
 
-A single agent system, as the name suggests, involves just one agent working on a task from start to finish. It uses its own reasoning, tools, and memory, without coordinating with any other agents. This is the simplest and most common way agent systems are built, and it's worth understanding well before moving on to the more complex multi-agent systems discussed next.
+A **single agent system** has one agent handling a task from start to finish, using its own reasoning, tools, and memory, without other agents.
 
-In a single agent system, one language model, equipped with a defined set of tools and following the agent loop described earlier (perceive, reason, plan, act, reflect), handles the entire task on its own. For many practical tasks, this is enough. A single, well-equipped agent with access to the right tools can handle a surprisingly wide range of tasks. These range from answering research questions using web search, to writing and debugging code, to managing a structured multi-step workflow. None of them needs other agents.
+This is the **simplest and most common** design, and it's enough for far more than people expect. One well-equipped agent can answer research questions with web search, write and debug code, or run a structured multi-step workflow.
 
-The main appeal of single agent systems is their relative simplicity. There is one central "brain" making all the decisions, one continuous stream of reasoning and memory to keep track of, and a more straightforward, easier-to-debug flow of what is happening and why. That is easier than coordinating multiple agents. For many real-world applications, a well-designed single agent, given good tools and a well-designed environment, is entirely sufficient. Adding the complexity of multiple coordinating agents (discussed next) isn't necessary or beneficial.
+Why start here?
+
+- **One "brain"** making all decisions.
+- **One stream** of reasoning and memory to follow.
+- **Much easier to debug:** when something goes wrong, there's one place to look.
+
+For many real applications, a well-designed single agent with good tools is all you need.
 
 ---
 
 ## 13. Multi-Agent Systems
 
-Multi-agent systems involve multiple separate AI agents working together. Each may have its own distinct role, area of focus, and set of tools. They coordinate with each other to accomplish a larger overall goal that might be difficult for a single agent to handle well alone.
+A **multi-agent system** has several agents working together, each with its own role, focus, and tools, to reach a bigger goal.
 
-The core idea draws an analogy to how humans organize complex work. We don't expect one person to be a genuine expert at everything involved in a large project. Instead, we assemble a team where each person specializes in a particular piece. The team as a whole coordinates and communicates to accomplish something none of them could do as well alone. Multi-agent systems apply this same idea to AI agents.
+The idea mirrors how people organize big projects: we don't expect one person to be an expert at everything, so we build a team of specialists.
 
-A common pattern is a **coordinator or manager agent** that receives the overall goal, breaks it into smaller sub-tasks, and delegates each sub-task to other, more specialized agents. For example, a manager agent might delegate a research sub-task to a dedicated research agent, a writing sub-task to a dedicated writing agent, and a fact-checking sub-task to a dedicated review agent. It then combines and coordinates all of their outputs into one final, complete result. Other patterns involve agents working more as peers. They communicate directly with each other, debate different approaches, or review and critique one another's work before a final result is settled on.
+A common setup is a **manager (coordinator) agent** that breaks the goal into sub-tasks and hands them to specialists:
 
-The potential benefits of this approach include:
+```text
+                Manager agent: "Write a market report on electric bikes"
+               /                    |                         \
+   Research agent           Writing agent              Fact-check agent
+  (finds data and sources)  (drafts the report)        (verifies every claim)
+```
 
-- **Specialization.** Each agent can be more narrowly focused, which can improve quality on that piece of work, much as a human specialist tends to be better in their area than a generalist trying to do everything.
-- **Parallel work.** Different pieces of a larger task can be worked on at the same time, rather than everything having to happen strictly one step after another.
+Other designs have agents work as **peers**: talking directly, debating approaches, or reviewing each other's work. (The next page covers these patterns in detail.)
 
-However, multi-agent systems also introduce real additional complexity and costs:
+| Benefits | Costs |
+|---|---|
+| **Specialization:** focused agents often do better work | **Coordination problems:** agents can misunderstand each other or work at cross purposes |
+| **Parallel work:** sub-tasks can run at the same time | **Higher cost:** many more model calls |
+| | **Harder debugging:** no single, clear stream of reasoning to follow |
 
-- **Coordination problems.** Agents can miscommunicate, misunderstand each other's outputs, or end up working at cross purposes toward misaligned sub-goals.
-- **Higher cost.** They are generally more expensive to run, since you are often running several separate language model calls instead of just one.
-- **Harder debugging.** They can be considerably harder to debug and understand when something goes wrong, because multiple decision-making components interact with each other. There isn't one single, clear, traceable stream of reasoning.
+**Rule of thumb:** start with a single agent. Move to multiple agents only when the task truly benefits from specialization or parallel work. Multi-agent shouldn't be the default.
 
-Because of this added complexity and cost, multi-agent systems make the most sense for large, complex tasks that benefit from real specialization or real parallel work. They shouldn't be the default choice for every agent-based project. This is especially true where a well-designed single agent, as discussed above, would handle the task perfectly well on its own.
+---
+
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **Agent** | An AI that takes actions toward a goal, not just answers |
+| **Architecture** | Model (brain) + tools + memory + orchestration + environment |
+| **Agent loop** | Observe → decide → act → observe the result, repeated |
+| **Perception** | The agent knows only what it's given or fetches |
+| **Reasoning** | Step-by-step thinking before acting |
+| **Planning** | Mapping steps ahead, staying flexible |
+| **Acting** | Real effects, so protect high-risk actions |
+| **Reflection** | "Is this working? Am I really done?" |
+| **Memory** | Short-term for the task, long-term across sessions |
+| **Environment** | What the agent can see and touch, sandboxed where needed |
+| **Lifecycle** | Start → loop → stop (with limits) → wrap up |
+| **Single vs. multi-agent** | Start simple, and add agents only when it truly helps |
+
+Next, in **Agent Patterns**, we'll look at proven, reusable ways to structure agents, such as ReAct, planner/executor, router, supervisor, and human-in-the-loop, so you don't have to invent every design from scratch.

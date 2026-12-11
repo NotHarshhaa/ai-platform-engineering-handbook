@@ -1,161 +1,332 @@
 # Advanced RAG
 
+## The Big Picture First
+
+The previous page built **basic RAG**: chunk your documents, embed them, find the closest chunks to a question, and hand them to the model. That works well for simple, single-fact questions like *"What's our refund policy?"*
+
+But real users ask harder things:
+
+- *"Compare our Q1 and Q3 sales."* The answer is spread across **several documents**.
+- *"what about the refund thing"* is a **vague** question that searches badly.
+- *"Show me the wiring diagram for part X."* The answer is an **image**, not text.
+- *"Which suppliers are connected to the vendor in that regulatory case?"* This needs **relationships**, not similar text.
+
+Basic RAG struggles with all of these. **Advanced RAG** is a toolbox of techniques that improve each stage of the pipeline:
+
+| Stage | Problem | Techniques on this page |
+|---|---|---|
+| **Before search** | The question is vague or complex | Query transformation |
+| **During search** | Answers span documents, or need context | Multi-document RAG, parent-child retrieval, recursive retrieval, Graph RAG, multi-modal RAG |
+| **After search** | Results poorly ordered, or too long | Re-ranking, context compression |
+| **Answer** | Users can't verify claims | Citation generation |
+| **Whole pipeline** | Fixed steps can't adapt | Agentic RAG |
+| **Measuring** | "Is it actually working?" | RAG evaluation |
+
+You don't need every technique. Start with basic RAG, **measure** it (Section 11), and add techniques that fix the problems you actually see.
+
+---
+
 ## 1. Multi-Document RAG
 
-Basic RAG, in its simplest form, is often explained as if you are searching through one big pile of text and pulling out a few relevant chunks. In reality, most useful RAG systems need to work across many separate documents, sometimes hundreds or thousands or more. The answer to a question might require pulling together pieces from several different documents at once.
+Simple explanations of RAG make it sound like you're searching one big pile of text. In reality, useful RAG systems search across **hundreds or thousands of separate documents**, and many answers need pieces from **several** of them.
 
-Multi-document RAG is this more realistic, more complex scenario, along with the techniques built to handle it well. Imagine you ask a question like "compare our Q1 and Q3 sales performance." The answer isn't in a single document. It requires retrieving the Q1 sales report and the Q3 sales report separately, and then combining information from both. A naive RAG system that grabs the "most similar" handful of chunks overall might end up biased toward one document over the other. It might even miss one of the needed documents entirely, if its chunks don't score quite as highly in the similarity search.
+Here's an example. *"Compare our Q1 and Q3 sales performance."* The answer needs the **Q1 report** and the **Q3 report**. A naive system that grabs the overall top 5 chunks might return 5 chunks from Q3 and none from Q1, because Q3's chunks happened to score slightly higher. The comparison is then impossible.
 
-Handling this well often involves being more deliberate about the retrieval process:
+Handling this well means being deliberate:
 
-- **Retrieving a good spread** of results across multiple relevant documents, rather than just the top handful of chunks overall.
-- **Breaking a complex question into smaller sub-questions** (which connects to query transformation, discussed below), so each sub-question can search for and retrieve the specific document it needs.
-- **Tracking and labeling which document each chunk came from** in the final context handed to the model. This lets the model reason accurately about "the Q1 report says X, while the Q3 report says Y," instead of blending information from different sources together in a confusing, unattributed way.
+- **Get a good spread** of results across the relevant documents, not just the overall top few chunks. For example, retrieve the top 3 from **each** relevant document.
+- **Break the question into sub-questions** (query decomposition, Section 4): "Q1 sales figures" and "Q3 sales figures," each with its own search.
+- **Label which document each chunk came from**, so the model can say "the Q1 report says X, while the Q3 report says Y" instead of blending sources together.
 
 ---
 
 ## 2. Parent-Child Retrieval
 
-This technique addresses a tension touched on in the earlier chunking discussion. Small chunks are great for precise search, because a short, focused chunk produces a more accurate embedding. But small chunks often lack enough surrounding context to be useful once you hand them to the AI model to generate an answer.
+The previous page described a chunking tension:
 
-Parent-child retrieval solves this by separating the "chunk used for searching" from the "chunk used for the final answer." Here is how it works:
+- **Small chunks** → precise search (a focused chunk gives a focused embedding), but **too little context** for the model to answer well.
+- **Large chunks** → plenty of context, but **blurrier** search.
 
-1. You break each document into small chunks (called "child" chunks). These are used to generate embeddings and run similarity search, since smaller, more focused chunks tend to produce more precise search matches.
-2. Alongside each small child chunk, the system keeps track of a larger surrounding chunk (the "parent"). This might be the full paragraph, section, or even the whole page that the child chunk came from.
-3. When a search happens, the system searches using the small, precise child chunks. But instead of handing just that tiny child chunk to the AI model, it retrieves and hands over the larger parent chunk that contains it.
+**Parent-child retrieval** gets the best of both by using **different chunks for searching and for answering**:
 
-This gives the model much richer surrounding context to work with. You get the best of both worlds: the precision of small-chunk search, combined with the richer context of larger passages, without compromising on either.
+1. Split documents into **small "child" chunks** (say, 2–3 sentences) and embed those for searching.
+2. For each child, remember its **larger "parent"**: the full paragraph, section, or page it came from.
+3. **Search** using the small children. But **hand the model** the parent that contains the matching child.
+
+```text
+Parent (whole section on "Refunds"):
+┌───────────────────────────────────────────────────────────┐
+│ child 1: Refunds go to the original payment method.       │
+│ child 2: Processing takes up to 14 days.   ◄── best match │
+│ child 3: Gift cards are refunded as store credit.         │
+└───────────────────────────────────────────────────────────┘
+Search matches child 2 precisely → the model receives the whole parent section.
+```
+
+The model gets the precise match **plus** the surrounding context it needs, such as the gift card exception.
 
 ---
 
 ## 3. Recursive Retrieval
 
-Recursive retrieval is a search process that doesn't stop after one round. It performs multiple rounds, where each round is informed by what was learned in the previous one. It searches, then searches again based on what was found, potentially several times, digging progressively deeper.
+**Recursive retrieval** doesn't stop after one search. It does several rounds, where each round uses what was learned in the previous one.
 
-Think about how a human researcher works on a complicated question. They rarely find the complete answer from their very first search. More often, they do an initial search, read what comes back, and notice it references something else important. They then do a follow-up search about that new thing. This might repeat several times before they have gathered everything needed to answer the original question.
+That's how a human researcher works: search, read, notice a reference to something important, search for **that**, and repeat until they have the full picture.
 
-Recursive retrieval tries to mimic this behavior programmatically. A first search might retrieve a broad, general document or a high-level chunk. The system (or the AI model itself) then examines what was retrieved. If needed, it runs a follow-up, more specific search. For example, it might search for more detail on a term or reference that showed up in the first result, or drill down from a high-level document into one of its sub-sections.
+Example:
 
-This is particularly useful for hierarchical content, like a document with a table of contents, chapters, and sub-sections. A recursive approach might first retrieve the most relevant chapter, and then perform a second, more focused search within that chapter to find the most relevant sub-section. That is better than trying to search the entire document at one level of detail all at once.
+```text
+Question: "What security certification does our payment vendor have?"
+
+Round 1: search "payment vendor" → finds "Our payment processor is PayCo (see vendor list)"
+Round 2: search "PayCo vendor profile" → finds "PayCo: ISO 27001 certified, PCI DSS Level 1"
+Answer:  "PayCo, our payment vendor, is ISO 27001 certified and PCI DSS Level 1 compliant."
+```
+
+The first search alone could never have answered this, because the certification wasn't mentioned in the same place as "payment vendor."
+
+Recursive retrieval is especially useful for **hierarchical** content, such as a manual with chapters and sub-sections. Search first for the right **chapter**, then search **within** that chapter for the right sub-section, instead of searching everything at one level of detail.
 
 ---
 
 ## 4. Query Transformation
 
-This technique is based on a simple but important observation: the way a user types their question is often not the best version of that question to use for searching a vector database. Query transformation is a family of techniques where, before running the retrieval, the system modifies, rewrites, or expands the user's original question to make the search more effective.
+The way users type questions is often **not** the best way to search. **Query transformation** improves the question **before** searching. Common techniques:
 
-There are several common approaches:
+| Technique | What it does | Example |
+|---|---|---|
+| **Query rewriting** | Turns a vague or casual question into a clear one | "what about the refund thing" → "What is the company's refund policy?" |
+| **Query expansion** | Creates several phrasings, searches with all, and merges the results | "laptop won't charge" → also search "notebook battery not charging," "power adapter fault" |
+| **Query decomposition** | Splits a complex question into simpler sub-questions | "Compare Europe vs Asia marketing spend and ROI" → (1) Europe spend, (2) Asia spend, (3) ROI of each |
+| **HyDE** | Writes a hypothetical answer, then searches with **that** | See below |
 
-- **Query rewriting** takes a vague, poorly worded, or overly casual question and rephrases it into something clearer and more specific before searching. For example, "what about the refund thing" becomes "what is the company's refund policy." This is likely to produce a much better embedding and better search results.
-- **Query expansion** generates several different phrasings or related versions of the same underlying question, searches using all of them, and combines the results. This helps catch relevant documents that use different terminology than the user's exact wording. It addresses some of the same synonym-related weaknesses discussed with semantic search.
-- **Query decomposition** breaks a complex question into simpler sub-questions. It is especially important for complicated, multi-part questions. If someone asks "how did our marketing spend in Europe compare to Asia last quarter, and which region had better ROI," this is really several questions bundled into one. Decomposing it into separate, simpler questions (the European spend, the Asian spend, and the ROI comparison), with a separate, focused search for each, tends to produce far more complete and accurate results than searching with the single bundled-up question.
-- **Hypothetical Document Embeddings (HyDE)** is a clever and slightly different technique. Instead of directly embedding the user's question and searching with it, the system first asks the AI model to generate a hypothetical, made-up example of what a good answer might look like. It then embeds and searches using that hypothetical answer instead of the original question. This works because a hypothetical answer often has more overlap in phrasing and vocabulary with the real documents you are searching than a casually worded question does.
+**HyDE (Hypothetical Document Embeddings)** is a clever one. Instead of embedding the user's short question, you first ask the model to write a **made-up example answer**, then search using the embedding of that answer:
+
+```text
+Question: "Can I bring my dog to the office?"
+
+Hypothetical answer (written by the model, may be wrong!):
+  "Our pet policy allows well-behaved dogs in designated areas on
+   Fridays, provided they are vaccinated and registered with Facilities."
+
+→ Embed THIS text and search with it.
+```
+
+Why does it work? A real policy document reads much more like that hypothetical answer than like a short casual question, so their embeddings are closer. The made-up answer is **only used for searching**. The final answer still comes from the real retrieved documents.
 
 ---
 
 ## 5. Re-ranking
 
-Re-ranking adds an extra quality-control step after the initial retrieval, but before handing the final results to the AI model.
+**Re-ranking** adds a quality-control step **after** the initial search and **before** the model sees the results.
 
-Here is the problem it solves. The fast similarity search techniques discussed earlier (the ANN search, HNSW indexes, and so on) are heavily optimized for speed, since they need to search through potentially millions of vectors in milliseconds. To achieve that speed, they make some sacrifices in how precisely they judge similarity. This means the top results from an initial fast search are usually good and relevant, but not necessarily ordered perfectly from most to least relevant.
+The problem: the fast search methods vector databases use (called approximate nearest neighbor search, covered on the next page) are optimized for **speed**, searching millions of vectors in milliseconds. The top results are usually relevant, but **not perfectly ordered**.
 
-Re-ranking addresses this with a two-step approach:
+Re-ranking is a two-stage approach:
 
-1. The fast initial search retrieves a somewhat larger batch of candidates than you will actually need. For example, it might retrieve the top 50 chunks instead of just the top 5.
-2. A second, separate, more computationally thorough model (called a re-ranker, or sometimes a "cross-encoder") examines each of those 50 candidates one at a time. It compares each directly against the original question in much more detail than the fast search could afford, and re-scores them for relevance far more accurately.
-3. Only the truly best few results, according to this more careful re-scoring, are passed along to the AI model.
+1. **Fast search** retrieves a larger candidate list. For example, the **top 50** instead of the top 5.
+2. A slower, more careful **re-ranker** model (often a **cross-encoder**) reads each candidate **together with the question** and scores how well it actually answers it.
+3. Only the **best few** after re-scoring go to the model.
 
-Why not use this more careful method for the entire search from the start? It is too slow and computationally expensive to run against millions of documents. It is only practical against a much smaller shortlist. Re-ranking gives you the best of both worlds. Fast initial search narrows millions of documents down to dozens of candidates. A slower, more careful method, applied only to that smaller shortlist, then picks the best.
+```python
+from sentence_transformers import CrossEncoder
+
+reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+
+question = "How long do refunds take?"
+candidates = vector_db.search(question, top_k=50)        # fast, rough
+scores = reranker.predict([(question, c.text) for c in candidates])
+best = [c for _, c in sorted(zip(scores, candidates), key=lambda p: p[0], reverse=True)][:5]
+```
+
+Why not use the careful method for everything? It's far too slow and expensive to run against millions of documents. It's only practical on a short list. So: **fast search narrows millions down to dozens, and careful re-ranking picks the best few.** (Hosted re-ranking APIs from providers such as Cohere and Voyage are also common.)
 
 ---
 
 ## 6. Context Compression
 
-Context compression addresses a practical constraint touched on earlier. Every AI model has a limited context window, which is a maximum amount of text it can process in one request. Even within that limit, sending unnecessarily long, bloated context tends to increase cost. It can sometimes reduce answer quality too, since important details can get buried among less relevant text.
+Every model has a limited **context window** (Week 6), and even within the limit, long bloated context costs more and can **lower** answer quality, because important details get buried.
 
-Context compression is a set of techniques for shrinking the retrieved chunks before handing them to the AI model. It keeps only the parts relevant to the specific question being asked, and discards the rest. Two common approaches are:
+**Context compression** shrinks retrieved chunks **before** they reach the model, keeping only what's relevant to **this** question.
 
-- **Extractive compression.** Out of a larger retrieved chunk, the system identifies and keeps only the sentences or passages directly relevant to the question, and trims away the rest. For example, if a retrieved chunk is a full paragraph but only one sentence in the middle answers the question, extractive compression keeps just that sentence (perhaps with a little surrounding context) instead of the entire paragraph.
-- **Using a smaller, faster AI model to summarize** each retrieved chunk down to its most essential points, before handing it to the main, more expensive model that generates the final answer. This trades a small amount of extra processing time and cost (the extra summarization step) for a meaningfully smaller, more focused final context. That can reduce the cost of the main generation step, and sometimes improve answer quality by removing distracting, irrelevant material.
+Two common approaches:
 
-The overall goal is captured well by the phrase "signal-to-noise ratio." You want to maximize the amount of useful, relevant information the model sees, relative to the total amount of text it must process. You don't want to hand over everything you retrieved, regardless of how relevant each part is.
+- **Extractive compression:** keep only the sentences that matter, and drop the rest.
+
+  ```text
+  Retrieved chunk (6 sentences about returns, shipping, warranties, and refunds)
+        ↓ keep only what answers "How long do refunds take?"
+  "Refunds are issued to the original payment method within 14 days."
+  ```
+
+- **Summarization with a smaller model:** a cheap, fast model condenses each chunk to its key points before the main (more expensive) model writes the answer. The small extra cost of summarizing is often outweighed by a much smaller, cheaper, more focused final prompt.
+
+The goal is a good **signal-to-noise ratio**: as much useful information as possible, with as little irrelevant text as possible.
 
 ---
 
 ## 7. Citation Generation
 
-We touched on citations briefly in the earlier discussion of grounding, but it's worth exploring more fully here, since it is such an important part of building trustworthy, production-quality RAG systems.
+The previous page introduced citations as part of grounding. Here's how to do them well, because they're central to **trustworthy** RAG.
 
-Citation generation is the practice of having the AI model explicitly reference which source document (and often which chunk or passage within it) supports each piece of information in its answer. It is similar to how an academic paper includes footnotes or citations pointing back to its sources.
+**Citation generation** means the model explicitly says which source (and ideally which passage) supports each claim, like footnotes in an article.
 
-This matters for a few reasons:
+Why it matters:
 
-- **User trust.** When a user can see where a claim came from, and click through to verify it against the original source, they are much more likely to trust and rely on the answer. An answer that states things confidently with no way to check them is much harder to trust.
-- **Accountability and error-catching.** If an AI model makes a mistake or misinterprets a source, clear citations make it much easier for anyone reviewing the answer to spot where things went wrong. In an unsourced answer, a subtle error might slip by unnoticed.
-- **Grounding.** A model specifically instructed to cite its sources is nudged toward using the retrieved material, instead of drifting into ungrounded, made-up territory. It has to be able to point to where each claim came from.
+- **Trust.** Users can click through and verify. An answer with no sources is much harder to trust.
+- **Catching mistakes.** If the model misreads a source, citations make the error easy to spot.
+- **Better grounding.** A model that must cite every claim is pushed to stay close to the sources instead of drifting into made-up territory.
 
-Implementing good citation generation typically involves two things. First, each retrieved chunk is labeled with an identifiable source reference during the context assembly step, discussed in the earlier RAG explanation. Second, the AI model is explicitly instructed, in its prompt, to include these source labels alongside each claim in its final answer. Citation shouldn't be left as an optional afterthought that the model may or may not choose to include.
+Doing it well takes two steps:
+
+1. During **context assembly**, label each chunk with an ID and its source (`[1] Returns Policy, p.2`).
+2. **Instruct** the model to put those IDs next to each claim, and don't leave citations optional.
+
+```text
+Answer: You can return items within 30 days of delivery [1], and refunds
+        reach your original payment method within 14 days [2]. Gift cards
+        are refunded as store credit instead [3].
+
+Sources:
+[1] Returns Policy (2026), section 1
+[2] Returns Policy (2026), section 3
+[3] Gift Card Terms (2025), section 4
+```
+
+Many teams also **check** citations automatically: does chunk [2] really say "14 days"? This is the groundedness checking you'll meet again in Week 10.
 
 ---
 
 ## 8. Multi-Modal RAG
 
-Everything discussed so far has implicitly assumed we are working with plain text documents. But a huge amount of useful information isn't just text. It is images, charts, diagrams, tables, audio, and video. Multi-modal RAG extends the whole RAG approach to work across these different types of content, not just text.
+Everything so far assumed **text**. But a lot of valuable information is in **images, charts, diagrams, tables, scanned PDFs, audio, and video**. **Multi-modal RAG** extends RAG to these.
 
-The core challenge is that the embedding process (converting content into a numeric vector representing its meaning) needs a way to handle non-text content too. This is where multi-modal embedding models come in. They are specialized models trained to convert images (or other content types) into vectors that live in the same kind of "meaning space" discussed earlier. Sometimes this is done in a way that lets you compare an image's vector directly against a text vector. A text search query can then successfully find a relevant image, or vice versa.
+The key ingredient is **multi-modal embedding models**, which turn images (and other content) into vectors in the **same meaning space** as text. Then a **text** query can find a relevant **image**, and vice versa:
 
-A practical example: imagine a RAG system built over a company's technical manuals, which include a mix of written instructions and diagrams. Multi-modal RAG would let a user ask "show me the wiring diagram for this part." The system could search across both the text and the embedded images to find the specific diagram that is relevant. It wouldn't be limited to the written text, missing the visual content entirely.
+```text
+Query: "wiring diagram for the X200 power board"
+        │ embed (text)
+        ▼
+Shared meaning space ──► closest match: [image] X200_power_wiring.png
+```
 
-Multi-modal RAG is a more complex and technically demanding area than plain text RAG, for two reasons:
+There are two common approaches:
 
-- Good multi-modal embedding models are less mature and more specialized than text embedding models.
-- Assembling a final, coherent context that mixes text and images for the AI model to reason over adds real complexity.
+| Approach | How it works |
+|---|---|
+| **Embed images directly** | A multi-modal embedding model embeds the image itself |
+| **Convert to text first** | A vision model describes each image or chart in words ("Bar chart showing Q3 revenue up 12%..."), and that description is embedded like normal text |
 
-But it is an increasingly important area, since so much useful information is locked up in non-text formats like diagrams, screenshots, charts, and scanned documents.
+Here's an example. A RAG system over technical manuals can answer *"Show me the wiring diagram for this part"* by finding the actual diagram, not just paragraphs that mention it.
+
+Multi-modal RAG is harder than text RAG:
+
+- good multi-modal embedding models are less mature and more specialized,
+- assembling a context that mixes text and images for the model to reason over adds complexity.
+
+But it's increasingly important, because so much useful knowledge lives in diagrams, screenshots, charts, and scanned documents. (Week 15 goes deeper into multimodal AI.)
 
 ---
 
 ## 9. Graph RAG
 
-Graph RAG is a meaningfully different approach to organizing and retrieving knowledge, compared to everything else discussed so far. Instead of representing your knowledge base purely as a big collection of independent text chunks with embeddings, Graph RAG represents knowledge as a "graph." This is a network of specific entities (like people, places, companies, or concepts) connected to each other by specific, labeled relationships (like "works for," "located in," or "is a subsidiary of").
+**Graph RAG** organizes knowledge differently. Instead of only a pile of independent text chunks, it builds a **knowledge graph**: a network of **entities** (people, companies, products, places) connected by **labeled relationships** ("works for," "supplies," "is located in").
 
-Why is this useful, given everything vector search already offers? Standard vector-based RAG is great at answering questions about a single, self-contained piece of information, such as "what is our refund policy." But it can struggle with questions that require understanding how multiple separate pieces of information relate to each other across a broader body of knowledge. An example is "which of our suppliers are also connected to the vendor that was involved in that recent regulatory issue." Answering this well requires understanding and traversing relationships between specific entities. It isn't enough to find chunks of text that happen to be similar in meaning to the question.
+```text
+ [Acme Corp] ──supplies──► [Globex Ltd] ──involved_in──► [2026 Safety Recall]
+      │                          ▲
+  located_in                 subsidiary_of
+      ▼                          │
+  [Germany]                [Initech Group]
+```
 
-Graph RAG builds this network of entities and relationships. It is often extracted automatically from a document collection, using an AI model that reads the documents and identifies the key entities and how they relate. When answering a question, it can then search and "traverse" this graph structure, following relevant connections between entities. It doesn't rely purely on similarity search over isolated chunks. This makes Graph RAG particularly well suited to complex, relationship-heavy domains. Examples include understanding organizational structures, tracing connections in a large investigative research project, or answering questions in a heavily interconnected knowledge domain. In these cases, understanding "how things connect" matters as much as understanding "what a specific piece of text says."
+Why bother, when vector search works so well? Vector search is great for **"what does the text say about X?"** questions. It struggles with **"how are these things connected?"** questions, like:
 
-One tradeoff to know about is that building and maintaining the graph adds extra cost and complexity, since it typically requires running an AI model over your documents to extract the entities and relationships. It tends to be worth it when relationship-style questions are central to your use case.
+> *"Which of our suppliers are connected to the vendor involved in that recent recall?"*
+
+No single chunk contains that answer. You have to **follow relationships** across many facts. Graph RAG can **traverse** the graph (Acme supplies Globex, and Globex was involved in the recall) to find it.
+
+The graph is usually built **automatically**: an AI model reads your documents and extracts entities and relationships. That's also the main **trade-off**: building and maintaining the graph costs extra time and money. It's worth it when relationship questions are central to your use case, such as organizational structures, supply chains, investigations, or research across tightly connected information.
 
 ---
 
 ## 10. Agentic RAG
 
-Agentic RAG combines RAG with the broader idea of an "AI agent." An agent is an AI system that doesn't just passively receive a question and immediately generate a response. Instead, it can make its own decisions about what steps to take, including when and how to search for information, in a more dynamic, multi-step way.
+**Agentic RAG** combines RAG with **AI agents** (Week 8): AI systems that decide their own steps.
 
-In basic RAG, the process is a fixed, predetermined pipeline: search once, retrieve chunks, hand them to the model, generate an answer, done. Agentic RAG makes this process much more flexible and dynamic. Instead of following one fixed sequence every time, the AI model itself decides, at each step, what to do next:
+Basic RAG is a **fixed pipeline**: search once, retrieve, answer, done. Agentic RAG lets the **model decide** what to do at each step:
 
-- It might decide the initial search results weren't good enough, and search again with a different, refined query.
-- It might decide the question requires checking two different knowledge bases, and search both.
-- It might decide it doesn't need to search at all, because it already knows the answer confidently.
-- It might decide to use an entirely different tool, like doing a calculation or checking a live database, alongside or instead of a document search.
+- "These results aren't good enough, so I'll search again with a better query."
+- "This question needs **both** the HR and finance knowledge bases."
+- "I already know this confidently, so no search is needed."
+- "I need a **calculation** or a **live database** lookup, not a document search."
 
-This connects closely to several of the earlier advanced techniques. An agentic system might use query transformation to decide how to rephrase its search, recursive retrieval to decide whether a follow-up search is needed, and re-ranking to evaluate whether its current results are good enough before moving on to generate a final answer. The key idea of "agentic" RAG is that these decisions aren't fixed in advance by the system's programmer. They are made dynamically, in real time, by the AI model itself, based on the situation it encounters. This gives the whole system much more flexibility to handle complex, unpredictable, multi-step questions well. The cost is that it is somewhat less predictable, and typically slower and more expensive, than a simple, fixed, single-pass RAG pipeline.
+```text
+Question: "Is our refund rate higher than last year, and why?"
+
+Agent: search refund policy docs ──► not enough
+       query analytics DB: refund rate 2025 vs 2026 ──► 4.1% → 6.3%
+       search support tickets about refunds in 2026 ──► many mention "late delivery"
+       answer: "Yes, up from 4.1% to 6.3%. Support tickets suggest late deliveries
+                are the main driver [ticket summary]."
+```
+
+The agent can use the other techniques on this page as tools: query transformation to rephrase, recursive retrieval for follow-ups, and re-ranking to judge result quality. The key difference is that these choices are made **dynamically by the model**, not fixed in advance by the developer.
+
+**Trade-offs:** much more flexible for complex, multi-step questions, but **less predictable**, and usually **slower and more expensive** than a simple single-pass pipeline. Use it when your questions truly need it.
 
 ---
 
 ## 11. RAG Evaluation
 
-With all these different techniques and moving pieces, an important practical question comes up: how do you know if your RAG system is working well? RAG evaluation is the set of methods and metrics used to systematically measure the quality of a RAG system. It replaces informally trying a few questions and eyeballing whether the answers seem reasonable.
+With so many moving parts, how do you know your RAG system is actually good? **RAG evaluation** replaces "try a few questions and eyeball the answers" with systematic measurement.
 
-Good RAG evaluation generally looks at quality from a few distinct angles, because a RAG system has several components that can each fail in their own way:
+A RAG system can fail at **different stages**, so you measure each one:
 
-- **Retrieval quality** asks whether the system found the right, relevant chunks of information in the first place. If the retrieval step fails to find the relevant document, it doesn't matter how good the AI model is at generating text. It won't have the right information to work with. This is often measured with metrics that check whether the correct, known-relevant documents show up in the retrieved results, and how highly they are ranked.
-- **Faithfulness** (also called groundedness) asks whether the final generated answer accurately reflects what the retrieved source material said, without adding unsupported claims or distorting the source. This directly measures how well the system avoids hallucination. An unfaithful answer might sound fluent and confident, but not align with the source material it was supposed to be grounded in.
-- **Answer relevance** asks a related but distinct question: does the generated answer address what the user asked, even if it is perfectly faithful to the retrieved sources? An answer can be completely accurate relative to its sources, and still fail to address the user's specific question. This might happen because retrieval brought back subtly wrong information, or because the model wandered off-topic while generating its response.
+| What to measure | Question it answers | If it's low… |
+|---|---|---|
+| **Retrieval quality** | Did we find the right chunks? | Fix chunking, embeddings, hybrid search, re-ranking |
+| **Faithfulness** (groundedness) | Does the answer stick to what the sources say? | Fix prompts and grounding instructions |
+| **Answer relevance** | Does the answer actually address the question? | Fix query handling and prompts |
 
-In practice, teams evaluate these dimensions in a few common ways:
+Retrieval quality is often measured with metrics such as:
 
-- **Human evaluation** has people manually review a sample of the system's answers and rate them. This tends to be the most reliable and trustworthy method, but it is slow and expensive to do at scale.
-- **Using another, separate AI model as a judge** has become increasingly popular. A capable language model is given the question, the retrieved context, and the generated answer, and asked to score things like faithfulness and relevance against a clear set of criteria. This scales much better than pure human evaluation, though it is generally considered somewhat less reliable than careful human judgment.
-- **Automated benchmark datasets** are made up of predefined questions with known correct answers and known relevant source documents. They allow consistent, repeatable testing as you change your system over time. They help you see whether a specific change, like switching to a different embedding model or adding re-ranking, improved things or made them worse. You aren't relying on a vague, subjective sense of "it feels better now."
+- **Recall@k:** of the chunks that **should** have been found, what fraction appeared in the top k?
+- **Precision@k:** of the top k chunks retrieved, what fraction were actually relevant?
+- **MRR (Mean Reciprocal Rank):** how high up the list does the first correct chunk appear?
 
-Ultimately, RAG evaluation matters because a RAG system has many moving, interacting parts: chunking strategy, embedding model choice, retrieval method, re-ranking, and prompt design. Without systematic evaluation, it is hard to know which piece is working well, which is causing problems, and whether a change you are considering will make the overall system better or worse.
+For example, if the correct chunk is ranked 1st for one question, 2nd for another, and missing for a third, retrieval is working sometimes, and the third question shows exactly where to look.
+
+Three common ways to evaluate:
+
+| Method | Pros | Cons |
+|---|---|---|
+| **Human evaluation** | Most trustworthy | Slow and expensive |
+| **LLM-as-judge**: a capable model scores faithfulness and relevance using clear criteria | Scales to thousands of answers | Somewhat less reliable than careful humans |
+| **Benchmark test sets**: fixed questions with known answers and known correct sources | Repeatable, so you can compare before and after a change | Takes effort to build, and must be kept up to date |
+
+Open-source tools such as Ragas, and the observability platforms you'll meet in Week 10, help automate this.
+
+Why it matters so much: chunking, embedding model, retrieval method, re-ranking, and prompts all interact. Without measurement, you can't tell which part is failing, or whether a change (like switching embedding models or adding re-ranking) actually **helped** or quietly made things worse.
+
+---
+
+## Putting It All Together
+
+| Technique | Fixes | One-line idea |
+|---|---|---|
+| **Multi-document RAG** | Answers spread across files | Retrieve a spread, and label sources |
+| **Parent-child retrieval** | Precise search but too little context | Search small, answer with the big surrounding section |
+| **Recursive retrieval** | One search isn't enough | Search, read, search again |
+| **Query transformation** | Vague or complex questions | Rewrite, expand, decompose, or use HyDE |
+| **Re-ranking** | Results poorly ordered | Fast search for 50, careful re-rank down to 5 |
+| **Context compression** | Long, noisy context | Keep only the relevant sentences |
+| **Citation generation** | Unverifiable answers | Label chunks, and require citations |
+| **Multi-modal RAG** | Knowledge in images and charts | Embed images, or describe them as text |
+| **Graph RAG** | "How are these connected?" questions | Follow relationships in a knowledge graph |
+| **Agentic RAG** | Fixed pipelines can't adapt | Let an agent decide when and how to retrieve |
+| **RAG evaluation** | "Is it working?" | Measure retrieval, faithfulness, and relevance |
+
+The key idea: **start simple, measure, then add the technique that fixes the problem you actually see.**
+
+Next, in **Vector Databases**, we'll look at the specialized databases that store and search embeddings at scale: how they work inside, the popular options (Pinecone, Qdrant, Chroma, Weaviate, Milvus, FAISS, pgvector), and the indexing tricks that make searching millions of vectors take milliseconds.

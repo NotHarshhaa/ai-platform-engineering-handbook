@@ -5,205 +5,343 @@ weight: 72
 toc: true
 ---
 
+## The Big Picture First
 
-*A note before you start: this is one of the fastest-moving areas covered in this course. Frameworks are renamed, merged, and retired quickly, so check each project's current documentation before choosing one for real work.*
+On the first page this week you saw that an agent is, at its heart, a loop: the model decides, a tool runs, the result goes back, repeat. On the second page you saw patterns for organizing agents. You *could* build all of that yourself in plain Python, and for learning, it's worth doing once.
+
+But real agents need more: connecting to different model providers, defining tools, saving state, pausing for human approval, tracing what happened, coordinating several agents, and so on. **Agent frameworks** are libraries that handle this plumbing so you can focus on what your agent actually does.
+
+A helpful analogy: you can build a website with raw HTML and hand-written server code, or you can use a web framework like Django or FastAPI (Week 2) that handles routing, requests, and validation for you. Agent frameworks play the same role for agents.
+
+> **Important note:** this is one of the **fastest-moving** areas in the whole course. Frameworks are renamed, merged, and retired quickly. Use this page to understand the **landscape and the trade-offs**, then check each project's current documentation before choosing one for real work.
+
+Here's a map of the frameworks on this page:
+
+| Framework | Language | Style | Best known for |
+|---|---|---|---|
+| **LangChain** | Python, JS | Building blocks | Huge library of integrations |
+| **LangGraph** | Python, JS | Graph (low-level) | Precise control, production reliability |
+| **AutoGen** → **Microsoft Agent Framework** | Python, .NET | Conversation / multi-agent | Agents that talk to each other |
+| **CrewAI** | Python | Role-based teams | Easy multi-agent "crews" |
+| **OpenAI Agents SDK** | Python, TS | Lightweight | Agents, handoffs, guardrails, tracing |
+| **Google ADK** | Python, Go, TS, Java, Kotlin | Structured hierarchies | Enterprise structure, built-in evaluation |
+| **Semantic Kernel** → **Microsoft Agent Framework** | C#, Python, Java | Plugins | Enterprise and Microsoft ecosystems |
+| **PydanticAI** | Python | Type-safe | Validated, structured outputs |
+| **SmolAgents** | Python | Minimal | "Code agents" |
+| **Agno** | Python | Lightweight | Simple, fast, production tooling |
+| **DSPy** | Python | Declarative | Automatically optimizing prompts |
+| **Mastra** | TypeScript | Web-focused | Agents inside JS/TS web apps |
+| **Atomic Agents** | Python | Small, explicit pieces | Transparency and control |
+
+---
 
 ## 1. LangChain
 
-LangChain is one of the earliest and most widely known frameworks in this space. It is often the first name beginners meet when they start learning about building with language models. At its core, LangChain provides a large collection of standardized building blocks:
+**LangChain** is one of the earliest and best-known frameworks, and often the first one beginners meet. It provides a large set of **standardized building blocks**:
 
-- A consistent way to connect to many different language models.
-- A consistent way to define and use tools.
-- A consistent way to work with document loading and retrieval (connecting back to the RAG concepts covered earlier).
-- Pre-built patterns for common agent loops.
+- one consistent way to connect to many different models,
+- one consistent way to define and use tools,
+- tools for loading documents and doing retrieval (RAG, Week 7),
+- ready-made patterns for common agent loops.
 
-The real value LangChain offers is this standardization and breadth. Instead of learning a different way to connect to OpenAI's models, Anthropic's models, and Google's models, LangChain gives you one consistent interface that works across all of them. It also comes with hundreds of ready-made integrations to tools, databases, and services that other developers have already built and shared. This makes it a fast way to get an initial working prototype running, especially for beginners, because so much of the "glue code" connecting different pieces has already been written for you.
+Its biggest value is **standardization and breadth**. Instead of learning a different way to call OpenAI, Anthropic, and Google models, you use one interface for all of them. There are also hundreds of ready-made integrations with tools, databases, and services, so you can get a prototype running fast.
 
-The tradeoff, which experienced developers often mention, is that LangChain's abstractions can feel like a lot of extra layers between you and what is happening underneath. That can make it harder to debug or customize once you need very precise control over your agent's behavior. Because of this, LangChain is often described as a good starting point for connecting models and tools together. More precise control over the agent's decision-making loop is increasingly handled by its sister framework, LangGraph, discussed next.
+**The trade-off:** experienced developers often say LangChain's abstractions add many layers between you and what's actually happening, which can make debugging and fine-grained customization harder. These days, LangChain is commonly used for connecting models and tools, while precise control of the agent's decision loop is handled by its sister framework, **LangGraph**.
 
 ---
 
 ## 2. LangGraph
 
-LangGraph is built by the same company as LangChain. It exists to solve a problem that LangChain's original, simpler approach struggled with. Real-world agent behavior is often not a simple, straight line from start to finish. It involves loops, branches, and decisions that depend on what happened earlier.
+**LangGraph** comes from the same company as LangChain. It solves a problem LangChain's original, simpler approach struggled with: real agent behavior isn't a straight line. It has **loops, branches, and decisions** that depend on earlier results.
 
-LangGraph's core idea is to represent an agent's entire workflow as a graph. Picture a flowchart made up of "nodes" (individual steps, like calling the language model, using a tool, or making a decision) connected by "edges" (the paths from one step to the next). Unlike a simple flowchart that only goes in one direction, LangGraph's graphs can loop back on themselves and branch conditionally based on what happened at an earlier step. An agent can revisit a decision, try something again, or take a different path depending on the results it sees. This mirrors how real, complex agent behavior needs to work.
+LangGraph represents an agent's workflow as a **graph**: a flowchart made of **nodes** (steps, such as calling the model, running a tool, or making a decision) connected by **edges** (paths between steps). Unlike a simple one-way flowchart, LangGraph's graphs can **loop back** and **branch conditionally**:
 
-LangGraph is considered a "low-level" framework. It gives you fine, precise control over how your agent's loop behaves, instead of hiding that logic behind convenient but less flexible shortcuts. It is particularly well regarded for building agents that need to:
+```text
+        ┌──────────────┐
+  start ─►  call model  ├──── wants a tool? ──yes──► run tool ─┐
+        └──────▲───────┘                                       │
+               └───────────────────────────────────────────────┘
+                              │ no
+                              ▼
+                             end
+```
 
-- Run for a long time.
-- Maintain their state reliably, even if something restarts partway through.
-- Pause and wait for a human to review or approve a step before continuing (called "human-in-the-loop").
-- Coordinate multiple agents working together.
+LangGraph is a **low-level** framework. It gives you precise control instead of hiding logic behind shortcuts. It's especially well regarded for agents that need to:
 
-Because of this focus on precise control and production reliability, LangGraph is widely used by companies building serious, production-grade agent systems. It reached its stable 1.0 release in October 2025. It does come with a steeper learning curve for beginners than some of the simpler frameworks covered here.
+- run for a long time,
+- **save state reliably** and resume after a restart (often called checkpointing),
+- **pause for human approval** before continuing (human-in-the-loop, from the previous page),
+- coordinate multiple agents (such as the supervisor and hierarchical patterns).
+
+Because of this focus on control and reliability, LangGraph is widely used for production agent systems. It reached its stable **1.0** release in October 2025. The trade-off is a **steeper learning curve** than simpler frameworks.
 
 ---
 
 ## 3. AutoGen
 
-AutoGen is a framework developed by Microsoft. Its defining focus, from the start, has been multi-agent conversations. This means multiple separate AI agents talking to each other, back and forth, to solve a problem together, rather than a single agent working alone.
+**AutoGen** is Microsoft's framework built around **multi-agent conversations**: several agents talking back and forth to solve a problem together, like participants in a group chat.
 
-The central concept in AutoGen is representing each agent as a "conversational" participant, similar to participants in a group chat. For example:
+For example:
 
-- One agent might act as an "assistant" that writes code.
-- Another might act as a "critic" that reviews and challenges that code.
-- Another might act as a "user proxy" representing the human's interests.
+- an **assistant** agent writes code,
+- a **critic** agent reviews and challenges it,
+- a **user proxy** agent represents the human (and can run the code).
 
-These agents have an actual back-and-forth conversation, proposing solutions, critiquing them, and revising them, before arriving at a final result. This mimics how a team of human collaborators might hash out a problem through discussion, rather than each person working in isolation.
+They discuss, critique, and revise until they reach a result. This suits tasks that benefit from **debate-and-refine**, like code generation and review. It's the Debate and Reflection patterns from the previous page, built into a framework.
 
-This design made AutoGen well suited to tasks that benefit from a debate-and-refine dynamic. Code generation and review is one example. A separate "critic" agent catching mistakes before an answer is finalized tends to produce more reliable results than a single agent generating code once and stopping.
-
-**An important update:** AutoGen is no longer where new development happens. Microsoft has placed it in maintenance mode, which means it receives bug fixes and security patches but no new features. The recommended path for new projects is Microsoft Agent Framework, which combines AutoGen's multi-agent orchestration ideas with the enterprise features of Semantic Kernel (covered in the Semantic Kernel section below). Microsoft Agent Framework reached its 1.0 release in April 2026. The concepts you learn from AutoGen, such as agents with roles that converse and critique each other, still carry over to the newer framework.
+> **Important update:** AutoGen is now in **maintenance mode**. It gets bug fixes and security patches, but no new features. Microsoft's recommended path for new projects is **Microsoft Agent Framework**, which combines AutoGen's multi-agent ideas with Semantic Kernel's enterprise features (see below). Agent Framework reached its **1.0** release in April 2026, for .NET and Python. The concepts you learn from AutoGen, such as role-based agents that converse and critique each other, carry straight over.
 
 ---
 
 ## 4. CrewAI
 
-CrewAI takes the general idea of multi-agent collaboration and wraps it in an approachable, role-based metaphor. Instead of thinking about "nodes and edges" or abstract conversational participants, CrewAI has you think about building a "crew" of AI agents. Each has a defined role, a specific goal, and a backstory, and they work together like a team of human employees with clearly assigned job responsibilities.
+**CrewAI** wraps multi-agent collaboration in a friendly, **role-based** metaphor. Instead of thinking in graphs or conversations, you build a **crew**, a team where each agent has a **role**, a **goal**, and a **backstory**, like employees with job descriptions.
 
-In CrewAI, you typically do the following:
+A minimal example:
 
-1. Define each agent with a specific role (like "researcher" or "writer").
-2. Give it a clear goal (like "find the most accurate and current statistics on this topic").
-3. Give it a brief backstory that helps shape how it approaches its work (like "you are a meticulous, detail-oriented analyst who double-checks every fact").
-4. Define the specific tasks that need to get done, and assign them to the appropriate agents in your crew.
+```python
+from crewai import Agent, Task, Crew
 
-The framework then handles coordinating each agent's output and passing it along to the next step in the process.
+researcher = Agent(
+    role="Researcher",
+    goal="Find accurate, current statistics on electric bike sales",
+    backstory="A meticulous analyst who double-checks every number.",
+)
+writer = Agent(
+    role="Writer",
+    goal="Turn research into a clear one-page summary",
+    backstory="A plain-English writer who avoids jargon.",
+)
 
-CrewAI has become popular particularly among developers who find this role-based, team-oriented way of thinking more intuitive and quicker to reason about than lower-level graph-based or conversation-based approaches. It maps naturally onto how people already think about organizing a team to accomplish a project. It is often chosen by developers who want a working multi-agent system up and running quickly, with less of the low-level configuration that a framework like LangGraph requires. The exchange is somewhat less fine-grained control over the exact underlying mechanics.
+research = Task(description="Research 2026 e-bike sales trends.",
+                expected_output="Bullet list of key stats with sources.",
+                agent=researcher)
+summary = Task(description="Write a one-page summary from the research.",
+               expected_output="A short, readable report.",
+               agent=writer)
+
+crew = Crew(agents=[researcher, writer], tasks=[research, summary])
+result = crew.kickoff()
+```
+
+The steps are: define agents (role, goal, backstory), define tasks and assign them, then let the crew run. CrewAI handles passing each agent's output to the next.
+
+CrewAI is popular because the team metaphor is **intuitive**, and you can get a multi-agent system running **quickly**. The trade-off is **less fine-grained control** than a low-level framework like LangGraph.
 
 ---
 
 ## 5. OpenAI Agents SDK
 
-The OpenAI Agents SDK is OpenAI's own official framework, built to work smoothly with their models and their approach to tool-calling and agent behavior. Since it comes from the same company that built the underlying language models, it tends to have particularly tight, well-supported integration with OpenAI-specific features, like their built-in tools for web search, code execution, and file handling.
+The **OpenAI Agents SDK** is OpenAI's official agent framework. Because it comes from the model maker, it integrates especially well with OpenAI's features, such as built-in web search, code execution, and file tools.
 
-The design philosophy behind this SDK leans toward being lightweight and straightforward compared to larger, more sprawling frameworks like LangChain. It focuses on a small set of clean, well-documented core building blocks:
+Its philosophy is **lightweight and simple**. It focuses on a small set of core building blocks:
 
-- **Agents.**
-- **Tools.**
-- **Handoffs** between multiple agents.
-- **Guardrails** for checking inputs and outputs.
+- **Agents:** a model plus instructions plus tools.
+- **Tools:** Python functions the agent can call.
+- **Handoffs:** one agent passing the conversation to another (the idea it inherited from OpenAI's earlier Swarm experiment, mentioned on the previous page).
+- **Guardrails:** checks on inputs and outputs.
 
-It avoids piling on a huge number of extra abstractions or third-party integrations. It also includes built-in support for tracing and debugging an agent's behavior. That is valuable for understanding what your agent did and why during a run, rather than treating it as an afterthought. A separate JavaScript/TypeScript version exists too.
+It also has **built-in tracing**, so you can see exactly what your agent did and why. Here's how little code a basic agent needs:
 
-Because it is built and maintained by OpenAI directly, this SDK is a natural choice for developers already committed to building on OpenAI's models, who want the most direct, well-supported path to OpenAI's agent-related features. Like most modern frameworks, it can generally be adapted to work with other model providers if needed.
+```python
+from agents import Agent, Runner, function_tool
+
+@function_tool
+def get_weather(city: str) -> str:
+    """Get the current weather for a city."""
+    return f"It's 18°C and cloudy in {city}."   # call a real API here
+
+agent = Agent(
+    name="Travel helper",
+    instructions="Help users plan their day. Use tools for live data.",
+    tools=[get_weather],
+)
+
+result = Runner.run_sync(agent, "Should I take an umbrella in Paris today?")
+print(result.final_output)
+```
+
+It's a natural choice for teams building on OpenAI models, and it can be adapted to work with other providers. A JavaScript/TypeScript version also exists.
 
 ---
 
 ## 6. Google ADK
 
-Google ADK (Agent Development Kit) is Google's own official, open-source framework for building agents. It is designed with a particular emphasis on making agent development feel more like traditional, structured software engineering, rather than a looser, more experimental process. It is also the same underlying framework that powers some of Google's own production agent products, which speaks to it being built for serious, enterprise-scale use.
+**Google ADK (Agent Development Kit)** is Google's official open-source agent framework. It aims to make agent development feel like **structured software engineering**, and it powers some of Google's own production agent products.
 
-A distinctive feature of ADK is its clear support for different types of agents working together in defined structures. It explicitly distinguishes between:
+ADK clearly separates different **types of agents**:
 
-- **"LLM agents,"** the reasoning "brains" that make decisions.
-- **"Workflow agents,"** which follow more fixed, predictable sequences of steps.
-- **Custom agents** that you define yourself.
+- **LLM agents:** reasoning "brains" that make decisions.
+- **Workflow agents:** follow fixed, predictable sequences (run in order, in parallel, or in a loop).
+- **Custom agents:** your own logic.
 
-It gives you structured ways to combine these into hierarchies, where a top-level agent can coordinate and delegate to more specialized sub-agents beneath it. It also comes with a built-in evaluation framework, letting you systematically test how well your agent is performing (connecting back to the RAG evaluation ideas discussed earlier, applied to agent behavior). It has strong support for artifact handling too, letting agents manage files, images, and other documents as part of their work.
+You combine these into **hierarchies**, where a top-level agent delegates to sub-agents (the hierarchical pattern from the previous page). ADK also includes a **built-in evaluation framework** for systematically testing agent behavior (similar in spirit to RAG evaluation from Week 7), and good support for handling **artifacts** such as files and images.
 
-ADK is optimized for, and works especially smoothly with, Google's Gemini models and Google Cloud infrastructure. But it is designed to be model-agnostic and can work with other model providers too. It is no longer Python-only, since it is also available in other languages such as Java, Go, and TypeScript. It is a strong choice for teams already building within the Google Cloud ecosystem, or teams that want a more structured, enterprise-oriented approach to organizing multi-agent hierarchies with built-in evaluation tooling.
+ADK works especially smoothly with Google's **Gemini** models and **Google Cloud**, but it's designed to work with other models too. It's available in **Python, Go, TypeScript, Java, and Kotlin**. It's a strong choice for teams in the Google Cloud ecosystem, or anyone wanting a structured, enterprise-style approach with built-in evaluation.
 
 ---
 
 ## 7. Semantic Kernel
 
-Semantic Kernel is Microsoft's other major entry in this space. It is distinct from AutoGen, covered above. Its most distinctive characteristic is that it is built to work across multiple programming languages, notably C#, Python, and Java. This sets it apart from many other frameworks in this list that are built primarily around a single language, usually Python.
+**Semantic Kernel** is Microsoft's other major framework, separate from AutoGen. Its standout feature is **multi-language support**: C#, Python, and Java. Most frameworks are Python-first.
 
-This multi-language support made Semantic Kernel a natural fit for organizations, especially larger enterprises, that already have significant existing software in C# or Java and want to add AI agent capabilities into that codebase. They avoid introducing an entirely separate Python-based system alongside it. The core concepts in Semantic Kernel revolve around:
+That made it a natural fit for enterprises with large existing **C# or Java** codebases that wanted to add AI agents **without** introducing a separate Python system. Its core concepts:
 
-- **"Plugins,"** reusable pieces of functionality an agent can call, similar to tools in other frameworks.
-- **"Planners,"** components that help figure out the sequence of steps needed to accomplish a goal.
-- **"Connectors,"** standardized ways to link up to different AI models and external services.
+- **Plugins:** reusable functions the agent can call (like tools in other frameworks).
+- **Planners:** components that work out the steps needed to reach a goal.
+- **Connectors:** standard ways to link to different AI models and services.
 
-Semantic Kernel was generally positioned as an enterprise-friendly framework, with a strong emphasis on security, compliance, and integration with existing enterprise software systems. That made it a natural choice for larger, more traditionally structured organizations building AI agents into established business software, particularly in Microsoft-centric technology environments.
+Semantic Kernel was positioned as enterprise-friendly, with a strong focus on security, compliance, and integration with existing business systems, especially in Microsoft-centric environments.
 
-**An important update:** Semantic Kernel is now in maintenance mode, like AutoGen. It receives critical fixes and security patches, but new capabilities are going into Microsoft Agent Framework instead. Microsoft describes Agent Framework as the successor to both Semantic Kernel and AutoGen, built by the same teams. Existing Semantic Kernel projects keep working, and Microsoft has said it plans no breaking changes, but new projects should generally start with Agent Framework. The ideas in this section, such as plugins, connectors, and enterprise integration, are still useful to understand, because they carry over into the newer framework.
+> **Important update:** like AutoGen, Semantic Kernel is now in **maintenance mode**: bug fixes, security patches, and stability updates, but no new features. Microsoft describes **Microsoft Agent Framework** as the successor to **both** Semantic Kernel and AutoGen, built by the same teams. Microsoft has said no breaking changes are planned for existing projects, and it provides migration guides. New projects should generally start with Agent Framework. The ideas here (plugins, connectors, enterprise integration) carry over directly.
 
 ---
 
 ## 8. PydanticAI
 
-PydanticAI comes from the team behind Pydantic, a hugely popular Python library widely used for validating and structuring data. It makes sure the data flowing through your program is in the shape and format you expect, and catches errors early if it isn't. PydanticAI brings that same philosophy into building AI agents.
+**PydanticAI** comes from the team behind **Pydantic**, the hugely popular Python library for validating data (which you used in Week 2). It brings the same philosophy to agents: **type safety and structure**.
 
-The core appeal of PydanticAI is type safety and structure. When you are building an agent, you often want to be very sure about the shape of data coming out of the language model. For example, you want to make sure a response is a valid, well-structured piece of data with the specific fields you expect, not loose, unstructured text that you have to hope is formatted correctly. PydanticAI leans on Pydantic's existing, well-established data validation approach to make this reliable and predictable. It catches structural problems clearly and early, rather than letting malformed data silently cause confusing bugs deeper in your application.
+When an agent's output feeds into other code, you want to be **sure** of its shape: the right fields and the right types, not loose text you hope is formatted correctly. PydanticAI uses Pydantic models to define exactly what you expect, and validates the model's output against them. Problems are caught early and clearly, instead of causing confusing bugs deeper in your app.
 
-Because it is built by the same team behind such a widely trusted Python library, PydanticAI tends to appeal to developers who already value strong typing and predictable, well-validated data structures. They want that same rigor extended naturally into their agent-building work, rather than feeling bolted on as an afterthought.
+```python
+from pydantic import BaseModel
+
+class Ticket(BaseModel):
+    category: str        # "billing", "technical", ...
+    urgent: bool
+    summary: str
+
+# A PydanticAI agent configured with Ticket as its output type
+# returns a validated Ticket object, not free text.
+```
+
+It appeals to developers who value **strong typing and predictable data** and want that rigor built into their agent code from the start.
 
 ---
 
 ## 9. SmolAgents
 
-SmolAgents comes from Hugging Face, a company well known and respected in the open-source AI community. Its design philosophy is captured by its name. It aims to be small, simple, and minimal, in direct contrast to some of the larger, more feature-heavy frameworks discussed here.
+**SmolAgents** comes from **Hugging Face**. As the name suggests, it aims to be **small, simple, and minimal**, in contrast to larger, feature-heavy frameworks.
 
-One distinctive idea in SmolAgents is its emphasis on what are sometimes called "code agents." Instead of working by selecting from a fixed, predefined list of tools one at a time, a code agent has the language model write and execute actual code (usually Python) to accomplish its goal. The reasoning is that writing real code tends to be a more flexible and powerful way for an agent to solve problems. It isn't constrained to a fixed menu of predefined tool functions. Code can combine logic, loops, and calculations far more freely than a rigid, predefined tool-calling structure typically allows.
+Its distinctive idea is **code agents**. Instead of picking one tool at a time from a fixed list, the model **writes and runs Python code** to reach its goal:
 
-SmolAgents tends to appeal to developers who want to deeply understand what their agent framework is doing under the hood, without wading through a large, complex codebase full of layers of abstraction. It also appeals to those drawn to the more flexible, code-first approach to giving an agent real capability, instead of agents restricted to a narrower, more rigidly predefined set of tool calls. Because code agents run code the model writes, it is important to run them in a sandboxed environment, as discussed in the Tool Calling material.
+```python
+# Instead of three separate tool calls, a code agent might write:
+prices = [get_price(item) for item in ["apples", "bread", "milk"]]
+total = sum(prices)
+print(f"Total: {total:.2f}")
+```
+
+Code can combine logic, loops, and calculations far more freely than a rigid one-tool-at-a-time approach.
+
+SmolAgents appeals to developers who want to **understand exactly what's happening** without wading through layers of abstraction, and who like the flexibility of code-first agents.
+
+> **Safety note:** because code agents run code the model writes, always run them in a **sandbox** (an isolated environment with restricted access). Week 9's Tool Calling page explains why in more detail.
 
 ---
 
 ## 10. Agno
 
-Agno (previously known as Phidata, before it was rebranded) is a Python framework whose central selling point is a strong focus on being lightweight, fast, and simple to work with. Its own documentation and community discussions repeatedly emphasize that it avoids some of the more complex abstractions (like the graph-based structures used in LangGraph) in favor of writing agents using plain, straightforward Python.
+**Agno** (previously called **Phidata**) is a Python framework focused on being **lightweight, fast, and simple**. It avoids complex abstractions like graphs in favor of writing agents in plain, straightforward Python.
 
-Agno provides a broad set of built-in capabilities out of the box:
+Out of the box, it provides:
 
-- **Many model providers,** so you are not locked into one company's models.
-- **Built-in memory and knowledge management** (connecting back to the RAG concepts discussed earlier).
-- **Multimodal support,** meaning native handling of content beyond text, like images, audio, and video.
-- **Teams and workflows.** You can combine individual agents into coordinated "teams" that work together. You can also use more deterministic, rule-based "workflows" for situations where you want more predictable, structured control rather than letting an agent decide everything dynamically.
+- **Many model providers**, so you're not locked into one.
+- **Built-in memory and knowledge** (RAG, Week 7).
+- **Multimodal support:** images, audio, and video, not just text.
+- **Teams and workflows:** combine agents into coordinated teams, or use more predictable, rule-based workflows when you want structured control.
 
-A big part of Agno's appeal, especially as it has grown in popularity, is its emphasis on production-readiness. It includes tooling for deploying, monitoring, and scaling agents once you have moved past the prototyping phase, instead of being purely a toolkit for quick experiments. This combination of a simple, minimal core developer experience with serious production infrastructure has made it an increasingly popular choice among developers who found some of the older, more established frameworks unnecessarily heavy or complicated for what they were trying to build.
+A big part of its appeal is a focus on **production-readiness**, with tooling for deploying, monitoring, and scaling agents. This combination of a simple core with production infrastructure has made it popular with developers who found older frameworks too heavy.
 
 ---
 
 ## 11. DSPy
 
-DSPy takes a different, more academically rooted approach than everything else on this list, and the underlying idea is worth understanding because it is quite clever. Most agent frameworks assume you will write your prompts (the instructions and wording given to the language model) mostly by hand, through trial and error, gradually tweaking the wording until you get good results. DSPy instead treats prompt-writing more like a machine learning problem that can be automatically optimized. It doesn't expect a human to painstakingly hand-tune it through guesswork.
+**DSPy** takes a very different, more research-oriented approach, and the idea behind it is clever.
 
-With DSPy, you define what you want your agent or pipeline to accomplish in a more structured, declarative way. You specify the inputs, the desired outputs, and some examples of good performance. DSPy's underlying system then automatically experiments with and refines the prompt wording and structure sent to the language model. It searches for the version that produces the best measured results according to your criteria. You aren't manually guessing and rewriting prompts over and over.
+Most frameworks assume **you** write the prompts by hand, tweaking wording through trial and error. DSPy treats prompt-writing as something that can be **automatically optimized**, like training a machine learning model.
 
-This makes DSPy a particularly interesting choice when getting the best possible, most reliable performance on a specific, well-defined task really matters. It suits cases where you are willing to invest extra upfront effort in defining clear examples and evaluation criteria, in exchange for a more rigorous, systematic, and often more effective process than manual prompt tweaking. It tends to appeal more to developers and researchers with a background in machine learning practices, since its whole approach is about treating prompt design as something to be measured and optimized, rather than a hand-crafted, conversational style.
+With DSPy, you:
+
+1. Declare **what** you want: the inputs, the outputs, and a short description (DSPy calls this a "signature").
+2. Provide **examples** of good results and a **metric** to measure quality.
+3. Let DSPy's **optimizer** automatically try different prompt wordings and example selections, keeping whatever scores best on your metric.
+
+```python
+import dspy
+
+# "Given a support email, produce a category and a short summary"
+classify = dspy.Predict("email -> category, summary")
+```
+
+You describe the task, and DSPy figures out the best prompt for it, instead of you guessing.
+
+DSPy shines when you need the **best possible performance on a well-defined task** and are willing to invest upfront in examples and evaluation criteria. It especially appeals to people with a machine learning background, since it treats prompts as something to **measure and optimize**. (Week 10's LLMOps material returns to this idea of measurable prompt optimization.)
 
 ---
 
 ## 12. Mastra
 
-Mastra fills a distinctive niche in this list for a simple but important reason. It is built specifically for TypeScript and the broader JavaScript ecosystem, whereas most of the other frameworks covered here (LangChain, CrewAI, Agno, DSPy, SmolAgents) are primarily Python-based. (Some others, like the OpenAI Agents SDK and Google ADK, now also offer TypeScript versions.) This matters in practice because a huge amount of real-world web application development happens in JavaScript and TypeScript. Teams building agents that need to plug into an existing web app, with real-time streaming responses and modern web deployment, often find a Python-based framework awkward alongside their existing codebase.
+**Mastra** is built for **TypeScript and the JavaScript ecosystem**, while most frameworks here are Python-first. (A few others, like the OpenAI Agents SDK and Google ADK, now also have TypeScript versions.)
 
-Mastra provides the now-familiar set of core agent-building pieces:
+This matters because a huge amount of web development happens in JavaScript and TypeScript. Teams adding agents to an existing web app often find a separate Python service awkward.
 
-- **Agents** that can use tools and decide their own sequence of actions.
-- **Workflows** for more structured, multi-step processes.
-- **Built-in memory** for maintaining context across conversations.
-- **Support for retrieval-augmented generation.**
+Mastra provides the familiar pieces:
 
-It also puts a real emphasis on things especially relevant to web developers, like straightforward integration with popular frontend frameworks, real-time streaming of an agent's responses into a user interface, and deployment options tailored to common modern web hosting platforms.
+- **Agents** that use tools and decide their own steps.
+- **Workflows** for structured, multi-step processes.
+- **Built-in memory** across conversations.
+- **RAG support.**
 
-Mastra has grown a meaningful, dedicated following, particularly among web development teams who want to build AI agents using the same language and tooling ecosystem they already use for the rest of their application. That means they don't need to introduce and maintain a separate Python-based service just to add agent capabilities to an otherwise all-JavaScript product.
+It also focuses on things web developers care about: easy integration with popular frontend frameworks, **streaming** agent responses into the user interface in real time, and deployment to common web hosting platforms. It's a strong choice for web teams who want to build agents in the same language as the rest of their product.
 
 ---
 
 ## 13. Atomic Agents
 
-Atomic Agents is a framework built around a design philosophy captured by its name. It breaks agent systems down into small, clearly defined, independent "atomic" pieces, instead of relying on large, monolithic, or heavily abstracted structures. The core idea is that each piece of an agent's functionality should be small, focused, well-defined, and easy to understand and test on its own. This is similar to good general software engineering practice around writing small, focused, single-purpose functions rather than large, tangled, do-everything ones.
+**Atomic Agents** is built around a simple philosophy: break agent systems into **small, clearly defined, independent "atomic" pieces**, instead of large, heavily abstracted structures. It's the same principle as good general software engineering: small, focused, single-purpose functions are easier to understand and test than huge do-everything ones.
 
-This approach emphasizes clear, explicit, strongly typed interfaces between different components of an agent system. That way, the data flowing between one piece and the next is well defined and predictable. This reduces the kind of confusing, hard-to-debug behavior that can creep into agent systems where the flow of information between steps is loosely defined or unclear. Instead of encouraging you to reach for large, pre-built, catch-all abstractions, Atomic Agents encourages composing your agent's behavior out of smaller, individually well-understood, interchangeable building blocks.
+It emphasizes **explicit, strongly typed interfaces** between components, so the data flowing from one piece to the next is clearly defined and predictable. That reduces the hard-to-debug behavior that creeps in when information flows loosely between steps.
 
-This kind of framework tends to appeal particularly to developers who have had frustrating experiences with larger, more heavily abstracted frameworks becoming difficult to debug or customize as a project grows more complex. They value a smaller, more transparent, more explicitly structured foundation to build on. The exchange is that they may write somewhat more of the surrounding logic themselves, compared to a larger framework that handles more of it automatically.
+It appeals to developers who've been frustrated by heavily abstracted frameworks becoming hard to debug as projects grow. The trade-off: you write a bit more of the surrounding logic yourself, in exchange for **transparency and control**.
 
 ---
 
 ## 14. Other Frameworks Worth Knowing
 
-The landscape is wider than the frameworks covered above. A few other names you will see often in 2026 comparisons:
+The landscape is wider than this list. Other names you'll often see in 2026 comparisons:
 
-- **Claude Agent SDK,** Anthropic's own framework for building agents on Claude models.
-- **AWS Strands Agents,** the natural pick for teams committed to AWS.
-- **LangChain DeepAgents,** a pattern within the LangChain ecosystem for a planner with sub-agents and file-backed memory, so you don't have to assemble it yourself from LangGraph parts.
-- **Vercel AI SDK,** a popular choice for TypeScript teams, alongside Mastra.
-- **Microsoft Agent Framework,** the successor to AutoGen and Semantic Kernel, as described above.
+- **Claude Agent SDK:** Anthropic's framework for building agents on Claude models.
+- **AWS Strands Agents:** a natural pick for teams committed to AWS.
+- **LangChain Deep Agents:** a ready-made setup in the LangChain ecosystem with a planner, sub-agents, and file-backed memory, so you don't have to assemble it yourself from LangGraph parts.
+- **Vercel AI SDK:** popular with TypeScript teams, alongside Mastra.
+- **Microsoft Agent Framework:** the successor to AutoGen and Semantic Kernel, described above.
 
-Each model provider and cloud vendor now tends to ship its own agent framework. A good rule of thumb is that a framework tied to your vendor gives the smoothest path inside that ecosystem, while a vendor-neutral one keeps your options open.
+Most model providers and cloud vendors now ship their own agent framework. A useful rule of thumb: **a vendor's own framework gives the smoothest path inside that vendor's ecosystem, while a vendor-neutral framework keeps your options open.**
+
+---
+
+## Putting It All Together
+
+There's no single "best" framework. Choose based on your situation:
+
+| If you… | Consider… |
+|---|---|
+| Want precise control and production reliability | **LangGraph** |
+| Want a quick, intuitive multi-agent team | **CrewAI** |
+| Build mainly on OpenAI models and want something lightweight | **OpenAI Agents SDK** |
+| Work in Google Cloud, or want built-in evaluation | **Google ADK** |
+| Work in a Microsoft or .NET environment | **Microsoft Agent Framework** |
+| Care most about validated, typed outputs | **PydanticAI** |
+| Want something tiny and transparent, or code agents | **SmolAgents**, **Atomic Agents** |
+| Want simple Python with production tooling | **Agno** |
+| Want prompts optimized automatically | **DSPy** |
+| Build in TypeScript for the web | **Mastra**, **Vercel AI SDK** |
+
+Three tips for beginners:
+
+1. **Build one agent loop by hand first** (like the one on the first page this week), so you understand what every framework is doing underneath.
+2. **Pick one framework and build something small** before comparing many.
+3. **Expect change.** Concepts (loops, tools, state, handoffs, human approval) last much longer than any specific framework.
+
+That wraps up Week 8. In **Week 9**, we give agents three key capabilities in depth: **memory** systems so they can remember, the **Model Context Protocol (MCP)** for connecting to tools in a standard way, and **tool calling** so they can take real actions safely.

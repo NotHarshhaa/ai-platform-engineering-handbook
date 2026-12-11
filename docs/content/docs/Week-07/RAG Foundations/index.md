@@ -5,194 +5,381 @@ weight: 60
 toc: true
 ---
 
-
 ## The Big Picture First
 
-Before diving into each piece, it helps to understand the core problem RAG is trying to solve. Large language models like GPT or Claude are trained on a huge snapshot of text up to a certain point in time, and then that training essentially "freezes." The model doesn't automatically know about your company's internal documents. It doesn't know about events that happened after its training ended. It doesn't know about anything private or specific to you.
+In Week 6 you learned how large language models work, how to call them through APIs, and how to write good prompts. But you probably noticed a big limitation.
 
-RAG is the technique the industry developed to fix this gap. It lets you connect a language model to your own external knowledge, in real time, without retraining the model itself. With that framing in mind, let's go through each concept one at a time.
+A model like GPT or Claude is trained on a huge snapshot of text up to a certain date, and then its knowledge **freezes**. It doesn't know:
+
+- your company's internal documents,
+- anything that happened after its training ended,
+- anything private or specific to you.
+
+Ask it *"What's our refund policy?"* and it can only guess.
+
+**RAG (Retrieval-Augmented Generation)** fixes this. It connects the model to **your own knowledge**, at the moment you ask a question, **without retraining the model**.
+
+Here's the whole idea in one picture:
+
+```text
+            ┌──────────── PREPARE (once, and when docs change) ────────────┐
+Documents ──► split into chunks ──► turn into embeddings ──► store in vector DB
+            └──────────────────────────────────────────────────────────────┘
+
+            ┌──────────── ANSWER (every question) ─────────────────────────┐
+Question ──► embed question ──► search for similar chunks ──► top matches
+                                                                  │
+                     model ◄── question + retrieved chunks ◄──────┘
+                       │
+                       ▼
+               grounded answer (with sources)
+            └──────────────────────────────────────────────────────────────┘
+```
+
+Week 7 has three pages:
+
+1. **RAG Foundations** (this page): every piece of that picture, one at a time.
+2. **Advanced RAG**: techniques that make RAG work better on harder questions.
+3. **Vector Databases**: the specialized databases that store and search embeddings.
 
 ---
 
 ## 1. What is RAG
 
-RAG stands for Retrieval-Augmented Generation. That's a mouthful, so let's break the phrase into its three pieces, because each word tells you exactly what is happening:
+**RAG** stands for **Retrieval-Augmented Generation**. Each word tells you what happens:
 
-- **"Retrieval"** means fetching relevant information from somewhere. Think of it like searching through a filing cabinet or a library to pull out the specific pages relevant to a question.
-- **"Augmented"** means enhanced or added to. The information you retrieved gets added into the mix.
-- **"Generation"** refers to the AI model writing a response, the way it normally would.
+- **Retrieval:** fetch relevant information from somewhere, like pulling the right folders out of a filing cabinet.
+- **Augmented:** add that information to what the model receives.
+- **Generation:** the model writes its answer, as it normally would.
 
-Put together, RAG is a technique where, before the AI model answers your question, the system first searches through a knowledge base (like a collection of documents, a database, or a set of web pages). It finds the most relevant pieces of information, and then hands those pieces to the AI model along with your original question. The model then generates its answer using both its own general knowledge and the specific information it was just handed.
+So with RAG, before the model answers, the system **searches** a knowledge base (documents, a database, web pages), finds the most relevant pieces, and hands them to the model **together with the question**. The model then answers using both its general knowledge and the specific information it was just given.
 
-Think of it like an open-book exam versus a closed-book exam. A language model normally answers questions "closed-book," purely from what it memorized during training. RAG turns it into an "open-book exam." Right before answering, it gets to flip through the exact right pages of a reference book that are relevant to the question. It then writes its answer using what it just read, combined with what it already knew.
+The best analogy is an **open-book exam**:
+
+- Normally a model answers **closed-book**, purely from what it memorized during training.
+- RAG makes it an **open-book exam**. Right before answering, the model gets to read the exact pages of the reference book that are relevant to the question.
+
+Here's what the model actually receives:
+
+```text
+Use only the context below to answer. If the answer isn't there, say so.
+
+Context:
+[1] (Returns Policy, 2026) Customers may return items within 30 days...
+[2] (Returns Policy, 2026) Refunds are processed within 14 days...
+
+Question: How long do refunds take?
+```
 
 ---
 
 ## 2. Why RAG Exists
 
-To appreciate why RAG became such a widely used technique, it helps to understand the specific problems it solves. There are several distinct ones.
+RAG became one of the most widely used patterns in AI because it solves four separate problems at once.
 
-**Problem one: knowledge cutoffs.** Every AI model has a training cutoff date, a point in time after which it has no information, because it hasn't seen any text written after that. If you ask a model about something that happened last week, it has no way of knowing, because that event didn't exist yet when the model was trained. RAG solves this by retrieving current information (like a fresh news article or an updated webpage) at the moment you ask. The model can then incorporate up-to-date facts even though its own training is frozen in the past.
+| Problem | What goes wrong without RAG | How RAG helps |
+|---|---|---|
+| **1. Knowledge cutoff** | The model knows nothing after its training date | Retrieve current information at question time |
+| **2. Private knowledge** | Internal docs, manuals, and notes were never in the training data | Feed exactly those documents in when needed |
+| **3. Hallucination** | When the model doesn't know, it may confidently make things up | Give it real source material to base the answer on |
+| **4. Cost of updating** | Retraining a big model is slow and very expensive | To "update" knowledge, just add or edit a document |
 
-**Problem two: private or specific knowledge.** A company's internal documents, a person's personal notes, a specific product's technical manual: none of this was part of the model's training data, because it is private and was never published on the public internet. RAG lets you feed exactly this kind of private information to the model at the moment of asking. You don't need to retrain the entire model, which would be extraordinarily expensive and slow, every time a document changes.
+A little more on each:
 
-**Problem three: hallucination.** This is a well-known weakness of language models. When they don't know something, instead of saying "I don't know," they sometimes confidently generate an answer that sounds correct but is made up. This happens because the model is fundamentally a text-prediction system, not a database of verified facts. RAG reduces this problem significantly, because the model is explicitly given real source material to base its answer on, instead of relying purely on its fuzzy, compressed memory of its training data.
+- **Knowledge cutoff.** A model can't know about last week's announcement, because that text didn't exist when it was trained. RAG retrieves fresh information at the moment you ask.
+- **Private knowledge.** Your company handbook was never published online, so the model never saw it. RAG lets you supply it on demand.
+- **Hallucination.** A language model is a **text-prediction system**, not a database of verified facts. When it doesn't know, it may produce something plausible but false. Giving it real sources to work from greatly reduces this.
+- **Cost of updating.** Retraining (or even partly retraining) a large model can take weeks and cost a lot. With RAG, updating what the model "knows" is as simple as adding a new document to the knowledge base.
 
-**Problem four: cost and speed of updating knowledge.** Retraining a large language model from scratch (or even partially) every time new information becomes available is incredibly expensive and time-consuming. It can take weeks and cost millions of dollars for the largest models. RAG sidesteps this entirely. Updating the model's effective "knowledge" is as simple as adding a new document to the knowledge base it searches through. No retraining is required.
-
-Together, these four problems explain why RAG became one of the most widely adopted patterns in real-world AI applications. It is dramatically cheaper and faster than retraining, and it makes answers more accurate and current.
+Together, these explain why RAG is everywhere: it's **much cheaper and faster than retraining**, and it makes answers **more accurate and more current**.
 
 ---
 
 ## 3. Vector Embeddings
 
-This is one of the more technical-sounding concepts, but the core idea is intuitive once you see it laid out.
+This sounds technical, but the idea is intuitive.
 
-Computers are good at working with numbers, not with the *meaning* of words. If you give a computer the word "dog" and the word "puppy," it doesn't inherently know these words are closely related in meaning. To a computer, they are just two different sequences of letters. Vector embeddings solve this by converting words, sentences, or entire documents into long lists of numbers (called "vectors") in such a way that the numbers capture the *meaning* of the text.
+Computers are great with numbers but don't understand **meaning**. To a computer, "dog" and "puppy" are just two different strings of letters. **Vector embeddings** fix this by turning text into **long lists of numbers** (called **vectors**) in a way that captures meaning.
 
-Here is the key trick. The conversion is designed so that pieces of text with similar meanings end up with similar numbers, and pieces of text with very different meanings end up with very different numbers. So the vector for "dog" and the vector for "puppy" end up quite close to each other, while the vector for "dog" and the vector for "airplane" end up quite far apart.
+The key trick: **text with similar meaning gets similar numbers.**
 
-You can think of this as plotting every word or sentence as a point in space. Imagine an enormous multi-dimensional map, with far more dimensions than the three we can visualize, often hundreds or even thousands. On this map, similar concepts naturally cluster near each other, like how all the coffee shops on a real map might cluster in one part of a city. "King" and "Queen" would land near each other on this conceptual map. "Car" and "vehicle" would land near each other too. This numeric representation of meaning is called an embedding. It is the foundational building block that makes the rest of RAG possible, because it gives computers a way to mathematically compare how similar two pieces of text are in meaning, not just in exact wording.
+- "dog" and "puppy" → vectors that are **close** together
+- "dog" and "airplane" → vectors that are **far** apart
+
+Picture a giant map where every word or sentence is a point. Similar ideas cluster together, like all the coffee shops in one neighborhood of a city. "King" and "queen" are near each other. "Car" and "vehicle" are near each other. The only difference from a real map is that this one has hundreds or thousands of dimensions instead of two.
+
+```text
+"dog"      → [0.21, -0.43, 0.88, 0.05, ...]   (e.g. 1,024 numbers)
+"puppy"    → [0.19, -0.40, 0.85, 0.07, ...]   ← very similar
+"airplane" → [-0.67, 0.31, -0.12, 0.94, ...]  ← very different
+```
+
+This numeric representation of meaning is called an **embedding**. It's the foundation of RAG, because it lets a computer measure how similar two pieces of text are **in meaning**, not just in exact wording.
 
 ---
 
 ## 4. Embedding Models
 
-If vector embeddings are the numeric representation of meaning, embedding models are the AI systems that create those numbers. An embedding model is a specialized type of AI model whose entire job is to take a piece of text as input and output a vector (that list of numbers) representing its meaning.
+If embeddings are the numbers, **embedding models** are what **create** them. An embedding model is a specialized AI model whose only job is: **text in → vector out**.
 
-It's worth understanding that embedding models are different from general chat-style language models like GPT or Claude:
+They're different from chat models:
 
-- A chat model's job is to have a conversation and generate new text.
-- An embedding model's job is much narrower and more specialized. It doesn't generate any new text at all. It reads text and converts it into that meaningful numeric vector.
+| Chat model (GPT, Claude) | Embedding model |
+|---|---|
+| Has conversations, generates new text | Generates **no** text, only a vector |
+| Large and relatively expensive | Smaller, faster, much cheaper |
+| Used to write the final answer | Used to make documents and questions searchable |
 
-Because the job is narrower, embedding models tend to be smaller, faster, and much cheaper to run than full conversational AI models.
+Many providers offer embedding models (OpenAI, Google, Cohere, Voyage, and others), and there are excellent open-source ones you can run yourself. They differ in:
 
-There are many embedding models available from different providers. OpenAI has its own embedding models, as do Google and Cohere, and there are many high-quality open-source options you can run yourself. Embedding models vary in a few important ways:
-
-- **Vector size.** Some produce shorter lists of numbers, and some produce longer ones. Longer generally captures more nuance but costs more to store and search.
-- **How well they fit your content.** Some are better tuned for general text, while others are specialized for code, legal documents, or multiple languages.
+- **Vector size:** shorter vectors are cheaper to store and search. Longer ones can capture more nuance.
+- **Fit for your content:** some are tuned for general text, others for code, legal text, or many languages.
 - **Cost and speed.**
 
-An important practical detail: whichever embedding model you choose to convert your documents into vectors, you must use that exact same model later when converting a user's question into a vector. Different embedding models produce numbers on different "scales" that aren't directly comparable. It would be like comparing a distance measured in miles to a distance measured in kilometers without converting between them first.
+Using one looks like this:
+
+```python
+from openai import OpenAI
+
+client = OpenAI()
+result = client.embeddings.create(
+    model="text-embedding-3-small",
+    input="How long do refunds take?",
+)
+vector = result.data[0].embedding     # a list of 1,536 numbers
+```
+
+> **Important rule:** you must use the **same embedding model** for your documents and for users' questions. Different models produce numbers on different "scales" that can't be compared. It's like measuring one distance in miles and another in kilometers, then comparing them without converting. If you switch embedding models, you must re-embed all your documents.
 
 ---
 
 ## 5. Semantic Search
 
-Now that we understand embeddings, we can talk about what they are used for. The biggest use case is something called semantic search.
+The main use of embeddings is **semantic search**: searching by **meaning** instead of by exact words.
 
-Traditional search, the kind you might be used to from a basic search box, generally works by matching exact keywords. If you search for "car repair" in a traditional keyword search system, it looks for documents that literally contain the words "car" and "repair." If a highly relevant document instead uses the words "automobile maintenance," a simple keyword search might miss it entirely. It talks about exactly the same topic, but it doesn't contain those exact keywords.
+Traditional **keyword search** looks for documents that literally contain your words. Search for "car repair," and it looks for "car" and "repair." A perfect document titled "Automobile Maintenance Guide" might be missed entirely, because it doesn't contain those exact words.
 
-Semantic search solves this problem directly, using the embeddings we just discussed. Instead of matching exact words, semantic search converts your query into a vector (using an embedding model). It then finds documents whose vectors are closest to it in that numeric "meaning space." Since "car repair" and "automobile maintenance" have very similar meanings, their vectors end up close together. Semantic search therefore finds the relevant document even though not a single word matches exactly.
+Semantic search works differently:
 
-This is a big leap forward for search quality, because the system is searching based on *what you mean*, not just the literal words you typed. It handles synonyms naturally. It handles different phrasings of the same underlying question. It even works reasonably well across different ways of describing the same concept. All of this happens without anyone having to manually program in every possible synonym or rephrasing.
+1. Turn the query into a vector using an embedding model.
+2. Find stored document vectors that are **closest** to it in "meaning space."
+
+Since "car repair" and "automobile maintenance" mean nearly the same thing, their vectors are close, so the document is found even though **no words match**.
+
+This is a big leap for search quality. It handles synonyms, different phrasings, and different ways of describing the same idea, without anyone manually programming in every synonym.
 
 ---
 
 ## 6. Similarity Search
 
-Similarity search is closely related to semantic search. In fact, it is the underlying mechanical process that makes semantic search work. "Semantic search" describes the overall goal, which is finding results based on meaning. "Similarity search" describes the specific mathematical operation being performed behind the scenes.
+**Similarity search** is the **math** that makes semantic search work. "Semantic search" describes the **goal** (find by meaning). "Similarity search" describes the **operation**: compare the query vector with stored vectors and find the closest ones.
 
-Here is what is happening. You have a big collection of vectors stored somewhere, where each one represents the meaning of a chunk of text. You also have a new vector representing your search query. Similarity search is the process of mathematically comparing your query vector against every stored vector, to figure out which ones are closest, or most "similar," to it.
+The most common measure is **cosine similarity**. Without heavy math: it measures the **angle** between two vectors.
 
-There are a few common mathematical methods for measuring this "closeness." The most common is called cosine similarity. Without getting too deep into the math, the basic idea is that it measures the angle between two vectors. If two vectors point in almost exactly the same direction in that multi-dimensional space, they are considered highly similar. If they point in very different directions, they are considered dissimilar. The output is typically a score, often between 0 and 1 (or -1 and 1, depending on the method), where a higher score means more similar meaning.
+- Pointing in nearly the **same direction** → very similar meaning (score close to 1).
+- Pointing in **different directions** → different meaning (lower score).
 
-In practice, when a RAG system searches through thousands or even millions of stored document chunks, it calculates a similarity score for each one against your question. It then returns the ones with the highest scores. This is usually the "top K" results, meaning something like the top 3, 5, or 10 most similar chunks. Handing the AI model everything would be slow, expensive, and unnecessary.
+Here's a tiny example with 3-number vectors (real ones have hundreds or thousands):
+
+```python
+import numpy as np
+
+def cosine_similarity(a, b):
+    return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))
+
+question = np.array([0.9, 0.1, 0.2])
+chunk_a  = np.array([0.8, 0.2, 0.1])   # about refunds
+chunk_b  = np.array([0.1, 0.9, 0.7])   # about shipping
+
+cosine_similarity(question, chunk_a)    # ≈ 0.99  → very relevant
+cosine_similarity(question, chunk_b)    # ≈ 0.30  → not relevant
+```
+
+A RAG system scores the stored chunks this way and returns the **top K** results, typically the top 3, 5, or 10. It doesn't hand the model everything, which would be slow, expensive, and unnecessary.
+
+(Comparing against **every** stored vector gets slow with millions of them. Vector databases use clever shortcuts to make this fast, which you'll learn on the Vector Databases page.)
 
 ---
 
 ## 7. Chunking Strategies
 
-Here is a practical problem that comes up quickly once you start building a RAG system: documents are often really long. Think of a 100-page company handbook, or a lengthy technical manual. You generally can't, and shouldn't, convert an entire massive document into a single embedding vector. A single vector trying to represent an enormous amount of varied content ends up being a vague, blurry average that doesn't represent any single part of it well. It also isn't practical to hand a model an entire document when only one paragraph is relevant to the question asked.
+Documents are often long: a 100-page handbook, a huge technical manual. You can't (and shouldn't) turn a whole document into **one** embedding:
 
-The solution is chunking. This means breaking documents down into smaller, more manageable pieces before converting each piece into its own embedding vector. When someone asks a question, the system can then find the one specific chunk that is relevant, rather than the whole giant document.
+- One vector for 100 pages becomes a blurry average that represents no part of it well.
+- You don't want to hand the model 100 pages when only one paragraph answers the question.
 
-But how should you break a document into pieces? This is trickier than it sounds. There are several common strategies, each with tradeoffs:
+So you split documents into smaller pieces, called **chunks**, and embed each chunk separately. When a question comes in, the system finds the specific chunk that's relevant.
 
-- **Fixed-size chunking** is the simplest approach. You split the text every certain number of words or characters, like every 500 words, regardless of where sentences or paragraphs naturally end. It's easy to implement, but it can cut a sentence or an idea in half between two chunks, losing important context.
-- **Sentence-based or paragraph-based chunking** splits text along natural boundaries instead, at the end of sentences or paragraphs. That way you don't slice an idea in half mid-thought. This tends to preserve meaning better than purely fixed-size chunking.
-- **Overlapping chunks** is a technique often combined with the above. Each chunk shares a little text with the chunk before and after it. For example, the last 50 words of one chunk are repeated as the first 50 words of the next. This helps make sure an idea spanning the boundary between two chunks isn't lost or split awkwardly, in a way that neither chunk fully captures it.
-- **Semantic chunking** is a more sophisticated approach. Instead of splitting by a fixed rule, the system tries to detect where the topic naturally shifts in the text, and splits there. This keeps each chunk focused on one coherent idea, even if the chunks end up being different sizes.
+How you split matters. Common strategies:
 
-Choosing the right chunk size is itself a balancing act:
+| Strategy | How it works | Pros | Cons |
+|---|---|---|---|
+| **Fixed-size** | Split every N words or tokens (e.g. every 500) | Simple | Can cut sentences and ideas in half |
+| **Sentence / paragraph** | Split at natural boundaries | Keeps ideas intact | Chunk sizes vary |
+| **Overlapping** | Each chunk repeats a little of the previous one | Ideas spanning a boundary aren't lost | Some duplicated storage |
+| **Semantic** | Split where the topic changes | Each chunk is one coherent idea | More complex and slower to compute |
 
-- Chunks that are **too small** might lose important surrounding context. A sentence pulled completely out of context can be confusing or misleading.
-- Chunks that are **too large** run back into the original problem. They dilute the relevant information among a lot of less relevant surrounding text, and make retrieval less precise.
+Overlapping chunks look like this:
+
+```text
+Chunk 1: [ ...words 1–500... ]
+Chunk 2:              [ ...words 451–950... ]      ← 50-word overlap
+Chunk 3:                          [ ...words 901–1400... ]
+```
+
+Choosing chunk size is a balance:
+
+- **Too small:** a sentence pulled out of context can be confusing or misleading.
+- **Too large:** the relevant part gets diluted by unrelated text, and retrieval becomes less precise.
+
+A common starting point is a few hundred tokens per chunk with a small overlap, then adjusting based on evaluation results (covered on the Advanced RAG page).
 
 ---
 
 ## 8. Metadata Filtering
 
-So far we've talked entirely about searching based on meaning. But in many real-world situations, you also want to narrow your search using more concrete, structured facts. That is what metadata filtering is for.
+So far, everything has been about **meaning**. But often you also want to narrow results using **hard facts**. That's **metadata filtering**.
 
-Metadata simply means "data about the data." It is extra structured information attached to each chunk of text, beyond its content. For example, alongside a chunk of text, you might also store metadata like:
+**Metadata** means "data about the data": extra structured information stored with each chunk, such as:
 
-- Which document it came from.
-- The date it was written or last updated.
-- The author.
-- The department it belongs to.
-- Its language.
-- Its category or tag.
+```json
+{
+  "text": "Employees receive 25 days of annual leave...",
+  "source": "HR Handbook.pdf",
+  "department": "HR",
+  "updated": "2026-02-10",
+  "language": "en",
+  "access": "all-staff"
+}
+```
 
-Metadata filtering means narrowing your search results using this structured information, in combination with the semantic search discussed earlier. For example, imagine you're building a RAG system for a company's internal knowledge base. You might want to search only within documents from the HR department. You might want only documents updated in the last year. Or you might want only documents marked "publicly shareable," excluding anything confidential from certain users. Metadata filtering lets you apply these precise, rule-based restrictions before or alongside the fuzzy, meaning-based similarity search.
+Metadata filtering applies **strict rules** alongside the meaning-based search. For example:
 
-This combination is powerful because pure semantic search alone doesn't understand strict rules well. It can't reliably guarantee "only show me things from after January 2024," because that isn't a matter of meaning. It is a matter of a specific fact. Metadata filtering handles the parts of a query that are about hard facts and structured constraints. Semantic search handles the parts that are about fuzzy, conceptual relevance. Using both together tends to produce far more precise, useful results than either one alone.
+- only documents from the **HR** department,
+- only documents **updated in the last year**,
+- only documents this user is **allowed to see**.
+
+Why is this needed? Semantic search is fuzzy. It can't **guarantee** "only show documents after January 2026," because a date isn't a matter of meaning. It's a **fact**. So:
+
+- **Metadata filters** handle the hard, rule-based parts ("from HR," "after 2026," "user has access").
+- **Semantic search** handles the fuzzy, meaning-based parts ("about parental leave").
+
+Together they give far more precise results than either alone. Filtering by access permissions is also an important **security** practice: a user should never see retrieved content they aren't allowed to read.
 
 ---
 
 ## 9. Hybrid Search
 
-Hybrid search is what it sounds like. It combines two different search approaches to get the benefits of both, rather than relying on just one. Specifically, it usually means combining semantic search (the meaning-based approach discussed above) with traditional keyword search (the exact-word-matching approach).
+**Hybrid search** combines **semantic search** with traditional **keyword search**, to get the strengths of both:
 
-Why would you want both? Each has situations where it clearly outperforms the other, and combining them covers each other's weaknesses:
+| | Semantic search | Keyword search |
+|---|---|---|
+| **Great at** | Meaning, synonyms, rephrasing | Exact terms: product IDs, error codes, names, rare acronyms |
+| **Weak at** | Exact codes like `ERR-4021` or `SKU-88A1` | Different wording for the same idea |
 
-- **Semantic search** is great at understanding intent, synonyms, and rephrasing. But it can struggle with very specific, exact terms, like a product ID number, an error code, a person's name, or a rare technical acronym. These specific terms don't necessarily have a rich, well-defined "meaning" in the numeric embedding space the way a common concept like "car repair" does.
-- **Traditional keyword search** is extremely reliable at finding exact matches for specific terms like that. But it misses relevant results that don't use the exact same wording.
+Example: a user asks *"How do I fix error ERR-4021 when exporting?"*
 
-Hybrid search runs both types of search at the same time, and then combines and re-ranks the results from each. You get the conceptual flexibility of semantic search, plus the precision of exact keyword matching. In practice, many production RAG systems today use hybrid search as their default approach, rather than relying purely on semantic search. Real-world questions often contain a mix of general concepts and specific, exact terms that both need to be handled well.
+- Keyword search reliably finds the doc that mentions `ERR-4021`.
+- Semantic search finds docs about "export failures" even if they're worded differently.
+
+Hybrid search runs **both** searches, then **merges and re-ranks** the results. A common merging method is **Reciprocal Rank Fusion (RRF)**, which rewards documents that rank highly in either list.
+
+Real questions often mix general concepts with specific terms, so **many production RAG systems use hybrid search by default**.
 
 ---
 
 ## 10. Sparse vs Dense Retrieval
 
-This topic is closely related to hybrid search. It is a more technical way of describing the same two underlying approaches we just discussed, but it's worth understanding the terminology, since you'll see it used a lot in RAG discussions.
+This is the more technical vocabulary for the two approaches above. You'll see these terms often.
 
-**Dense retrieval** is the semantic, embedding-based search approach described throughout this explanation. It is called "dense" because the vectors involved are dense. Nearly every number (every dimension) in that long list holds some meaningful value, contributing in a small way to representing the overall meaning of the text. Dense retrieval powers semantic search, and it is excellent at understanding conceptual similarity and intent.
+**Dense retrieval** = the embedding-based, semantic approach. It's called **dense** because nearly every number in the vector has a meaningful value:
 
-**Sparse retrieval** is the more traditional, keyword-based method. Classic examples include TF-IDF and the more modern, refined BM25, which is still very widely used today. It is called "sparse" because text is represented as a vector where most of the values are literally zero, and only the words that appear in the document have a non-zero value. Think of it like a checklist of every possible word in the language. A document gets a mark next to only the words it actually contains, and every other word on that enormous checklist is left blank (zero). This is very good at exact matching, but it has no real understanding of meaning or synonyms. To a sparse method, "car" and "automobile" are two unrelated entries on the checklist.
+```text
+dense:  [0.21, -0.43, 0.88, 0.05, -0.17, 0.62, ...]   (every value used)
+```
 
-Understanding this distinction clarifies what hybrid search does under the hood. It combines a dense (meaning-based) retrieval method with a sparse (exact keyword-based) retrieval method, and merges their results. The final results benefit from both the conceptual understanding of dense retrieval and the precision of sparse retrieval.
+**Sparse retrieval** = the keyword-based approach. Classic examples are **TF-IDF** and **BM25** (still very widely used). It's called **sparse** because the text is represented as a huge vector, one slot per word in the vocabulary, where **almost every value is zero**. Only the words actually in the document get a value:
+
+```text
+sparse: [0, 0, 0, 2.1, 0, 0, 0, ..., 0, 1.4, 0, ...]   (mostly zeros)
+          ↑ only slots for words in the text are non-zero
+```
+
+Think of it as a checklist of every word in the language, where a document ticks only the words it contains. It's excellent at exact matching but understands nothing about meaning. To a sparse method, "car" and "automobile" are two unrelated entries.
+
+So **hybrid search = dense retrieval + sparse retrieval, merged**. You get the conceptual understanding of dense search plus the precision of sparse search.
 
 ---
 
 ## 11. Context Assembly
 
-Once your system has found the most relevant chunks of information, whether through semantic search, hybrid search, metadata filtering, or some combination, there is still an important step before you can hand things to the AI model. That step is context assembly.
+After retrieval, you have a pile of relevant chunks. **Context assembly** is organizing them into a clean, well-structured package to send to the model with the user's question. It sounds simple, but it noticeably affects answer quality.
 
-Context assembly is the process of taking all those separately retrieved chunks and organizing them into a single, well-structured package. That package is sent to the language model along with the user's original question. This might sound simple, but doing it well matters a lot for getting good-quality answers.
+Key considerations:
 
-A few important considerations come into play:
+- **Order matters.** Models sometimes pay less attention to information buried in the middle of a long input (often called the "lost in the middle" problem). Many systems put the most relevant chunks at the **start** or **end**.
+- **Remove redundancy.** If three chunks say the same thing, including all three wastes space (and tokens cost money, Week 6) without adding value.
+- **Fit the limit.** Chunks, question, and instructions together must fit within the model's **context window** (Week 6), with room left for the answer.
+- **Label clearly.** Mark where each chunk starts and ends, and which source it came from, so the model can tell them apart and **cite** them.
 
-- **Ordering matters.** The sequence in which you present the retrieved chunks can influence how well the model uses them. Some approaches deliberately put the most relevant chunks at the very beginning or the very end of the context, since models sometimes pay less attention to information buried in the middle of a long input.
-- **Avoiding redundancy matters.** If several retrieved chunks say largely the same thing, including all of them wastes valuable space without adding much new value. Remember that longer inputs cost more, and there is a limit to how much text you can include at all. Some systems deliberately filter out near-duplicate chunks.
-- **Fitting within limits matters.** Every language model has a maximum amount of text it can process in one go. Context assembly needs to make sure the total size of the retrieved chunks, plus the user's question, plus any additional instructions, fits within that limit.
-- **Clear formatting matters.** Well-built systems often explicitly label each piece of retrieved information. For example, they mark where one document chunk ends and another begins, and cite which source each one came from. That way the model can distinguish between different pieces of retrieved context. Importantly, it can then accurately cite its sources back to the user afterward.
+A well-assembled context looks like this:
 
-Essentially, context assembly is the "packaging" step. It takes a pile of individually useful puzzle pieces and arranges them into a clear, organized, well-labeled bundle. That sets the AI model up to use them effectively, instead of getting confused by a messy jumble of disconnected text.
+```text
+You are a helpful assistant. Answer using ONLY the sources below.
+Cite sources like [1]. If the answer isn't in the sources, say you don't know.
+
+[1] Source: Returns Policy (updated 2026-01-15)
+Customers may return most items within 30 days of delivery...
+
+[2] Source: Returns Policy (updated 2026-01-15)
+Refunds are issued to the original payment method within 14 days...
+
+Question: I returned a jacket last week. When will I get my money back?
+```
+
+Context assembly is the **packaging step**: turning a pile of useful puzzle pieces into a clear, labeled bundle the model can use well.
 
 ---
 
 ## 12. Grounding AI Responses
 
-Finally, let's talk about grounding, which is the whole point that everything covered so far is building toward.
+Finally, **grounding**: the goal that everything on this page builds toward.
 
-"Grounding" means making sure an AI model's response is based on, or tied to, real, verifiable information. The alternative is the model generating something that sounds plausible purely from its own internal, sometimes fuzzy memory. It is essentially the antidote to hallucination, which we touched on earlier: the tendency of language models to confidently state things that aren't true.
+**Grounding** means making sure the model's answer is **based on real, verifiable source material**, not on its own fuzzy memory. It's the antidote to hallucination.
 
-Everything discussed in this document exists to serve this one ultimate purpose. That includes retrieving relevant chunks, filtering by metadata, combining sparse and dense search, and carefully assembling the retrieved context. They all give the model real, specific, verified source material to "ground" its answer in, instead of letting it rely on guesswork from its training. When a RAG system works well, the AI model's final answer should be traceable directly back to specific pieces of the retrieved content. It should not be an ungrounded, made-up response.
+Every technique on this page (embeddings, chunking, metadata filtering, hybrid search, context assembly) exists to give the model the **right real sources** to ground its answer in. When RAG works well, every claim in the answer can be **traced back** to a specific retrieved chunk.
 
-In well-designed RAG systems, grounding is often reinforced in two ways:
+Grounding is reinforced in two main ways:
 
-- **Explicit instructions.** The model is told directly to answer only based on the provided context. If the retrieved chunks don't contain an answer, it should clearly say "I don't know" or "this isn't covered in the available information," instead of making something up to avoid seeming unhelpful.
-- **Citations.** The model is asked to reference exactly which source document or chunk it pulled each piece of information from. This improves user trust, since people can verify the answer themselves by checking the original source. It also makes it much easier to catch and correct cases where the grounding didn't work as intended.
+- **Explicit instructions:** "Answer **only** from the provided context. If the answer isn't there, say 'I don't know.'" It's much better for the model to admit it doesn't know than to invent something.
+- **Citations:** ask the model to say which source each claim came from. Users can then check for themselves, and mistakes are much easier to catch.
 
-Ultimately, grounding is the reason RAG matters so much in real-world, production AI applications. This is especially true for use cases like legal research, medical information, financial data, or internal company knowledge, where a confidently wrong, ungrounded answer isn't just unhelpful. It can be genuinely harmful. RAG, done well, moves a language model from being "impressively good at sounding right" toward being much more reliably right, anchored in real source material instead of a fuzzy, unverifiable memory. It doesn't eliminate mistakes entirely, which is why the evaluation and monitoring practices covered later in this course still matter.
+Compare:
+
+```text
+❌ Ungrounded: "Refunds usually take 3–5 business days."   (sounds plausible, but made up)
+✅ Grounded:   "Refunds are issued within 14 days to your original payment method [2]."
+```
+
+Grounding matters most where a confidently wrong answer could cause real harm: legal research, medical information, finance, and internal company policies. RAG moves a model from "impressively good at **sounding** right" toward "much more reliably **right**."
+
+It doesn't eliminate mistakes entirely. Retrieval can still fetch the wrong chunk, and the model can still misread a source. That's why the **evaluation** techniques on the next page (and production monitoring in Week 10) still matter.
+
+---
+
+## Putting It All Together
+
+| Step | Concept | Simple description |
+|---|---|---|
+| Prepare | **Chunking** | Split documents into focused pieces |
+| Prepare | **Embedding models / embeddings** | Turn each chunk into a vector capturing its meaning |
+| Prepare | **Metadata** | Attach facts like source, date, department, access |
+| Search | **Semantic / similarity search** | Find chunks whose meaning is closest to the question |
+| Search | **Hybrid search** (dense + sparse) | Combine meaning-based and keyword-based search |
+| Search | **Metadata filtering** | Apply hard rules: date, department, permissions |
+| Answer | **Context assembly** | Package the best chunks clearly, with labels |
+| Answer | **Grounding** | Answer only from sources, with citations |
+
+The key idea: **RAG turns a closed-book exam into an open-book exam**, giving the model the right pages at the right moment, so its answers are current, specific to you, and traceable to real sources.
+
+Next, in **Advanced RAG**, we'll look at techniques for harder cases: questions that span many documents, better query handling, re-ranking, citations, images and diagrams, knowledge graphs, agent-driven retrieval, and how to measure whether your RAG system is actually working.
