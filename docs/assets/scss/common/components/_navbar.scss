@@ -435,12 +435,19 @@
       margin-right: 0.5rem;
       vertical-align: middle;
       flex-shrink: 0;
+      // The brand's tall line-height (for vertical centring) would otherwise be
+      // inherited and push the "AI" letters to the bottom of the mark.
+      line-height: 1;
     }
 
     // On small phones the single-line title can only truncate mid-word, which
     // reads broken. Wrap it into a balanced two-line wordmark instead.
     @media (max-width: 480px) {
+      // Flex keeps the wrapped second line aligned with the first instead of
+      // dropping underneath the "AI" mark.
       .navbar-brand {
+        display: flex !important;
+        align-items: center;
         font-size: 0.64rem !important;
         letter-spacing: 0.12em;
         line-height: 1.45;

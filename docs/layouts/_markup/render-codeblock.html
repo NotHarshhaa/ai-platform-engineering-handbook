@@ -1,6 +1,6 @@
 {{- $lang := .Type | lower -}}
 {{- $title := .Attributes.title -}}
-{{- $isDiagram := or (in .Inner "-->") (in .Inner "->") (in .Inner "\\") (in .Inner "/ ") (in .Inner "+--") (in .Inner "|--") -}}
+{{- $isDiagram := or (in .Inner "-->") (in .Inner "->") (in .Inner "\\") (in .Inner "/ ") (in .Inner "+--") (in .Inner "|--") (in .Inner "──") (in .Inner "│") (in .Inner "└") (in .Inner "┌") -}}
 
 {{- $label := "CODE" -}}
 {{- with $title -}}

@@ -117,9 +117,8 @@
         <nav class="course-index__crumb" aria-label="Breadcrumb">
           <a href="/docs/">Curriculum</a>
           <span aria-hidden="true">/</span>
-          <span>Week {{ printf "%02d" (int $weekNum) }}</span>
+          <span>Week {{ printf "%02d" (int $weekNum) }}{{ with .Parent }} of {{ len .Sections }}{{ end }}</span>
         </nav>
-        <p class="course-index__eyebrow"><span></span> AI Platform Engineering Handbook{{ if $weekNum }} · Week {{ printf "%02d" (int $weekNum) }}{{ end }}</p>
         <h1>{{ replaceRE "^Week [0-9]+ - " "" .Title }}</h1>
         <p>{{ with .Description }}{{ . }}{{ else }}Work through each module below to build and operate the systems introduced this week.{{ end }}</p>
         {{ with index $modules 0 }}<a class="course-index__button" href="{{ .RelPermalink }}">Start the first module <span aria-hidden="true">→</span></a>{{ end }}
@@ -171,9 +170,9 @@
             {{ end }}
           {{ end }}
         {{ end }}
-        <a href="/docs/"><span>01</span><strong>Back to all 17 weeks</strong><b aria-hidden="true">→</b></a>
-        {{ with $prevWeek }}<a href="{{ .RelPermalink }}"><span>←</span><strong>Previous: {{ .Title }}</strong><b aria-hidden="true">→</b></a>{{ end }}
-        {{ with $nextWeek }}<a href="{{ .RelPermalink }}"><span>→</span><strong>Next: {{ .Title }}</strong><b aria-hidden="true">→</b></a>{{ end }}
+        {{ with $nextWeek }}<a href="{{ .RelPermalink }}"><span>Next</span><strong>{{ .Title }}</strong><b aria-hidden="true">→</b></a>{{ end }}
+        {{ with $prevWeek }}<a href="{{ .RelPermalink }}"><span>Prev</span><strong>{{ .Title }}</strong><b aria-hidden="true">←</b></a>{{ end }}
+        <a href="/docs/"><span>All</span><strong>Back to all {{ with .Parent }}{{ len .Sections }} {{ end }}weeks</strong><b aria-hidden="true">↑</b></a>
       </div>
     </div>
   </section>

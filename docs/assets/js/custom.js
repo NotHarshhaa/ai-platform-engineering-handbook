@@ -117,6 +117,20 @@
   // ---------------------------------------------------------------------------
   // Sidebar active scroll & week completion counts
   // ---------------------------------------------------------------------------
+  // The theme renders every week's <details> open, so the sidebar is a 70-item
+  // wall. Keep only the week containing the current page expanded (users can
+  // still open any other week). Pages outside a week keep the theme default.
+  const collapseInactiveSidebarWeeks = () => {
+    document.querySelectorAll('.section-nav').forEach((nav) => {
+      const weeks = [...nav.querySelectorAll(':scope details')];
+      const current = weeks.find((d) => d.querySelector('a[aria-current="page"], li.active'));
+      if (!current) return;
+      weeks.forEach((d) => {
+        if (d !== current && !d.contains(current)) d.open = false;
+      });
+    });
+  };
+
   const scrollActiveSidebarItem = () => {
     const nav = document.querySelector('.docs-sidebar .section-nav');
     if (!nav) return;
@@ -870,6 +884,7 @@
     rememberLastModule();
     initNavbarRings();
     syncProgressUI();
+    collapseInactiveSidebarWeeks();
     scrollActiveSidebarItem();
     renderContinue();
     renderBookmarkList();

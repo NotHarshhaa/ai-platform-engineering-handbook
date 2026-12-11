@@ -226,11 +226,18 @@
     tab-size: 2;
   }
 
-  .chroma {
+  // Hugo renders <pre class="chroma">, so keep this off the <pre> itself or it
+  // wipes out the pre padding above and code sits flush against the edge.
+  .chroma:not(pre) {
     background: transparent !important;
     border: none !important;
     padding: 0 !important;
     margin: 0 !important;
+  }
+
+  pre.chroma {
+    background: transparent !important;
+    border: none !important;
   }
 }
 

@@ -45,8 +45,8 @@
     letter-spacing: 0.14em;
     line-height: 1.4;
     text-transform: uppercase;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    // Wrap rather than ellipsis: truncation cut the title mid-word.
+    text-wrap: balance;
   }
 
   .navbar .offcanvas-header .btn {

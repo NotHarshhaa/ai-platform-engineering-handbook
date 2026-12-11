@@ -307,23 +307,32 @@
     }
 }
 
-// On small screens the header actions ("Mark complete", the AI menu) no longer
-// fit beside the title; without wrapping, the title flex item is crushed to a
-// single character per line.
-@include media-breakpoint-down(lg) {
-    .docs-content .page-header {
-        flex-wrap: wrap;
-        row-gap: 0.9rem;
+// The header actions ("Mark complete", "Bookmark", the AI menu, the sidebar
+// toggle) are ~510px wide. With both sidebars open the content column is too
+// narrow to hold them beside the title at any breakpoint, and the title flex
+// item gets crushed to a few characters per line. Always stack: title block on
+// top, actions on their own row underneath.
+.docs-content .page-header {
+    flex-wrap: wrap;
+    row-gap: 1rem;
 
-        > div:first-child {
-            flex: 1 1 100%;
-        }
+    > div:first-child {
+        flex: 1 1 100%;
     }
+}
 
-    .docs-page-actions {
-        width: 100%;
-        margin-left: 0;
-        justify-content: flex-start;
+.docs-content .page-header .docs-page-actions {
+    width: 100%;
+    margin-left: 0;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--sera-border);
+    justify-content: flex-start;
+}
+
+// Push the sidebar toggle to the far end of the actions row on desktop.
+@include media-breakpoint-up(lg) {
+    .docs-content .page-header .docs-sidebar-toggle {
+        margin-left: auto;
     }
 }
 
@@ -338,6 +347,18 @@
     .docs-page-actions #ai-dropdown .btn {
         width: 2.2rem;
         height: 2.2rem;
+    }
+
+    // Icon-only bookmark on phones so all header actions fit on one row; the
+    // button keeps its aria-label and title.
+    .docs-bookmark-toggle {
+        width: 2.2rem;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .docs-bookmark-toggle__label {
+        display: none;
     }
 }
 

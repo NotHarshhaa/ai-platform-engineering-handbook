@@ -284,7 +284,7 @@
   .docs-sidebar .docs-links summary,
   .docs-sidebar .section-nav a,
   .docs-sidebar .docs-links a {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     word-break: break-word;
   }
 }

@@ -238,10 +238,12 @@
     white-space: nowrap;
   }
 
+  // A fixed three-column grid: as a wrapping flex row the last stat dropped onto
+  // its own line between ~768px and ~1100px.
   .handbook-stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.75rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, max-content));
+    gap: clamp(0.75rem, 2.5vw, 1.75rem);
     margin: 0;
     text-align: left;
   }
