@@ -5,135 +5,259 @@ weight: 101
 toc: true
 ---
 
+## The Big Picture First
+
+The previous page looked at individual agents and how they work together. This page zooms out to the **shared foundation underneath all of them**.
+
+Imagine a company where ten different teams each build an AI feature. Without any shared plan, each team:
+
+- connects to model providers (OpenAI, Anthropic, Google, and so on) in its own way,
+- writes its own security checks,
+- tracks its own costs (or doesn't),
+- builds its own monitoring.
+
+The result is a lot of duplicated work, uneven safety standards, and nobody can answer simple questions like *"How much are we spending on AI in total?"* or *"Which teams are sending customer data to which providers?"*
+
+**Enterprise AI platform architecture** fixes this by building one shared foundation that every team can use. Think of it like the plumbing and electricity in an office building. Each team decorates its own office however it likes, but nobody runs their own power cable from the power station.
+
+Here's the overall picture you'll build up on this page:
+
+```text
+ Team A app     Team B app     Team C agent
+      \             |             /
+       \            |            /
+   ┌────────────────────────────────────┐
+   │          SHARED AI PLATFORM        │
+   │  auth · routing · caching · rate   │
+   │  limits · sessions · cost tracking │
+   └────────────────────────────────────┘
+       /            |            \
+  OpenAI        Anthropic     Self-hosted model
+```
+
+Every section below is one piece of that middle box.
+
+---
+
 ## 1. Enterprise AI Architecture
 
-Enterprise AI architecture refers to the overall, big-picture design of how an organization structures all of its AI-related systems, services, and infrastructure together. It is not about one single application. It is the complete picture of how many different AI-powered applications, potentially built by many different teams, fit together and share common underlying infrastructure across an entire organization.
+**Enterprise AI architecture** is the big-picture design of how all of a company's AI systems fit together. It's not about one app. It's about how many apps, built by many teams, share common infrastructure.
 
-To understand why this becomes genuinely necessary at a certain point, think about what naturally tends to happen without it. If ten different teams within the same company each independently build their own AI-powered feature, and each team handles its own connection to language model providers, its own cost tracking, its own security checks, and its own monitoring, completely separately from every other team, you end up with a lot of duplicated effort, inconsistent quality and safety standards across teams, and no unified, organization-wide view of how much is actually being spent on AI overall or how these systems are collectively performing. Enterprise AI architecture is specifically about avoiding this outcome, by deliberately designing a shared, common foundation that many different teams and applications can build on together, rather than each team quietly reinventing the same underlying wheel, over and over again.
+A good design separates things into layers:
 
-A well-designed enterprise AI architecture generally separates concerns into distinct, well-defined layers:
+| Layer | Who owns it | What it does |
+|---|---|---|
+| **Shared platform layer** | A central platform team | Model access, security, routing, caching, cost tracking |
+| **Application layer** | Individual product teams | Their own business features, built on top of the platform |
 
-- **A shared infrastructure layer** that handles common things like model access, security, and cost tracking. Most of the rest of this explanation is about this layer.
-- **Individual application layers** built by specific teams on top of that shared foundation, each focused on its own specific business use case.
-
-Every other topic in this explanation is really a specific piece of that shared, common foundational layer.
+This is the same idea as the Internal Developer Platform from Week 4, applied to AI. The platform team builds the paved road once, and product teams drive on it. The rest of this page is about the shared platform layer.
 
 ---
 
 ## 2. AI Gateway
 
-An AI gateway is a central, shared piece of infrastructure that sits between all of an organization's various AI-powered applications and the actual underlying AI model providers (OpenAI, Anthropic, Google, and so on). Rather than each application connecting directly to each model provider on its own, they all connect through this one shared, central gateway, which then handles the actual connection out to the underlying providers on their behalf.
+An **AI gateway** is a central service that sits between all of a company's AI apps and the model providers. Instead of each app calling providers directly, every app calls the gateway, and the gateway calls the provider.
 
-Think of it as similar in spirit to a company's shared front reception desk or a central switchboard. Rather than every visitor wandering the building trying to find their own way to whichever department they need, everyone comes through one central, shared point first, which then reliably routes them onward to wherever they need to go. An AI gateway plays a very similar coordinating role for AI traffic: every request from every internal application passes through this one central point first, before being sent on to whichever underlying model provider is appropriate for that particular request.
+Think of a hotel's front desk. Guests don't wander around the building looking for housekeeping, the kitchen, or maintenance. They call the front desk, and the front desk sends the request to the right place. It also keeps a record of every request and can say "sorry, the kitchen is closed, but room service from the café is available."
 
-Why is centralizing things like this so valuable? Because it means all of the shared concerns we are about to cover throughout the rest of this explanation, such as authentication, rate limiting, cost tracking, and caching, can be implemented and enforced consistently in exactly one central place, rather than needing to be separately and redundantly implemented, correctly, inside every individual application across the entire organization. If a new security requirement comes up, or a new model provider needs to be added, it can be handled once, centrally, at the gateway level, and every connected application across the organization then automatically benefits from that one change, without each of them needing to be separately updated.
+For an app developer, the change is often tiny. Instead of pointing at the provider, you point at the gateway:
+
+```python
+from openai import OpenAI
+
+# Before: each app talks to the provider directly
+# client = OpenAI(api_key="sk-provider-key")
+
+# After: every app talks to the company's gateway
+client = OpenAI(
+    base_url="https://ai-gateway.internal.example.com/v1",
+    api_key="team-invoices-key",   # identifies the team, not the provider
+)
+
+reply = client.chat.completions.create(
+    model="default-chat",          # the gateway decides which real model this means
+    messages=[{"role": "user", "content": "Summarize this invoice..."}],
+)
+```
+
+(Many gateways accept the OpenAI-style API format, which is why the same client library works. You met these client libraries in Week 6.)
+
+Why is this so useful? Because everything else on this page (authentication, routing, rate limits, caching, cost tracking) can be done **once, in one place**. When a new security rule arrives or a new provider is added, you change the gateway, and every app benefits right away without any of them changing their code.
 
 ---
 
 ## 3. Multi-Model Routing
 
-Multi-model routing refers to the specific capability of an AI gateway (or a similar piece of shared infrastructure) to intelligently direct an incoming request to the most appropriate underlying model out of several available options, rather than every request across the organization always being sent to one single, fixed model by default.
+**Multi-model routing** means the gateway sends each request to the best model for it, instead of sending everything to one fixed model.
 
-This connects back to the model selection strategies and model routing concepts we discussed in Week 6's LLM APIs explanation, and again in the Router agent pattern from Week 8. Here, however, it is specifically applied at the broader, shared organizational infrastructure level, rather than being handled individually inside one specific application. At this organization-wide level, multi-model routing might mean automatically directing a simple, routine request to a smaller, cheaper, faster model, while directing a genuinely more complex request to a larger, more capable model. It can also mean routing decisions based on other kinds of factors, like automatically directing traffic away from a particular model provider that is currently experiencing a service outage or unusually poor performance, and toward a different, comparable alternative provider, so that individual applications don't each need to separately build and maintain this kind of provider-outage-handling logic on their own.
+You first saw model selection in Week 6 (LLM APIs) and the Router agent pattern in Week 8. The difference here is **where** it happens. Instead of each app writing its own routing logic, the shared platform does it for everyone.
 
-Handling this capability at the centralized gateway level, rather than requiring each application to handle it separately, means that improvements made to the organization's overall routing logic (say, adding support for a new model provider, or improving the logic that decides which model to use in which situation) benefit every connected application across the organization automatically and immediately, rather than each team needing to separately update their own application's routing logic, one at a time.
+Some examples of routing rules:
+
+- Short, simple requests (like "classify this ticket as billing or technical") go to a small, cheap, fast model.
+- Long, complex requests (like "analyze this 40-page contract") go to a larger, more capable model.
+- If Provider A is having an outage, traffic automatically moves to a similar model at Provider B.
+
+Because the logic lives in one place, an improvement (a new provider, a smarter routing rule) helps every app at once.
 
 ---
 
 ## 4. AI Service Mesh
 
-A service mesh is a well-established concept that originally comes from the broader world of traditional software architecture, specifically from managing communication between the many different individual services that make up a larger, more complex software system. This approach is commonly known as "microservices," where a large application is deliberately broken up into many smaller, more focused, individually manageable pieces that all need to communicate reliably with each other. An AI service mesh adapts this same general idea to the particular context of AI-related services within an organization.
+A **service mesh** comes from regular software architecture. In a **microservices** system, a big application is split into many small services that constantly talk to each other. A service mesh handles that service-to-service communication in a standard way: retries, encryption, access rules, and monitoring. Individual services don't have to build any of it themselves. (Popular examples include Istio and Linkerd, which run on Kubernetes from Week 1.)
 
-The core idea behind a service mesh, in general, is to handle the common, cross-cutting concerns of how different services talk to each other (reliability, security, and detailed observability of all that inter-service communication) in a consistent, standardized way, without requiring every individual service to separately implement all of that same communication logic by itself, completely from scratch, over and over again. An AI service mesh applies this same philosophy to the various AI-related services within an organization. For example, imagine one service that handles document summarization, and several other internal applications that all need that particular capability. When one of those applications calls the summarization service, the service mesh handles the reliable underlying communication, security, and observability of that internal exchange, in a consistent way, exactly as it would for any other internal service-to-service exchange across the broader system.
+An **AI service mesh** applies the same idea to AI services that call **each other** inside the company.
 
-This concept becomes especially relevant and useful once an organization has multiple distinct AI services that need to communicate not just with external model providers (which is more specifically the AI gateway's job, discussed above), but also directly with each other, internally, as part of larger, more complex, composed internal workflows. This connects back to the multi-agent systems and hierarchical agent patterns we covered in earlier explanations, now viewed through the lens of the shared underlying infrastructure needed to make that kind of reliable inter-service communication work well and consistently at real organizational scale.
+Here's an example. A team builds a document-summarization service. The legal app, the support app, and a research agent all call it. The mesh makes sure those calls are encrypted, retried if they fail, allowed only for approved callers, and fully traced.
+
+The difference from the gateway:
+
+| | AI gateway | AI service mesh |
+|---|---|---|
+| Traffic it handles | Apps → external model providers | Internal AI service → internal AI service |
+| Typical direction | Leaving the company | Staying inside the company |
+
+This becomes important once you have multi-agent systems (from the previous page and Week 8's patterns) where many AI services pass work to one another.
 
 ---
 
 ## 5. AI API Gateway
 
-An AI API gateway is closely related to the general AI gateway concept we already discussed above, but it is worth understanding the specific emphasis this term generally carries. It focuses on managing how an organization's own internal AI capabilities are exposed as APIs to other internal, or sometimes even external, consumers, rather than being focused quite as narrowly on outbound connections to external model providers alone.
+The name sounds almost identical to "AI gateway," so let's be clear about the difference in focus:
 
-Here is a practical, concrete way to think about the distinction:
+- An **AI gateway** mainly manages **outbound** traffic: your apps calling external model providers.
+- An **AI API gateway** mainly manages **inbound** traffic: other teams (or customers) calling **your own** AI services.
 
-- **An AI gateway**, in the earlier, more general sense, is primarily about managing *outbound* requests going from an organization's internal applications out to external AI model providers.
-- **An AI API gateway** is more specifically about managing *inbound* requests coming into an organization's own internal AI capabilities and services.
+For example, one team builds a great document-classification service, and five other teams want to use it. The AI API gateway handles how those teams find it, authenticate, get rate-limited, and get monitored. The classification team builds the capability once, and the whole company can reuse it safely.
 
-For example, if one team has built a genuinely useful internal AI-powered document-classification service, and several completely different teams within the same organization all want to make legitimate use of that shared capability, the AI API gateway is the piece of infrastructure that manages and governs exactly how those other teams access it, authenticate against it, and make use of it.
-
-This distinction matters in larger organizations because AI capabilities frequently do end up being reused and shared extensively across many different applications and teams. Rather than every team needing to separately build its own version of, say, a document-summarization capability from scratch, a shared AI API gateway lets one well-built capability be built once, centrally, and then be reliably, safely, and properly exposed for legitimate reuse across many different parts of the broader organization, complete with proper access control, monitoring, and consistent governance applied uniformly across every one of its many different consumers.
-
-*A helpful note for beginners: in real products, these two roles are often combined, and the terms "AI gateway" and "AI API gateway" are sometimes used loosely. A single gateway product may handle both inbound and outbound traffic. Separating them here is simply a useful way to understand the two different jobs being done.*
+> **Beginner note:** In real products these two roles are often combined, and people use the names loosely. One product may handle both directions. Splitting them here is just a helpful way to see that there are two different jobs being done.
 
 ---
 
 ## 6. Model Routing
 
-We have already touched on model routing several times throughout this series in various different contexts, but it is worth pulling the concept together clearly here, specifically in this enterprise infrastructure context, since it shows up as such a central, foundational capability of a well-designed AI platform overall.
+We've touched on routing a few times, so let's pull it together. **Model routing** is simply the logic that decides **which model handles a given request**.
 
-At its core, model routing is simply the general decision-making logic that determines exactly which underlying model handles a particular request. At the level of one individual application, this might just mean choosing between a smaller, faster model and a larger, more capable one, based on how complex a particular task seems to be. But at the broader, shared organizational platform level, model routing can become considerably more sophisticated in practice, potentially taking into account a whole range of relevant factors together:
+Inside one app, this might just be "small model for easy tasks, big model for hard ones." On a shared platform, routing can consider many things at once:
 
-- **Which team or department is making the request.** Different teams might reasonably have different approved model access, or different associated cost budgets.
-- **Real-time provider availability and performance.** Traffic can be routed away from a provider that is currently experiencing a genuine outage or unusually degraded performance.
-- **Applicable compliance requirements.** For example, certain kinds of sensitive data may need to be routed only to models that meet certain security or data-residency certifications.
+| Factor | Example rule |
+|---|---|
+| **Task difficulty** | Short classification → small model. Long reasoning → large model. |
+| **Who is asking** | The research team may use premium models. An internal FAQ bot uses a budget model. |
+| **Provider health** | Provider A has slow responses right now → send to Provider B. |
+| **Compliance** | Requests marked as containing health data → only models hosted in an approved region. |
+| **Budget** | Team has used 95% of its monthly budget → switch to cheaper models. |
 
-The key insight worth holding onto here is that model routing, when properly implemented as a shared, centralized platform capability, becomes considerably more powerful and more consistently applied than if it were separately reimplemented inside every different application across the organization. A single, well-designed, centralized routing system can consistently apply the same well-thought-out logic across the entire organization's traffic, while also being considerably easier to monitor, improve, and keep up to date over time, compared to potentially dozens of separate, inconsistent, redundant implementations scattered across many different application teams.
+A routing rule might look something like this in a gateway's config:
+
+```yaml
+routes:
+  - match: { team: "support-bot" }
+    model: small-fast-model
+  - match: { data_class: "health" }
+    model: eu-hosted-model        # stays within approved region
+  - match: { default: true }
+    model: general-model
+    fallback: backup-provider-model
+```
+
+The key insight: one well-designed, central routing system is easier to monitor, improve, and keep consistent than dozens of separate copies spread across teams.
 
 ---
 
 ## 7. Caching Strategies
 
-We touched on caching briefly in Week 6's API cost optimization and latency optimization explanations. At the shared enterprise platform level specifically, caching becomes a more powerful, more broadly impactful capability, precisely because a shared, central cache can benefit requests coming from many different applications across the organization all at once, rather than each separate application only ever being able to benefit from its own isolated cache.
+You first met caching in Week 6 (prompt caching and cost optimization in LLM APIs). On a shared platform, caching becomes more powerful, because **one cache can serve many apps**.
 
-A cache, generally speaking, is simply a place to store the result of some previous piece of work, so that if the exact same (or similar enough) request comes in again later, the system can quickly and cheaply return that already-stored result, rather than needing to redo the entire, potentially expensive underlying work from scratch. In the context of a shared AI platform, this might mean:
+A **cache** stores the result of earlier work so that, if the same (or a very similar) request comes again, you can return the saved answer instead of paying to compute it again. On an AI platform, this can mean:
 
-- **Caching the complete final response** to a common, frequently repeated question. Matching requests that are *similar* in meaning, rather than word-for-word identical, is often called semantic caching.
-- **Caching the reusable portion of prompt context** that multiple different requests share in common (connecting back to the prompt caching concept we discussed in Week 6's API cost optimization explanation).
+- **Response caching:** saving the full answer to a common question. If the matching is done by **meaning** rather than exact wording, it's called **semantic caching**. For example, "How do I reset my password?" and "I forgot my password, what do I do?" can return the same cached answer.
+- **Prompt caching:** reusing the processed version of a long shared prompt prefix (like a big system prompt) so the provider doesn't reprocess it every time.
 
-The reason this becomes more valuable and impactful at the shared platform level is fairly straightforward and intuitive. If ten completely different applications across an organization each happen to occasionally ask a very similar underlying question, a shared, centralized cache can potentially serve all ten of those applications from that same single, previously computed result, rather than each separate application needing to redundantly generate its own freshly computed answer to what is, underneath it all, really the same question. This can meaningfully reduce both overall organization-wide cost and overall latency, quite significantly at real organizational scale, in a way that would not be practical if each application were left to maintain its own separate, isolated cache on its own.
+Why is a shared cache better? If ten apps all ask similar questions, one shared cache can answer all ten from a single stored result, which lowers both cost and waiting time across the company.
 
-One important caution is worth knowing about. A shared cache must respect access boundaries. If a cached answer was generated using one team's or one user's private data, it should never be served to someone who is not allowed to see that data. Good platform design makes sure the cache only reuses results where it is safe to do so.
+> **Important caution:** A shared cache must respect access rules. If an answer was built from one team's private documents, or one customer's data, it must **never** be served to someone who isn't allowed to see that data. Good platforms include the user's or team's permissions in the cache key, so results are only reused where it's safe.
 
 ---
 
 ## 8. Session Management
 
-Session management refers to reliably keeping track of an ongoing, extended interaction with a particular user or application over time. It means remembering the relevant context of what has already happened so far in a specific ongoing session, so that an AI system can behave with appropriate continuity, rather than each separate request being treated as a completely fresh, isolated, disconnected interaction with zero awareness or memory of what came before it.
+**Session management** means keeping track of an ongoing conversation or task over time, so the AI remembers what already happened instead of treating every message as brand new.
 
-This connects back to the conversation memory concepts we discussed in Week 9's memory systems material. Here, however, at the shared enterprise platform level, session management becomes a broader, shared infrastructure concern, rather than something each application needs to separately implement on its own. A well-designed, shared platform can provide session management as a common, shared service that:
+You learned about conversation memory in Week 9 (Memory Systems). On a shared platform, session management becomes a **common service** that every app can use. It:
 
-- Consistently tracks an ongoing conversation's history.
-- Reliably associates each request with the correct user and the correct ongoing session.
-- Properly handles things like a session eventually timing out after a reasonable period of genuine inactivity.
+- stores the conversation history,
+- links each request to the right user and the right session,
+- expires sessions after a period of inactivity.
 
-At real enterprise scale, session management also needs to handle a fair number of practical, real-world operational complexities that a smaller, single application might not need to worry about as much:
+At company scale, there are extra challenges a small app might not face:
 
-- **Many simultaneous sessions.** The platform must reliably handle potentially very large numbers of concurrent active sessions all at once.
-- **Persistence across servers.** A session's data must be correctly persisted even if the underlying server instance handling a particular request changes partway through, which is a very common, normal, and expected occurrence in modern, larger cloud-based infrastructure setups.
-- **Access control.** Appropriate access controls must be enforced so that one user's session data reliably remains separate from, and is never accidentally mixed up with, any other, unrelated user's session data.
+- **Many sessions at once.** The platform may handle thousands of active conversations at the same time.
+- **Survives server changes.** In the cloud, the next message in a conversation may land on a different server. So session data must live in a shared store (such as Redis or a database), not in one server's memory.
+- **Strict separation.** One user's session data must never leak into another user's session.
+
+Think of it like a coat check. You get a ticket number (the session ID). Whichever staff member is on duty can use that number to find exactly your coat, and never someone else's.
 
 ---
 
 ## 9. Rate Limiting
 
-We touched on rate limiting in Week 6's LLM APIs explanation, specifically from the perspective of an external model provider imposing limits on how much any one customer is allowed to send them. Rate limiting at the shared enterprise platform level involves an organization applying that same underlying concept internally, deliberately controlling how much traffic and usage its own various internal teams and applications are each allowed to consume from the organization's own limited, shared, overall pool of available AI capacity.
+In Week 6 you saw rate limiting from the outside: model providers limit how much each customer can send. On a shared platform, the company applies the **same idea internally**, controlling how much each team and app can use from the company's shared capacity.
 
-Why does this matter so much at the organizational level? Because an organization typically has some real overall limit on its total available capacity (whether that limit comes directly from external provider-side rate limits, or from the organization's own overall budget constraints). Without any deliberate internal rate limiting in place, one team or one application experiencing an unexpected sudden spike in its own usage could end up consuming a disproportionate, unfair share of that limited shared capacity, effectively degrading the service and experience of every other team and application relying on the same underlying infrastructure.
+Why? Because the company's total capacity is limited, by provider limits, by budget, or both. Without internal limits, one app with a sudden traffic spike (or a bug stuck in a loop) could use up everything, and every other team's apps would slow down or fail.
 
-A well-designed, shared platform generally implements rate limiting at a few different, distinct levels simultaneously:
+A good platform sets limits at several levels at once:
 
-- **Per-application limits** ensure that no single application can ever consume more than its own fair, appropriately allotted share of the organization's total shared capacity.
-- **Per-user limits** help prevent any one individual end user from placing an unreasonable, excessive load on the overall shared system, whether that load comes from an accidental bug in their usage pattern or from actual, deliberate, malicious intent.
-- **Organization-wide limits** help ensure the organization as a whole reliably stays within its actual external provider agreements and its overall budget constraints, considered together, across everything happening across the whole organization at once.
+| Level | Purpose | Example |
+|---|---|---|
+| **Per user** | Stop one person (or a bug, or an attacker) from overloading the system | 30 requests per minute per user |
+| **Per application** | Each app gets its fair share | Support bot: 2,000 requests per minute |
+| **Organization-wide** | Stay within provider contracts and budget | 50,000 requests per minute total |
+
+When a limit is hit, the gateway usually returns an HTTP `429 Too Many Requests` error, and well-built apps wait a moment and retry.
 
 ---
 
 ## 10. Cost Allocation
 
-Cost allocation refers to the practice of reliably and accurately tracking exactly how much of an organization's shared overall AI-related spending is attributable to each individual team, application, or project. This way, costs incurred through a shared, common platform can still be fairly and accurately attributed back to whoever actually incurred them, rather than the organization only ever having access to one undifferentiated, opaque, combined bill, with no meaningful visibility into where that total cost was actually coming from.
+**Cost allocation** means tracking how much of the company's AI spending belongs to each team, app, or feature.
 
-This becomes a real, practical challenge specifically once an organization has moved to a shared, centralized platform model, of exactly the kind we have been describing throughout this explanation. If every team were instead separately paying its own model providers directly, cost allocation would already be fairly obvious and simple, because each team would simply see and pay its own individual bill. But once many different teams are sharing one common platform and one overall AI gateway, the organization genuinely needs some kind of deliberate, reliable mechanism to correctly and fairly attribute the resulting shared cost back to its actual sources.
+If every team paid its own provider bill, this would be easy. But once everyone shares one gateway, the provider sends **one big bill**. Without extra work, nobody knows who spent what.
 
-In practice, this generally means the shared platform needs to consistently tag or otherwise clearly track every individual request with relevant identifying information: which team, which application, and ideally even which specific feature within an application actually generated that request. It then aggregates all of that tracked data afterward into clear, useful, meaningful cost reports.
+The fix is to **tag every request** with who sent it, then add it all up:
 
-This connects back to the broader cost optimization concepts we discussed in Week 10's LLMOps material: you can't effectively optimize or improve what you can't clearly and accurately measure in the first place. Reliable, accurate cost allocation is specifically what gives individual teams and the organization's broader leadership the visibility they need to make well-informed decisions, like identifying which specific features or applications are genuinely worth their associated cost, and which ones might need some further optimization work before they can be considered to be delivering value proportionate to what they are costing the organization overall.
+```json
+{
+  "request_id": "req_7f3a",
+  "team": "customer-support",
+  "app": "help-chatbot",
+  "feature": "refund-questions",
+  "model": "small-fast-model",
+  "input_tokens": 1200,
+  "output_tokens": 300,
+  "cost_usd": 0.0021
+}
+```
+
+From thousands of records like this, the platform can produce reports such as "the support team spent $4,200 this month, and 60% of it came from refund questions."
+
+This connects to the cost tracking you saw in Week 10 (observability and LLMOps): **you can't improve what you can't measure**. Good cost allocation helps teams and leadership answer questions like "is this feature worth what it costs?" and "where should we optimize first?" Some companies go a step further and **charge back** the costs to each team's budget, which encourages everyone to use AI efficiently.
+
+---
+
+## Putting It All Together
+
+| Piece | Simple description | Main benefit |
+|---|---|---|
+| **AI gateway** | One front door to all model providers | Rules and changes applied once for everyone |
+| **Multi-model routing** | Pick the right model per request | Lower cost, higher reliability |
+| **AI service mesh** | Standard plumbing between internal AI services | Secure, traced internal calls |
+| **AI API gateway** | Front door to your own AI services | Safe reuse of AI capabilities across teams |
+| **Caching** | Reuse earlier answers and prompts | Lower cost and latency |
+| **Session management** | Remember ongoing conversations | Continuity across servers, safely separated |
+| **Rate limiting** | Fair-share limits on usage | One spike can't break everyone else |
+| **Cost allocation** | Tag and total every request's cost | Know who spends what, and optimize |
+
+The main idea of this whole page: **build the common pieces once, centrally, so every team gets them for free and they're applied consistently.** That saves duplicated effort, makes safety and cost rules consistent, and gives the company a clear view of everything happening with AI.
+
+Next, in **Production-Ready Agentic System Design**, we'll bring the agents from the first page and the platform from this page together, and look at what it really takes to run an agentic system reliably in production: deployment, scaling, fault tolerance, disaster recovery, and architecture reviews.

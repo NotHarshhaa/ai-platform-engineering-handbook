@@ -5,180 +5,400 @@ weight: 102
 toc: true
 ---
 
+## The Big Picture First
+
+The first page this week covered enterprise agents. The second covered the shared platform under them. This final page of Week 11 asks: **how do you take an agentic system from "it works on my laptop" to "it runs safely in production, every day, for thousands of users"?**
+
+The tricky part is that agents behave differently from normal software:
+
+| Regular software | Agentic system |
+|---|---|
+| Same input → same output, every time | Same input can lead to different steps and answers |
+| You can trace every possible path through the code | The agent decides its path at runtime |
+| Failures are usually loud (errors, crashes) | Failures can be quiet (the agent confidently does the wrong thing) |
+| Changes come from code | Behavior also changes with prompts, models, and tool results |
+
+This unpredictability isn't a bug. It's what lets agents handle open-ended tasks. But it means production design needs extra care. A helpful analogy: building normal software is like building a train, which runs on fixed tracks. Building an agent is like training a taxi driver, who picks their own route. You need different safety measures for a taxi driver: a defined service area, rules about what they may and may not do, a dispatcher they can call, and a record of every trip.
+
+This page covers end-to-end design, deployment, scaling, reliability, fault tolerance, disaster recovery, high availability, and architecture reviews. It finishes with a capstone project and how to present your work in a portfolio.
+
+---
+
 ## 1. End-to-End Agentic System Design
 
-Designing an agentic system end to end is fundamentally different from designing a regular software system, and understanding why requires understanding what makes agents distinct from other software.
+Six design decisions shape everything else. Make them early, and on purpose.
 
-Regular software follows deterministic paths. Given the same input, it produces the same output. You can trace every execution path through the code, write tests that cover every branch, and have high confidence that the system behaves correctly in production because it behaves the same way in every environment. Agentic systems are non-deterministic by nature. They make decisions at runtime based on what they observe. They can follow many different execution paths through a task depending on what they encounter. They interact with external systems that have their own behavior and state. They generate outputs using language models that are probabilistic. This non-determinism is not a bug — it's what makes agents capable of handling open-ended tasks that deterministic systems can't. But it means that designing them for production requires thinking carefully about concerns that don't arise in conventional software.
+**1. The goal boundary.** Decide precisely what the agent should do, and just as importantly, what it must **not** do. This is where most teams make their biggest mistakes.
 
-**Starting with the goal boundary** is the most important first step in end-to-end agentic design, and it's where most teams make their biggest mistakes. The goal boundary defines precisely what the agent is supposed to accomplish and, equally importantly, what it is not supposed to do. An agent designed to help with infrastructure provisioning should not be able to modify application code. An agent designed to analyze security logs should not be able to modify firewall rules. An agent designed to draft documentation should not be able to publish it without review. Drawing these boundaries clearly before building anything else determines the entire security and safety posture of the system. Narrow, well-defined goal boundaries make safe agents. Broad, fuzzy goal boundaries create agents that can cause unexpected harm in unexpected ways.
+- An infrastructure-provisioning agent should not be able to edit application code.
+- A security-log analysis agent should not be able to change firewall rules.
+- A documentation-drafting agent should not be able to publish without review.
 
-**The tool inventory** is the second foundational design decision. Every capability the agent has comes through its tools — the APIs it can call, the databases it can query, the commands it can run, the systems it can modify. Designing the right set of tools for an agent requires asking several questions for each potential capability: Does the agent actually need this to accomplish its goal? Can this tool cause irreversible harm if called incorrectly? Can this tool cause harm to systems outside the agent's intended scope? Does calling this tool require human judgment that shouldn't be delegated to an agent? The answers to these questions determine which capabilities to give the agent, which to restrict, and which to gate behind human approval.
+Narrow, clear boundaries make safe agents. Broad, fuzzy boundaries make agents that cause surprising harm.
 
-**The information architecture** defines what the agent knows and how it knows it. This includes the system prompt that establishes the agent's context, role, and constraints. It includes the memory systems — what the agent can remember from previous interactions, what contextual information it has access to about the current task, what knowledge base it can query for domain expertise. It includes the observation space — what monitoring data, system state, and environmental information the agent can see when making decisions. Getting the information architecture right is about giving the agent exactly the information it needs to make good decisions, no more and no less. An agent with too little information makes poor decisions from insufficient context. An agent with too much irrelevant information gets confused and makes poor decisions from noise.
+**2. The tool inventory.** Every ability an agent has comes from its tools (Week 9). For each possible tool, ask:
 
-**The control flow architecture** determines how the agent makes decisions about what to do next. The simplest agents are purely reactive — they receive a request, gather information, act, and respond. More sophisticated agents maintain an explicit planning loop — they form a plan, execute it step by step, observe the results of each step, and update the plan based on what they observe. The right control flow depends on the task: simple, bounded tasks don't need complex planning loops, but open-ended, multi-step tasks benefit from explicit planning that can be inspected and interrupted by humans.
+- Does the agent actually **need** this to reach its goal?
+- Could a wrong call cause **irreversible** harm?
+- Could it affect systems **outside** the agent's intended area?
+- Does using it require **human judgment** that shouldn't be handed to an agent?
 
-**The human-in-the-loop design** specifies exactly where and how humans interact with the agent during task execution. This is not an optional add-on — it's a core architectural component. You need to define: which actions require human approval before execution? How are those approval requests presented to humans? What context does the human need to make a good approval decision? How does the agent handle situations where human approval isn't received within a reasonable time? What happens if a human rejects an action the agent wanted to take? These interactions should be designed as carefully as any other system interface.
+The answers decide which tools to give freely, which to restrict, and which to put behind human approval.
 
-**The feedback loop** closes the design by connecting what the agent does to how it gets better over time. A production agentic system needs to capture what the agent did, what the outcome was, whether that outcome was correct, and what a better action would have been. This feedback data feeds into the improvement cycle — updating the agent's system prompt, improving its tools, or fine-tuning the underlying model. Without a feedback loop, an agent might be deployed and left operating in whatever state it was in at deployment, with no mechanism for improvement.
+**3. The information architecture.** This is what the agent knows and how it knows it: its system prompt (role, rules, context), its memory (Week 9), the knowledge it can search (RAG, Week 7), and the system data it can see. The goal is **just the right amount** of information. Too little leads to poor decisions from missing context. Too much irrelevant information leads to poor decisions from noise.
+
+**4. The control flow.** How does the agent decide what to do next?
+
+- **Simple and reactive:** receive request → gather info → act → respond. Good for small, bounded tasks.
+- **Plan-and-execute:** make a plan, do one step, check the result, update the plan. Good for long, multi-step tasks, especially because humans can **see and interrupt** the plan. (This is the planner/executor pattern from Week 8.)
+
+**5. The human-in-the-loop design.** This is a core part of the architecture, not an add-on. Decide:
+
+- Which actions need approval before they run?
+- How are approval requests shown, and with what context?
+- What happens if nobody answers in time?
+- What does the agent do if a human says no?
+
+**6. The feedback loop.** Capture what the agent did, what happened, whether it was right, and what would have been better. This feeds improvements: better prompts, better tools, or fine-tuning (Week 14). Without a feedback loop, the agent stays frozen at whatever quality it had on launch day.
 
 ---
 
 ## 2. Production Deployment
 
-Getting an agentic system from working prototype to production deployment involves navigating a set of challenges that are more complex than traditional software deployment, because you're deploying something whose behavior is probabilistic, whose interactions with external systems are complex, and whose failures can have consequences beyond just returning an error code.
+**Environment parity.** Regular software needs dev, staging, and production environments that differ mainly in size. Agents also need environments that differ in **what the agent can touch**:
 
-**Environment parity** is the starting point, and it's more complex for agents than for regular software. Traditional software needs development, staging, and production environments that differ mainly in scale. Agentic systems need environments that also differ in what external systems are accessible. In development, an agent uses sandbox versions of all external tools — a sandbox database, a sandbox API, a simulated infrastructure environment. In staging, the agent uses production-like external systems but with carefully managed data. In production, the agent interacts with real systems with real consequences. Maintaining this environment hierarchy requires more infrastructure than regular software, but it's essential for safely testing agent behavior before it operates on real systems.
+| Environment | What the agent's tools connect to |
+|---|---|
+| **Development** | Sandboxes and simulators: fake database, mocked APIs |
+| **Staging** | Production-like systems with carefully controlled test data |
+| **Production** | Real systems with real consequences |
 
-**Staged rollout** for agentic systems has an additional dimension compared to traditional software canary deployments. (A canary deployment releases a new version to a small share of traffic first, so problems show up before everyone is affected.) When you canary a new version of a web service, you route a percentage of traffic to the new version and monitor error rates and latency. When you canary a new version of an agent, you also need to monitor the quality and appropriateness of the agent's actions — are its decisions reasonable? Is it taking the right actions in the right situations? Is it appropriately involving human approval when it should? These qualitative monitoring concerns require human reviewers sampling agent sessions in addition to automated metric monitoring.
+It takes extra setup, but it's the only safe way to test agent behavior before it touches real systems.
 
-**Cold start handling** is a concern specific to agentic systems because agents often need contextual information to function correctly. A customer service agent needs to know what products the company offers, what its policies are, and how previous interactions with this customer have gone. A DevOps agent needs to know the current state of the infrastructure it manages. At cold start — when the agent is first deployed or after it restarts — this contextual information needs to be loaded before the agent can operate effectively. Production deployment must account for this initialization period and handle it gracefully, rather than allowing agents to operate without necessary context.
+**Staged rollout.** You learned canary deployments in Week 5: release a new version to a small share of traffic first, so problems show up before everyone is affected. For a web service you watch error rates and latency. For an agent you **also** need to check the quality of its decisions:
 
-**Prompt and configuration management** is a deployment concern that doesn't exist in traditional software. When you update an agent's system prompt, you're changing its behavior — potentially significantly. Prompt changes need to go through the same deployment pipeline as code changes, with the same testing, review, and staged rollout process. This means having infrastructure to version prompts, deploy specific prompt versions to specific environments, and roll back prompt changes if they cause problems. Many organizations make the mistake of treating prompts as configuration that can be changed freely at any time, then discover that prompt changes can have dramatic effects on agent behavior that are hard to predict in advance.
+- Are its actions sensible?
+- Is it doing the right thing in the right situations?
+- Is it asking for human approval when it should?
 
-**Dependency management** for agents includes not just software libraries but also the external services the agent depends on. The LLM API provider is a critical dependency — if the LLM API is unavailable or degrades in quality, every agent that depends on it fails. The agent's tools depend on external APIs and systems that may themselves be unreliable. Production deployment must account for these external dependencies: what happens when the LLM API is slow? What happens when the external system a tool calls is unavailable? These failure modes need to be handled gracefully rather than causing the entire agent to fail.
+These are judgment calls, so besides automatic metrics, humans should review a sample of agent sessions during the rollout.
 
-**Authorization and credentials** management for production agents is more complex than for traditional software because agents need credentials for multiple systems — the LLM API, every external tool, monitoring systems, logging systems. These credentials must be managed securely, rotated regularly, and granted with minimum necessary privilege. The production deployment process must include provisioning these credentials correctly and ensuring the agent uses them securely — not logging them, not including them in outputs, not persisting them unnecessarily.
+**Cold starts.** Agents often need context before they can work well. A customer service agent needs product info and policies, and a DevOps agent needs the current infrastructure state. When the agent starts (or restarts), that context must load **before** it begins handling real requests. Don't let it work half-blind.
+
+**Prompt and configuration management.** Changing a system prompt changes the agent's behavior, sometimes dramatically. So prompts should go through the same process as code: version control, testing, review, staged rollout, and the ability to roll back. You saw prompt versioning in Week 10's LLMOps material. A common mistake is treating prompts as casual settings anyone can edit at any time.
+
+**Dependency management.** Agents depend on more than code libraries. They depend on the **model provider** and every **external service** their tools call. Plan for each one: what happens if the model API is slow? What if a tool's API is down? These should be handled gracefully, not crash the whole agent.
+
+**Credentials.** Agents need credentials for many systems: the model API, every tool, logging, and monitoring. These must be stored in a secret manager, rotated regularly, and given the minimum privilege needed. The agent must never log them, include them in output, or keep them longer than necessary.
 
 ---
 
 ## 3. Scalability
 
-Scalability in agentic systems means the system continues to work correctly and efficiently as the number of users, the number of concurrent agent sessions, the complexity of tasks, and the volume of data processed all increase. The scalability challenges for agents are more complex than for traditional services because agents have more state, longer-lived interactions, and more complex resource consumption patterns.
+Scalability means the system keeps working well as users, concurrent sessions, task complexity, and data all grow. Agents make this harder because they hold more state, run longer, and use resources unevenly.
 
-**Stateful session management** is the first scalability challenge. Unlike stateless REST APIs where every request is independent, agent sessions are inherently stateful — the agent accumulates context as it works through a task. This state includes the conversation history, the current task plan, the results of completed steps, and decisions made so far. This state needs to live somewhere, and as the number of concurrent agent sessions grows, managing this state becomes a significant scaling challenge. If state lives only in the agent process's memory, that process can't be scaled horizontally (by adding more copies of it) because state doesn't transfer to other instances. If state lives in a shared store, that store becomes a bottleneck as session volume grows.
+**Stateful sessions.** A normal REST API treats each request independently. An agent session builds up state as it works: history, plan, completed steps, and decisions. That state has to live somewhere:
 
-**LLM API throughput** is a constraint that doesn't exist for traditional compute scaling. When you need more throughput in a traditional web service, you add more servers. When you need more agent throughput, you need more LLM API capacity, which is governed by rate limits set by the LLM provider. Hitting these rate limits degrades agent performance for everyone sharing that capacity at the same moment, not just for the users who caused the spike. Managing LLM API rate limits requires sophisticated request queuing, priority management, and potentially load-balancing across multiple LLM providers.
+- In the agent process's memory → you **can't** easily add more copies of the process (scale horizontally), because the state doesn't move with the user.
+- In a shared store (like Redis or a database) → you **can** scale, but now that store must itself handle the load.
 
-**Context window efficiency** becomes critical at scale because LLM API cost is proportional to the number of tokens processed. An agent session that accumulates a very long context window — because the task is complex and the conversation has many turns — costs far more than a short session, because every new turn re-processes everything that came before it, so the total cost grows faster than the session's length. As you scale to many users, the distribution of session lengths matters enormously. If a small percentage of users engage in very complex, long-running tasks, they can consume a disproportionate share of LLM API capacity. Scalable agent systems need strategies for managing context window growth — summarizing earlier parts of the conversation, distilling relevant information into more compact representations, or gracefully handling sessions that exceed context window limits.
+Most production systems choose the shared store and make sure it can scale.
 
-**Tool call parallelism** is an opportunity for performance scaling that's specific to agents. When an agent needs to gather information from multiple sources before making a decision, those information-gathering calls can often happen in parallel rather than sequentially. An incident response agent that needs to check five different monitoring systems doesn't need to wait for the first query to complete before starting the second. Running these queries in parallel dramatically reduces task completion time. Designing agents to parallelize tool calls wherever the dependencies allow is a key performance optimization that scales well.
+**Model API throughput.** For a normal web service, more traffic means adding more servers. For agents, more traffic also needs more **model API capacity**, which is capped by your provider's rate limits. Hitting the limit slows down everyone sharing that capacity. Solutions include request queues, priorities (urgent tasks first), and spreading load across several providers (as the AI gateway on the previous page does).
 
-**Cost scaling** deserves explicit design attention because agent costs scale differently from traditional software costs. Traditional software scales primarily with compute and storage. Agents scale with compute, storage, and LLM API usage, with the LLM API component often being the largest cost driver. LLM API costs are roughly proportional to the number of tokens processed, which grows with task complexity, number of agents, and session length. A system that works economically at 1,000 daily users might become economically unsustainable at 100,000 daily users if the per-session LLM cost isn't carefully managed. Cost modeling should be a first-class part of scalability planning, not an afterthought discovered when the bill arrives.
+**Context window growth.** Cost depends on tokens processed. In a long agent session, **every new turn re-sends everything that came before**. So the total cost grows much faster than the number of turns:
+
+| Turn | Tokens sent that turn (if each turn adds ~1,000) | Running total |
+|---|---|---|
+| 1 | 1,000 | 1,000 |
+| 5 | 5,000 | 15,000 |
+| 10 | 10,000 | 55,000 |
+| 20 | 20,000 | 210,000 |
+
+Twenty turns cost about 14 times as much as five turns, not 4 times. A few users with very long sessions can eat a big share of your budget. Common fixes: summarize older parts of the conversation, keep only the important facts, and set a clear limit on session length. (Prompt caching from Week 6 also helps.)
+
+**Parallel tool calls.** When an agent needs information from several places, it can often ask all of them **at once** instead of one after another. An incident agent checking five monitoring systems doesn't need to wait for the first before starting the second:
+
+```python
+import asyncio
+
+async def gather_incident_context():
+    metrics, logs, deploys, alerts, tickets = await asyncio.gather(
+        get_metrics(), get_logs(), get_recent_deploys(),
+        get_active_alerts(), get_open_tickets(),
+    )
+    return metrics, logs, deploys, alerts, tickets
+```
+
+(You learned `asyncio` in Week 2.) Five 2-second calls take about 2 seconds in parallel instead of 10 seconds one after another.
+
+**Cost scaling.** Normal software costs grow mainly with compute and storage. Agents add model API costs, which are often the biggest part. A system that's affordable at 1,000 users per day may become unaffordable at 100,000 if the cost per session isn't controlled. Do the cost math **before** launch, not when the bill arrives.
 
 ---
 
 ## 4. Reliability
 
-Reliability in agentic systems means the system consistently accomplishes what it's supposed to accomplish, in the way it's supposed to accomplish it, with predictable performance. This sounds like the same definition of reliability as for any software system, but the implementation is much more complex for agents because of their non-deterministic nature.
+Reliability means the system consistently does what it's supposed to do, in the way it's supposed to, with predictable performance.
 
-**Task completion reliability** is the core metric — what percentage of tasks does the agent successfully complete? Unlike traditional software where success is binary (the function returned the right value or it didn't), agent task completion exists on a spectrum. The agent might complete the task correctly. It might complete it partially. It might complete it in a way that technically satisfies the stated goal but violates important constraints. It might fail to complete it and get stuck. It might complete it incorrectly without realizing. Measuring task completion reliability requires defining what "success" means precisely enough to measure it, which is often harder for agent tasks than for traditional software functions.
+**Task completion rate.** For normal functions, success is yes-or-no. For agents, it's a spectrum. The agent might:
 
-**Behavioral consistency** is the reliability concern specific to agents: given similar inputs, does the agent behave similarly? Because LLMs are probabilistic, the same task given to the same agent on two different occasions might produce meaningfully different approaches and outcomes. This variability is sometimes desirable — handling different nuances of similar problems appropriately. But it's often undesirable — unpredictable behavior erodes user trust and makes the system harder to test and debug. Managing behavioral consistency requires careful temperature settings (the setting that controls how random the model's output is), strong system prompts that constrain the range of valid approaches, and testing across many runs to understand the distribution of agent behaviors.
+- complete the task correctly ✅
+- complete it partly
+- "complete" it but break an important rule along the way
+- get stuck
+- complete it **wrongly** without noticing
 
-**Graceful degradation** is what separates reliable agents from brittle ones. A reliable agent, when it encounters a situation outside its capabilities, communicates this clearly and hands off to a human rather than attempting to handle the situation anyway and potentially causing harm. A reliable agent, when a tool it depends on is unavailable, either finds an alternative approach or clearly communicates that it can't proceed without that capability. A reliable agent, when its reasoning leads to a conclusion that contradicts a safety constraint, respects the constraint rather than working around it. Designing graceful degradation requires explicitly thinking through all the ways an agent might encounter its limits and specifying the desired behavior in each case.
+To measure reliability, you first need a precise definition of success for each task type.
 
-**Testing strategy** for agent reliability must account for the non-deterministic nature of agents. You can't write a single test case with a single expected output. Instead, reliability testing for agents involves running the same task many times and measuring the distribution of outcomes, writing evaluators that assess whether outputs meet quality criteria rather than checking for exact matches, using human reviewers to sample outputs and assess quality, and adversarial testing where you deliberately try to get the agent to fail or behave incorrectly. This testing approach is more expensive and time-consuming than traditional software testing, which means teams often underinvest in it — with consequences for production reliability.
+**Behavioral consistency.** Give the same agent the same task twice and it may take different approaches. A bit of variation can be fine, but too much erodes trust and makes testing hard. To reduce it:
 
-**Dependency reliability** cascades into agent reliability in ways that require explicit design. If the agent depends on three tools, and each tool has 99% availability, the agent's end-to-end availability for tasks requiring all three tools is roughly 97%. As the number of dependencies grows, end-to-end reliability decreases unless you explicitly handle the failure cases for each dependency. Every tool an agent depends on should have an explicit failure handling strategy: what does the agent do if this tool returns an error? What if it times out? What if it returns a result that seems implausible?
+- use a low **temperature** (the setting that controls how random the model's output is),
+- write strong system prompts that narrow the allowed approaches,
+- test across many runs to see the range of behaviors.
+
+**Graceful degradation.** This is what separates reliable agents from fragile ones. A reliable agent:
+
+- says clearly "this is beyond what I can do" and hands off to a human, instead of guessing,
+- when a tool is down, finds another way or says clearly it can't continue,
+- when its reasoning conflicts with a safety rule, **follows the rule** instead of working around it.
+
+Plan these behaviors up front for each kind of limit the agent might hit.
+
+**Testing strategy.** You can't write one test with one expected answer. Instead:
+
+- run the same task **many times** and look at the spread of outcomes,
+- use **evaluators** that check quality criteria rather than exact matches (like LLM-as-judge from Week 10),
+- have humans review samples,
+- do **adversarial testing**: deliberately try to make the agent fail (more on this in Week 12's red teaming page).
+
+This costs more than normal testing, which is why teams often skip it and pay later in production.
+
+**Dependency reliability multiplies.** If a task needs three tools and each is available 99% of the time, the task can succeed only when all three are up:
+
+```text
+0.99 × 0.99 × 0.99 ≈ 0.97   →  about 97% availability
+```
+
+With ten tools at 99%, it drops to about 90%. So each tool needs a clear plan for errors, timeouts, and results that look wrong.
 
 ---
 
 ## 5. Fault Tolerance
 
-Fault tolerance is the ability of a system to continue operating correctly, or to fail in controlled and recoverable ways, when components fail. For agentic systems, fault tolerance is particularly important because agents often perform long-running tasks that can't simply be restarted from scratch if something goes wrong partway through.
+Fault tolerance is the ability to keep working, or to fail in a controlled, recoverable way, when parts break. It matters a lot for agents because their tasks are often long and can't just be restarted from scratch.
 
-**Checkpoint and resume** is the foundational fault tolerance pattern for long-running agent tasks. The idea is simple: at regular intervals during a task, save enough state that the task can be resumed from that point rather than restarted from the beginning. If the agent process crashes while executing step 7 of a 20-step task, it should be able to restart and pick up at step 7 rather than starting over. Implementing checkpointing requires deciding what state needs to be saved (the current plan, the results of completed steps, the decisions made), where to save it (a durable store that survives process restarts), and how to handle the case where a checkpoint is stale (the environment changed while the agent was paused).
+**Checkpoint and resume.** Save progress regularly so a crashed task can resume where it stopped, like a save point in a video game. If the agent crashes at step 7 of 20, it should restart at step 7, not step 1. You need to decide:
 
-**Idempotency** is a property that makes fault tolerance dramatically simpler. An operation is idempotent if running it multiple times produces the same result as running it once. If all of an agent's tool calls are idempotent, then recovering from a failure is straightforward — just re-execute from the last checkpoint, even if some operations from before the failure already succeeded. If tool calls are not idempotent (creating a database record would create duplicates if called twice, sending a notification would send it twice), fault tolerance becomes more complex because you need to track which operations have already completed and skip them during recovery.
+- **what** to save (plan, completed results, decisions),
+- **where** (a durable store that survives restarts),
+- **what to do if the saved state is stale** (the world changed while the agent was paused).
 
-**Circuit breakers** protect an agent from getting stuck in repeated failure loops. If an agent is repeatedly calling a tool that's failing, and each failure causes the agent to retry, the agent can end up spinning in a failure loop that consumes resources and time without making progress. A circuit breaker detects when a component is failing repeatedly and "trips" — preventing further calls to that component for a period of time, then allowing a test call, and closing again if the test succeeds or staying tripped if it fails. This pattern, borrowed from electrical engineering, prevents cascading failures and gives the failing component time to recover.
+**Idempotency.** An operation is **idempotent** if doing it twice has the same effect as doing it once.
 
-**Compensation and rollback** for agent actions is the hardest fault tolerance challenge. If an agent successfully completes several steps of a task and then fails partway through, those completed steps may have made changes that need to be undone. If the agent provisioned three cloud resources before failing on the fourth, and the task as a whole needs to be abandoned, those three resources should ideally be cleaned up rather than left orphaned. Designing compensating actions — the undo operations for each agent action — and orchestrating them correctly in failure scenarios is complex but necessary for agents operating on real systems.
+- "Set the server count to 5" → idempotent. Running it twice still gives 5.
+- "Add 1 server" → **not** idempotent. Running it twice gives 2 extra.
+- "Send the customer an email" → **not** idempotent. Running it twice sends two emails.
 
-**Failure detection** requires agents to know when they're failing. This sounds obvious but is subtle in practice. Traditional software fails loudly — it throws exceptions, returns error codes, crashes. Agents can fail silently — they might continue operating, taking actions, apparently making progress, while actually drifting further from the goal. An agent that gets confused might start taking actions that are locally reasonable (they follow from the agent's current understanding of the situation) but globally wrong (they're not actually solving the stated problem). Detecting this kind of quiet failure requires evaluating whether the agent is making genuine progress toward its goal, not just whether individual operations are succeeding.
+If all tool calls are idempotent, recovery is easy: just redo from the last checkpoint. If not, you must track which actions already happened. A common trick is an **idempotency key**: a unique ID sent with each action so the receiving system can say "I've already done this one, skipping it."
+
+**Circuit breakers.** If a tool keeps failing and the agent keeps retrying, it can spin forever, wasting time and money. A circuit breaker works like the one in your home's fuse box:
+
+1. **Closed (normal):** calls go through.
+2. **Open (tripped):** after several failures in a row, calls are blocked for a while, giving the failing system time to recover.
+3. **Half-open (testing):** after the wait, one test call is allowed. If it succeeds, the breaker closes again. If it fails, it stays open.
+
+**Compensation and rollback.** The hardest problem: the agent did steps 1–3 successfully, then failed at step 4, and the whole task must be abandoned. What about the changes from steps 1–3? If it created three cloud servers before failing, those should be cleaned up, not left running (and costing money). This means designing a **compensating action** (an "undo") for each action, and running them in the right order when things fail.
+
+**Detecting quiet failures.** Normal software fails loudly. Agents can fail **quietly**: they keep working, every individual action succeeds, but they're drifting away from the actual goal. To catch this, check whether the agent is making **real progress toward the goal**, not just whether each step returned "success." Examples: a step limit, a "progress check" step, or alerts when a task takes far longer than usual.
 
 ---
 
 ## 6. AI Disaster Recovery
 
-Disaster recovery (DR) for AI systems goes beyond traditional DR in important ways. Traditional DR is primarily about restoring service after infrastructure failures — the data center goes down, you fail over to a backup, and you're back up. AI disaster recovery includes this but also addresses failures specific to AI systems: models producing harmful outputs at scale, prompt injection attacks compromising agent behavior, training data poisoning affecting model quality, and the organizational and reputational consequences of AI systems failing in public ways.
+Traditional disaster recovery (DR) is about getting back online after infrastructure failures: the data center goes down, you switch to a backup. AI disaster recovery includes that, **plus** AI-specific disasters:
 
-**Model rollback** is the AI-specific equivalent of software rollback. If a new model version or a new fine-tuned model is deployed and begins producing problematic outputs — factually incorrect responses, unsafe behaviors, dramatically different capabilities — you need to be able to quickly revert to the previous model version. This requires maintaining the previous model version in a deployable state, having infrastructure to switch which model version is serving traffic, and having monitoring in place that detects the problems quickly enough that rollback is still valuable. Model rollback is often simpler than it sounds for hosted API models (you mainly change which model version you're calling) and more complex for self-hosted models where the model weights and serving infrastructure are intertwined.
+**Model rollback.** A new model or fine-tuned version starts giving bad, unsafe, or very different answers. You need to switch back fast. That means keeping the previous version ready to serve, having a simple way to switch versions, and monitoring that spots the problem quickly. For hosted API models this is usually easy (change the model name you call). For self-hosted models it's harder, because the weights and serving infrastructure are tied together (Week 13).
 
-**Prompt injection recovery** is a scenario specific to LLM systems. A prompt injection attack is when malicious content in data the agent processes contains instructions that change the agent's behavior — similar to SQL injection, but for natural language. If an agent processes user-provided documents and an attacker embeds instructions in a document that cause the agent to take harmful actions, detecting and responding to this attack requires rapid detection (monitoring for anomalous agent behavior), immediate mitigation (blocking the affected agent sessions), investigation (understanding what happened and what the agent did), and remediation (adding defenses against the specific injection technique used). Having a documented incident response process for prompt injection attacks before they happen is essential — discovering the process under pressure makes the response slower and less effective.
+**Prompt injection recovery.** A prompt injection is when malicious text inside data the agent reads contains instructions that change its behavior. It's similar to SQL injection, but in plain language. (Week 12 covers this in depth.) If it happens, you need to:
 
-**Capability degradation recovery** addresses the scenario where an agent's performance gradually degrades over time — not due to a specific incident but due to drift in the input distribution, changes in the external systems the agent interacts with, or changes in the LLM underlying the agent. Detecting this gradual degradation requires continuous evaluation of agent outputs against quality benchmarks. Recovering from it requires identifying whether the degradation is in the agent's reasoning (a prompt or model issue), in the tools the agent uses (an external system changed), or in the task distribution (users are asking the agent to do things it wasn't designed for). Each root cause has a different recovery path.
+1. **Detect** it (monitor for unusual agent behavior),
+2. **Contain** it (block affected sessions or tools),
+3. **Investigate** (what did the agent do?),
+4. **Fix** (add defenses against that technique).
 
-**Data recovery for agent memory** is a concern for agents that maintain persistent memory across sessions. If an agent has been building up knowledge about a customer, a codebase, or an operational environment over weeks of interactions, losing that memory due to a storage failure is a significant setback. Appropriate backup strategies for agent memory stores — snapshots, replication, point-in-time recovery — need to be designed into the system from the beginning.
+Write this plan **before** it happens. Making it up during an attack is slow and messy.
 
-**Reputation recovery** is a disaster recovery concern that pure infrastructure thinking misses. When an AI agent causes a significant public failure — producing harmful content, making a costly mistake with real consequences, being manipulated into revealing sensitive information — there is a reputational dimension to recovery that goes beyond restoring technical service. This requires having communication strategies prepared, having documented the safeguards that were in place, being able to explain what went wrong in terms that non-technical stakeholders understand, and demonstrating what changes have been made to prevent recurrence. Organizations that have thought through this before it happens recover faster and more credibly than those that haven't.
+**Slow quality decline.** Sometimes nothing breaks suddenly, and quality just slowly drifts down. Causes include changing user requests, external systems changing, or the provider updating the underlying model. Catching it needs continuous evaluation against quality benchmarks (Week 10). Fixing it means first finding where the problem is:
+
+| Where the problem is | Example | Fix |
+|---|---|---|
+| Agent reasoning | Prompt no longer fits a new model version | Update the prompt or pin the model version |
+| Tools | An external API changed its response format | Update the tool |
+| Task mix | Users now ask for things the agent wasn't designed for | Redesign scope or add new capabilities |
+
+**Agent memory backups.** If an agent has built up weeks of knowledge about customers or systems, losing it is a real setback. Back up memory stores with snapshots, replication, and point-in-time recovery, designed in from the start.
+
+**Reputation recovery.** When an AI system fails **publicly**, for example by producing harmful content, making a costly mistake, or leaking sensitive information, fixing the technical issue isn't enough. You also need prepared communication plans, documentation of the safeguards that were in place, a clear plain-language explanation of what went wrong, and proof of what's changed. Organizations that plan this in advance recover faster and are believed more.
 
 ---
 
 ## 7. High Availability
 
-High availability for agentic systems means that the system remains accessible and functional even when individual components fail. The standard definition of high availability for web services — multiple replicas behind a load balancer, automatic failover, no single points of failure — applies to the infrastructure layer of agent systems. But agents have additional availability challenges rooted in their specific characteristics.
+High availability (HA) means the system stays up even when individual parts fail. The usual web-service HA practices still apply: multiple copies behind a load balancer, automatic failover, and no single point of failure. Agents add some special challenges.
 
-**LLM provider availability** is the most distinctive high availability challenge for agentic systems. If your agent relies on a single LLM API provider (say, only one vendor's models), that provider's availability is your availability ceiling. When the LLM API experiences an outage, all your agents fail simultaneously. Achieving high availability requires either redundancy within a provider (multiple API keys, different regions) or redundancy across providers — the ability to fail over from one LLM provider to another when the primary is unavailable. Multi-provider failover is architecturally complex because different providers have different APIs, different capabilities, and potentially different prompt engineering requirements. The response quality may differ when you fail over to a backup provider. These tradeoffs need to be understood and accepted in the system design.
+**Model provider availability.** If you use just one provider, **their uptime is your maximum uptime**. When they go down, every agent goes down. Options:
 
-**State management high availability** addresses the concern that agent state — the context accumulated during a long-running task — must survive failures. If an agent is mid-task when the process hosting it crashes, that session state needs to be recoverable. This requires storing session state in a highly available, durable store (not just in memory), designing for the case where the process handling a session fails and another process picks it up, and ensuring that the handoff doesn't cause the agent to repeat actions it has already taken.
+- redundancy **within** a provider (multiple regions or accounts),
+- redundancy **across** providers (fail over from Provider A to Provider B).
 
-**Tool endpoint availability** affects the agent's ability to complete tasks even when the agent infrastructure itself is healthy. If the agent needs to call an external API that's unavailable, it can't complete tasks that require that API. High availability for tool dependencies means having fallback behaviors for tool unavailability — alternative data sources, degraded modes that skip non-critical tool calls, queuing tool calls to retry when the endpoint recovers. Designing these fallbacks requires understanding which tools are critical path (the task cannot complete without them) versus enhancement (the task can complete with reduced quality without them).
+Cross-provider failover is harder than it sounds. APIs differ, capabilities differ, and a prompt tuned for one model may work less well on another. Test your prompts on the backup model in advance, and accept that quality may dip a little during failover.
 
-**Geographic distribution** of agent infrastructure follows the same principles as geographic distribution for traditional services — hosting in multiple regions reduces the risk that a regional failure affects all users. The additional consideration for agents is that some tool calls have geographic constraints — a database in one region may not be reachable from another, or latency to that database from another region may be too high for the agent's response time requirements. Geographic distribution planning for agents must account for the geographic constraints of their tool dependencies.
+**State availability.** If the server running an agent crashes mid-task, the session must be recoverable. Store state in a durable, highly available store (not just memory), let another server pick up the session, and make sure the pickup doesn't **repeat** actions already done (idempotency again).
 
-**Graceful handling of partial availability** is what distinguishes a high-availability agent design from merely having redundant infrastructure. If the agent's memory store is unavailable, can the agent continue to function with reduced capabilities? If one of several monitoring data sources is unavailable, can the agent proceed with the data it does have? If the LLM returns an error once, does the agent retry or fail immediately? Having explicit, designed answers to these partial availability scenarios is what makes the difference between a system that stays mostly available under component failures and one that fails completely whenever any dependency has an issue.
+**Tool availability.** Even if the agent itself is healthy, a down tool can block tasks. Sort tools into two groups:
+
+- **Critical path:** the task can't complete without it, so queue the task and retry later, or tell the user clearly.
+- **Enhancement:** nice to have, so skip it and continue with reduced quality.
+
+**Multiple regions.** Hosting in several regions protects against a whole region failing. For agents, also check tool locations. A database in one region may be unreachable, or too slow, from another.
+
+**Partial availability.** The real test of an HA design is how it handles **partial** failure. If memory is down, can the agent still work without it? If one of five monitoring sources is down, can it continue with four? If the model returns one error, does it retry or give up? Clear, designed answers to these questions are what keep a system **mostly working** instead of **completely failing** when one piece has a problem.
 
 ---
 
 ## 8. AI Architecture Reviews
 
-An AI architecture review is a structured evaluation of an AI or agentic system's design before (or during) production deployment. It's the AI-specific extension of traditional software architecture reviews, but with an additional set of concerns that don't arise in conventional software — safety boundaries, hallucination risks, bias and fairness, explainability, and the specific failure modes of language model-powered systems.
+An **AI architecture review** is a structured check of an AI system's design before (or during) production. It's like a normal software architecture review, with extra AI-specific questions. Here's a checklist you can actually use:
 
-**Safety and boundary review** is the first and most important category in an AI architecture review. This asks: are the boundaries of what the agent can do clearly defined and enforced? Does the agent have access to capabilities it doesn't need? Are there tool combinations that could produce harmful outcomes even if each tool individually is benign? Is the human approval mechanism in the right places? Could a sufficiently clever prompt manipulate the agent into violating its boundaries? This review is not just about the agent's code but about the full system — what external systems the agent interacts with and what it could do to those systems if it behaved unexpectedly.
+**Safety and boundaries** (the most important part)
+- Are the agent's limits clearly defined **and enforced**?
+- Does it have tools or access it doesn't need?
+- Could two harmless tools be **combined** into something harmful? (For example, "read customer database" plus "send email" could leak data.)
+- Are human approvals in the right places?
+- Could a clever prompt talk the agent past its limits?
 
-**Failure mode analysis** maps out all the ways the system can fail and evaluates whether each failure mode is handled appropriately. This is more complex for AI systems than for traditional software because AI systems have failure modes that traditional software doesn't — the agent reasons incorrectly, the agent gets stuck in a loop, the agent takes an action it can't recover from, the underlying LLM produces something harmful. A thorough failure mode analysis for an AI system needs to include not just infrastructure failures but cognitive failures — situations where the agent's reasoning goes wrong.
+**Failure modes**
+- Infrastructure failures: servers, networks, providers.
+- **Cognitive** failures: wrong reasoning, loops, irreversible mistakes, harmful output.
 
-**Data flow and privacy review** traces the flow of sensitive data through the agentic system. What user data does the agent have access to? What data gets included in LLM API calls? Is that data appropriate to share with the LLM provider? Does the agent's logging capture sensitive data that shouldn't be logged? Does the agent's output ever include sensitive data that shouldn't be surfaced to the user? AI systems often touch sensitive data as part of their reasoning in ways that traditional software doesn't, and the architecture review should ensure that data handling is appropriate throughout.
+**Data flow and privacy**
+- What user data can the agent see?
+- What gets sent to the model provider, and is that allowed?
+- Do logs capture sensitive data they shouldn't?
+- Could the output reveal data the user shouldn't see?
 
-**Performance and cost modeling** evaluates whether the system's resource consumption is economically viable at the target scale. LLM API costs at scale can be surprising — a system that seems economically fine during development becomes expensive at production volumes. The architecture review should include realistic estimates of LLM API usage per user session, total cost at target user volumes, and sensitivity to usage pattern variations. It should also evaluate latency — are there bottlenecks in the agent's tool call chain that will cause unacceptable response times under load?
+**Performance and cost**
+- Realistic model usage per session and total cost at target scale.
+- How sensitive is cost to changes in usage?
+- Where are the latency bottlenecks in the tool-call chain?
 
-**Observability assessment** evaluates whether the system will be operable once deployed. Can you tell when the agent is behaving incorrectly from the monitoring in place? Can you diagnose why the agent made a particular decision from the logs? Can you reproduce a specific problematic session for debugging? Do you have the metrics needed to detect gradual quality degradation over time? Many AI systems are deployed with rich functional capabilities but poor observability, and they become very difficult to operate and improve over time as a result.
+**Observability**
+- Can you tell when the agent is misbehaving?
+- Can you explain **why** it made a particular decision from the logs?
+- Can you replay a problem session?
+- Will you notice slow quality decline?
 
-**Alignment with organizational standards** is the governance dimension of the architecture review — ensuring the AI system complies with the organization's existing policies on data handling, security, change management, and acceptable use of AI. This includes ensuring the system has been evaluated for bias and fairness in contexts where that matters, that the appropriate legal and compliance reviews have been conducted, and that the system's behavior is consistent with how the organization has communicated AI is being used to its customers and employees.
+**Organizational standards**
+- Does it follow company policies on data, security, change management, and acceptable AI use?
+- Has it been checked for bias and fairness where that matters?
+- Have legal and compliance reviews been done? (Week 12 covers governance and compliance.)
 
 ---
 
 ## 9. Capstone Project
 
-A capstone project in the context of learning production agentic system design is the integration point where theoretical knowledge becomes practical skill. The purpose of a capstone is to design and build a complete system that demonstrates command of all the preceding concepts — not in isolation but working together in a coherent, production-quality system.
+A capstone project is where you bring all of this together and **build** something real. It turns "I've read about it" into "I've done it."
 
-The value of a well-executed capstone project is multifold. It reveals which concepts you truly understand versus which you understand theoretically but have difficulty applying. It forces you to make real design decisions with real tradeoffs rather than studying examples where someone else already made those decisions. It produces an artifact — a working system or a comprehensive design document — that demonstrates your capabilities to employers, collaborators, and stakeholders. And it builds the confidence that comes from having actually built something complex rather than just having studied how complex things are built.
+Why it's valuable:
 
-**Choosing the right capstone scope** is itself a skill that the capstone develops. Too narrow, and the project doesn't exercise enough of the design space to be meaningful. Too broad, and the project becomes impossible to complete well in a reasonable time. The right scope is ambitious enough to require real design decisions across multiple dimensions — agent design, infrastructure, reliability, safety — but focused enough that all the pieces can be implemented to a high standard rather than gestured at superficially.
+- It shows which ideas you truly understand and which you only half-understand.
+- It forces real design decisions with real trade-offs.
+- It produces something concrete to show employers and colleagues.
+- It builds the confidence that comes from actually building something complex.
 
-A well-scoped capstone for agentic systems might be a complete DevOps agent that can handle a specific, well-defined class of production issues — not all DevOps problems, but a specific category with clear inputs, outputs, and success criteria. This scope requires designing the agent's reasoning process for that category of problems, defining and implementing the appropriate tools, building the safety boundaries and human approval workflow, implementing logging and monitoring, and designing the failure handling. That's enough scope to be genuinely challenging and demonstrative without being so broad that nothing is done well.
+**Choose the right scope.** Too small and it doesn't exercise enough. Too big and nothing gets done well. Aim for something that touches agent design, infrastructure, reliability, and safety, but is focused enough to do properly.
 
-**Documentation as part of the capstone** is often underemphasized but critically important. A production system that isn't documented is a system only its creator can operate or extend. Documenting your capstone — the design decisions you made and why, the alternatives you considered and rejected, the known limitations, the operational procedures for running it in production — demonstrates a level of professional maturity that distinguishes a real production system from a prototype. It also forces you to articulate your design reasoning, which often reveals gaps in your thinking that writing code didn't surface.
+**An example capstone:** a DevOps agent that handles **one specific class** of production problem, such as "a pod is crash-looping in Kubernetes." It would include:
 
-**Evaluation criteria** for your capstone should be established before you start building, not after. What does success look like? Not "the agent works" but specific, measurable criteria: the agent successfully handles X% of a defined test set without human intervention, the system returns to a healthy state within Y minutes of a simulated component failure, the total cost per agent session is below Z dollars, the agent correctly escalates to human approval for high-risk actions. Defining these criteria in advance keeps the project focused on outcomes rather than implementation details.
+- a clear goal boundary (diagnose and suggest, restart only with approval),
+- a small set of well-designed tools (read pod logs, describe pod, restart deployment),
+- a human approval step before any restart,
+- logging of every decision and action,
+- failure handling (what if the logs are unavailable?),
+- a test set of realistic crash scenarios.
+
+**Write documentation as part of the project.** Explain your design decisions and why, the alternatives you rejected, the known limitations, and how to run and operate it. Writing this down often reveals gaps in your thinking that coding didn't.
+
+**Set success criteria before you start.** Not "the agent works," but measurable targets such as:
+
+- handles 80% of the test scenarios without human help,
+- recovers to a healthy state within 2 minutes of a simulated failure,
+- costs less than $0.10 per session,
+- **always** asks for approval before high-risk actions.
 
 ---
 
 ## 10. Portfolio Preparation
 
-A portfolio is the professional artifact that communicates what you've built, what you know, and what you're capable of — to potential employers, collaborators, clients, and the broader professional community. For engineers working in AI and agentic systems, portfolio preparation has specific characteristics that differ from portfolios in other engineering domains.
+A portfolio shows what you've built, what you know, and what you can do. (Week 5 covered career planning more broadly. Here we focus on presenting AI and agent work.)
 
-**What to include in a technical AI portfolio** centers on demonstrated capability rather than claimed expertise. Anyone can list "experience with LLM systems" on a resume. What differentiates strong candidates is demonstrated, concrete examples of what they've actually built. This means GitHub repositories with real code, design documents that show architectural thinking, writeups that explain the problems solved and the tradeoffs made, and ideally live systems or demos that can be evaluated directly.
+**Show, don't claim.** Anyone can write "experience with LLM systems" on a resume. Strong candidates show real GitHub repos, design docs, write-ups of the problems they solved and trade-offs they made, and ideally a live demo.
 
-**Documenting your agentic systems for the portfolio** requires thinking about two audiences simultaneously. Technical evaluators want to understand your implementation choices — why did you choose this memory architecture over alternatives? How did you handle tool failures? What's your approach to safety boundaries? They want to see code quality, test coverage, and operational infrastructure. Non-technical or semi-technical evaluators want to understand what you built and what problem it solves — what does this agent do? What makes it production-ready versus a prototype? What would it take to deploy this in a real organization? Good portfolio documentation speaks to both audiences.
+**Write for two audiences.**
 
-**The README matters enormously.** The README is the first thing anyone sees when they look at your project. A README that clearly describes what the project does, why it's interesting, how to run it, what the key design decisions were, and what you'd do differently with more time is the difference between a portfolio item that gets attention and one that gets scrolled past. Many excellent engineers with genuinely impressive projects fail to communicate that impressiveness because their READMEs are terse or absent.
+| Technical reviewers want to know… | Non-technical reviewers want to know… |
+|---|---|
+| Why this memory design and not another? | What does this agent do? |
+| How are tool failures handled? | What problem does it solve? |
+| How are safety limits enforced? | What makes it production-ready, not just a demo? |
+| What's the code and test quality like? | What would it take to use it in a real company? |
 
-**Show your reasoning, not just your results.** The most impressive portfolio items are not those that present a finished product and say "look what I built" but those that walk through the design journey — what problem you were solving, what approaches you considered, what tradeoffs you made, what worked, what didn't, and what you learned. This reasoning process is what hiring managers and technical evaluators are actually trying to assess. A polished finished product with no insight into the reasoning behind it tells you much less about a candidate's capabilities than a somewhat rougher project accompanied by thoughtful design documentation.
+**The README matters enormously.** It's the first (and often only) thing people read. A good README covers:
 
-**Written artifacts beyond code** strengthen an AI portfolio in specific ways. Long-form writeups about complex topics — a deep dive on memory architecture tradeoffs for conversational agents, an analysis of multi-agent coordination patterns, an evaluation of different approaches to safety boundaries — demonstrate intellectual depth that code alone doesn't. Blog posts, technical articles, and architecture documents that you've shared publicly are evidence that you can think and communicate clearly about complex technical topics, which is essential for senior technical roles.
+```markdown
+# Crash-Loop Fixer Agent
+## What it does         (two sentences)
+## Why it's interesting (the hard problem it solves)
+## Architecture         (a simple diagram)
+## Key design decisions (and the alternatives you rejected)
+## Safety boundaries    (what it can and can't do)
+## How to run it
+## Results              (your success criteria and how it did)
+## What I'd do next     (known limitations)
+```
 
-**Diversity of projects** in a portfolio demonstrates breadth, while depth in individual projects demonstrates expertise. For an AI engineering portfolio, breadth might include: an infrastructure-focused project (deploying and scaling LLM-based systems), an agent design project (designing and implementing a specific agent with thoughtful safety considerations), an evaluation project (building evaluation infrastructure for assessing AI system quality), and a research-adjacent project (exploring a specific technical challenge like memory or multi-agent coordination). This mix shows that you understand AI engineering as a complete discipline, not just a narrow slice of it.
+Many great projects get ignored because their README is one line long.
 
-**Keeping the portfolio current** is an ongoing responsibility in a field evolving as rapidly as AI. Projects built 18 months ago may use approaches that have since been superseded by better techniques. Periodically updating portfolio projects to incorporate current best practices demonstrates that you're staying current with the field. Alternatively, documenting older projects honestly — "this was built when X approach was standard, the current approach would be Y" — shows self-awareness about the evolution of the field and your own learning.
+**Show your reasoning.** The most impressive projects walk through the journey: the problem, the options considered, the trade-offs, what worked, what didn't, and what you learned. A slightly rough project with thoughtful design notes often impresses more than a polished one with no explanation.
 
-**Professional narrative** ties the portfolio together into a coherent story about who you are professionally and where you're headed. Individual projects are more compelling when they're part of a narrative rather than disconnected artifacts. Maybe the thread is a deepening expertise in production reliability for AI systems. Maybe it's a journey from conventional DevOps to AI-augmented operations. Maybe it's a focus on safety and governance for enterprise AI. Having a clear professional narrative that the portfolio supports makes it more memorable and more effective at conveying what kind of work you do and want to do.
+**Write beyond code.** Blog posts or articles, such as "memory trade-offs for conversational agents" or "comparing multi-agent coordination patterns," show you can think and communicate clearly, which matters a lot for senior roles.
+
+**Mix breadth and depth.** A balanced AI engineering portfolio might include:
+
+- an **infrastructure** project (deploying and scaling LLM systems),
+- an **agent** project (a well-designed agent with careful safety boundaries),
+- an **evaluation** project (tools to measure AI quality),
+- an **exploration** project (digging into one hard problem, such as memory or multi-agent coordination).
+
+**Keep it current.** AI moves fast, and techniques from 18 months ago may be outdated. Update old projects, or add an honest note: "built when X was standard, today I'd use Y." That shows awareness and growth.
+
+**Tell a story.** Connect your projects into a clear professional story. Perhaps it's "reliability engineering for AI systems," or "from DevOps to AI-powered operations," or "safety and governance for enterprise AI." A clear story makes your portfolio memorable.
 
 ---
 
 ## Putting It All Together
 
-The thread connecting all of these topics is readiness — not just "does this agent work?" but "is this agent ready for the demands of real production environments?" Technical capability in AI is increasingly accessible. What differentiates production-ready systems from impressive prototypes is the surrounding engineering discipline: thoughtful end-to-end design, careful deployment practices, scalability planning, fault tolerance, disaster recovery, and high availability. The capstone and portfolio aren't separate from this technical work — they're how you demonstrate that you understand it deeply enough to have built something that embodies all of it. That combination of AI capability and engineering discipline is what the market is demanding and what the industry needs most.
+| Area | Key question | Key techniques |
+|---|---|---|
+| **Design** | What exactly should this agent do and not do? | Goal boundary, tool inventory, human-in-the-loop, feedback loop |
+| **Deployment** | How do we release it safely? | Environment parity, canary with human review, versioned prompts |
+| **Scalability** | Will it work at 100× the users? | Shared state store, context management, parallel tools, cost math |
+| **Reliability** | Does it consistently do the right thing? | Clear success criteria, low temperature, graceful degradation |
+| **Fault tolerance** | What happens when a part breaks mid-task? | Checkpoints, idempotency, circuit breakers, compensation |
+| **Disaster recovery** | How do we recover from big failures? | Model rollback, injection response plan, memory backups |
+| **High availability** | Does it stay up when dependencies don't? | Multi-provider failover, critical vs. enhancement tools |
+| **Architecture review** | Did we miss anything? | Safety, failure modes, privacy, cost, observability checklist |
+
+The thread through all of this is **readiness**. Getting an agent to work is becoming easy. What separates production systems from impressive demos is the engineering discipline around them. The capstone and portfolio are how you **prove** you have that discipline.
+
+That wraps up Week 11. In **Week 12**, we switch to thinking like an attacker: how AI systems get attacked (prompt injection, jailbreaks, data poisoning), how to test and defend against those attacks, and the governance and compliance rules that keep AI responsible and legal.
