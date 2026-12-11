@@ -7,86 +7,558 @@ toc: true
 
 ## The Big Picture First
 
-This final Week 2 explanation is really where everything from the previous three Python explanations comes together into something genuinely practical and directly relevant to the rest of this entire course. Everything up to this point — the syntax, the data structures, the OOP and async concepts, the NumPy and Pandas fundamentals — has been building toward this: actually writing the real, working Python code that powers a genuine, working GenAI application. This is the layer where Python stops being an abstract set of skills, and starts being the actual glue that connects together everything we've discussed throughout the entire rest of this course — calling LLM APIs, building web servers to expose your own AI features, working with vector databases, and properly testing that it all genuinely works. Let's build it up.
+This last page of Week 2 is where the Python skills come together into something practical: the code that powers a **GenAI application**. A typical one looks like this:
+
+```text
+ User / frontend
+      │  HTTP request (JSON)
+      ▼
+ ┌────────────── Your FastAPI service ──────────────┐
+ │ 1. Validate the request          (Pydantic)      │
+ │ 2. Find relevant documents       (embeddings +   │
+ │                                   vector DB)     │
+ │ 3. Call the LLM                  (provider SDK,  │
+ │                                   async)         │
+ │ 4. Validate the LLM's answer     (structured     │
+ │                                   output)        │
+ │ 5. Return JSON                                   │
+ └──────────────────────────────────────────────────┘
+      ▲
+      └── tested automatically with pytest in CI (Week 1)
+```
+
+A helpful analogy: your service is a **restaurant front desk**. It takes orders in a standard format (the API), checks they make sense (validation), passes them to specialist kitchens (the LLM provider, the vector database), checks what comes back before serving it, and handles many customers at once (async).
+
+Every section on this page is one of those pieces:
+
+| Section | Piece of the application |
+|---|---|
+| 1. FastAPI | The web API your users call |
+| 2. REST API integration | Calling other services over HTTP |
+| 3. JSON handling | The data format everything speaks |
+| 4. LLM API integration | Calling a language model |
+| 5. Structured outputs | Getting reliable, typed data out of an LLM |
+| 6. Embeddings & vector DBs | Searching your own documents by meaning |
+| 7. Async LLM applications | Serving many users and calls at once |
+| 8. Testing with pytest | Proving it all works, automatically |
+
+This page is a hands-on **first look**. Later weeks go deep on each topic: LLM APIs and prompting in Week 6, RAG and vector databases in Week 7, and agents and tool calling in Week 8. You'll also use FastAPI again in Week 3 to serve an ML model.
+
+```bash
+pip install fastapi "uvicorn[standard]" httpx pydantic openai chromadb pytest pytest-asyncio
+```
 
 ---
 
 ## 1. FastAPI
 
-FastAPI is a genuinely popular, widely-used Python web framework — meaning a library specifically designed to actually let you build a web server, the kind of thing that can actually, genuinely receive requests over the internet and send back responses, which is precisely how the vast majority of real-world AI applications we've discussed throughout this entire course actually get built and exposed to real users.
+**FastAPI** is a modern Python framework for building web APIs. It's the most popular choice for AI services because:
 
-Here's the genuine reason FastAPI specifically has become such a dominant, popular choice, specifically within the AI engineering world. Recall from our earlier Week 2 explanation that Python has type hints — a way of actually specifying exactly what particular kind of data a given piece of code actually expects. FastAPI genuinely, actually builds directly on top of this same feature in a genuinely clever way — you simply, genuinely describe what your given API endpoint (a given specific web address that actually, genuinely does something particular, like actually accepting a given user's question and returning a given AI-generated response) expects to actually receive and actually return, using regular Python type hints, and FastAPI then automatically, genuinely handles a great deal of the underlying, tedious work for you — actually validating incoming requests, actually converting data into the right given format, and even automatically, genuinely generating proper, interactive documentation for your given API, entirely on its own.
+- It uses **type hints and Pydantic** (previous pages) to validate requests automatically.
+- It supports **async** natively, which suits slow LLM calls.
+- It generates **interactive documentation** for free.
 
-FastAPI also genuinely, actually has built-in, native support for the async and await concepts we already, properly covered at real length back in our earlier Week 2 explanation — which matters enormously for AI applications specifically, connecting directly back to that same explanation, since a genuinely well-built AI backend needs to actually, efficiently handle many simultaneous users each waiting on genuinely slow AI API calls, all at the same time, rather than handling each individual given request in strict, sequential order. This particular combination — genuine ease of use, built directly on Python's own type hints, plus genuinely strong native async support — is precisely why FastAPI has become the genuinely dominant, default choice for building the actual backend architecture (connecting directly back to our earlier Week 15 explanation) behind so many real-world, production AI products today.
+```python
+# main.py
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI(title="Summary Service")
+
+class SummarizeRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=20_000)
+    max_words: int = Field(default=50, ge=10, le=300)
+
+class SummarizeResponse(BaseModel):
+    summary: str
+    word_count: int
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok"}
+
+@app.post("/summarize", response_model=SummarizeResponse)
+def summarize(req: SummarizeRequest) -> SummarizeResponse:
+    words = req.text.split()
+    if len(words) < 5:
+        raise HTTPException(status_code=422, detail="Text is too short to summarize")
+    summary = " ".join(words[: req.max_words])      # placeholder: a real service would call an LLM
+    return SummarizeResponse(summary=summary, word_count=len(summary.split()))
+```
+
+Run it and try it:
+
+```bash
+uvicorn main:app --reload          # or: fastapi dev main.py
+# Open http://127.0.0.1:8000/docs for interactive docs where you can send test requests
+
+curl -X POST http://127.0.0.1:8000/summarize \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Kubernetes schedules containers across a cluster of machines.", "max_words": 10}'
+```
+
+What FastAPI does for you:
+
+| You write | FastAPI does |
+|---|---|
+| `req: SummarizeRequest` | Parses the JSON body and validates it; sends a clear **422** error if invalid |
+| `response_model=SummarizeResponse` | Validates and documents what you return |
+| `raise HTTPException(...)` | Returns a proper HTTP error with your message |
+| Type hints everywhere | Builds the `/docs` page automatically |
+
+The `/health` endpoint isn't decoration: it's what the Kubernetes probes from Week 1 call to check that the service is alive.
 
 ---
 
 ## 2. REST API Integration
 
-We already, actually covered the general concept of REST APIs at real, considerable length back in our earlier Week 8 tool calling explanation. REST API integration, here, specifically refers to the actual, hands-on Python code and Python libraries genuinely used to actually make these kinds of calls to external services yourself, from within your own particular given Python application.
+Your service will also **call** other services: a weather API, an internal user service, an LLM provider. Most use **REST**: you send an HTTP request to a URL and get back JSON.
 
-The most genuinely widely-used Python library specifically for actually making these kinds of outgoing requests is called `requests` (for regular, synchronous calls) or `httpx` (which genuinely, additionally supports the async patterns we already, properly covered back in our earlier Week 2 explanation). Using one of these particular libraries, your own particular given Python code can actually, genuinely reach out to some given external REST API — connecting directly back to essentially every single external service we've discussed throughout this entire whole course, whether that's an AI provider's own particular given API (connecting back to our very first LLM APIs explanation), a given company's own internal database service, or a given third-party tool your own particular given agent needs to actually use (connecting back to our earlier Week 8 tool calling explanation).
+| Method | Meaning | Example |
+|---|---|---|
+| `GET` | Read something | `GET /users/42` |
+| `POST` | Create something or run an action | `POST /summarize` |
+| `PUT` / `PATCH` | Replace / update something | `PATCH /users/42` |
+| `DELETE` | Remove something | `DELETE /users/42` |
 
-Genuinely, actually integrating well with a REST API in real, practical Python code involves properly, carefully handling a few genuinely important considerations we've already, properly discussed throughout this entire whole course, now specifically viewed at the actual, concrete code level — properly, carefully handling authentication (connecting back to our earlier Week 15 explanation, since you genuinely need to actually include the right given credentials with each given outgoing request), properly, carefully handling given errors and given timeouts (connecting directly back to the error recovery and given retry strategies concepts we already, properly covered at real length back in our earlier Week 8 explanation), and properly, carefully parsing the given response you actually, genuinely get back — which brings us directly to our very next given topic.
+Status codes tell you what happened:
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `200`–`299` | Success | Use the response |
+| `400`, `422` | Your request was invalid | Fix the request; retrying won't help |
+| `401`, `403` | Not authenticated / not allowed | Check your API key and permissions |
+| `404` | Not found | Check the URL or ID |
+| `429` | Too many requests (rate limited) | Wait and retry |
+| `500`–`599` | Server-side error | Retry with backoff; it may be temporary |
+
+**`httpx`** is a modern HTTP library that supports both normal and async code (the older, very popular `requests` library is sync only):
+
+```python
+import os
+import httpx
+
+def get_user(user_id: int) -> dict:
+    response = httpx.get(
+        f"https://api.example.com/users/{user_id}",
+        headers={"Authorization": f"Bearer {os.environ['EXAMPLE_API_KEY']}"},   # secrets from env vars
+        timeout=10.0,                       # never wait forever
+    )
+    response.raise_for_status()             # turn 4xx/5xx into an exception
+    return response.json()                  # parse the JSON body into a dict
+```
+
+Retrying temporary failures with **exponential backoff** (wait 1s, 2s, 4s, …):
+
+```python
+import time
+
+RETRYABLE = {429, 500, 502, 503, 504}
+
+def get_with_retry(url: str, attempts: int = 4) -> dict:
+    for attempt in range(attempts):
+        try:
+            r = httpx.get(url, timeout=10.0)
+            if r.status_code not in RETRYABLE:
+                r.raise_for_status()        # a 400/401/404 won't get better by retrying
+                return r.json()
+        except (httpx.ConnectError, httpx.ReadTimeout):
+            pass                            # network problem: worth retrying
+        time.sleep(2 ** attempt)            # 1, 2, 4, 8 seconds
+    raise RuntimeError(f"Gave up on {url} after {attempts} attempts")
+```
+
+> **Three rules for calling other services:** always set a **timeout**, only retry errors that can be **temporary**, and never put API keys in your code or Git repository (load them from environment variables or a secrets manager).
 
 ---
 
 ## 3. JSON & API Handling
 
-JSON (JavaScript Object Notation, though genuinely, actually widely used well beyond just JavaScript itself) is the genuinely dominant, standard format used to actually represent structured data when it's actually, genuinely sent back and forth between different given systems over the internet — connecting quite directly back to essentially every single API interaction we've discussed throughout this entire whole course.
+**JSON** (JavaScript Object Notation) is the text format almost every API uses. It maps directly onto Python types:
 
-Here's the genuine, helpful way to understand why JSON matters so considerably. Recall from our earlier Week 2 explanation that Python has its own particular, native dictionary data structure, specifically designed to actually hold information as genuine key-value pairs. JSON is genuinely, actually structured in an extremely, genuinely similar way — and this particular similarity is genuinely, deliberately convenient, since it means Python can actually, genuinely convert a given JSON response coming back from an external API directly into a genuine, regular Python dictionary, with genuinely very little extra given work actually, genuinely required. Python's own particular, built-in `json` library genuinely, actually handles this given conversion in both given directions — actually, genuinely converting a given Python dictionary into properly-formatted JSON text specifically to actually send out in a given outgoing request, and actually, genuinely converting given JSON text you actually, genuinely receive back into a genuine, usable Python dictionary you can then actually, genuinely work with directly, within your own particular given code.
+| JSON | Python |
+|---|---|
+| `{"key": "value"}` (object) | `dict` |
+| `[1, 2, 3]` (array) | `list` |
+| `"text"` | `str` |
+| `42`, `3.14` | `int`, `float` |
+| `true` / `false` | `True` / `False` |
+| `null` | `None` |
 
-Proper JSON handling genuinely, actually connects quite directly back to the structured outputs concept we already, properly covered at real length back in our earlier Week 8 tool calling explanation — when an AI model actually, genuinely returns a given structured response (connecting back to our very first LLM APIs explanation), that given response is almost always, genuinely represented and actually delivered as JSON, and properly, carefully handling it correctly in your own particular given Python code — genuinely checking that expected given fields are actually, genuinely present, and genuinely handling given cases where they're actually, genuinely missing or genuinely malformed — is a genuinely essential, everyday practical skill for anyone actually, genuinely building real, working AI applications.
+```python
+import json
+
+text = '{"model": "gpt-5-mini", "usage": {"input_tokens": 12, "output_tokens": 30}, "tags": ["faq"]}'
+
+data = json.loads(text)                     # JSON text → Python dict  ("load string")
+print(data["usage"]["output_tokens"])       # 30
+
+data["cached"] = False
+print(json.dumps(data, indent=2))           # Python dict → pretty JSON text  ("dump string")
+
+with open("result.json", "w") as f:
+    json.dump(data, f)                      # write to a file (no "s")
+```
+
+Handling real responses safely:
+
+```python
+usage = data.get("usage", {})                       # a missing key gives a default, not a crash
+total = usage.get("input_tokens", 0) + usage.get("output_tokens", 0)
+```
+
+For anything important, **validate with Pydantic** instead of trusting the raw dictionary. One line both parses and checks:
+
+```python
+from pydantic import BaseModel
+
+class Usage(BaseModel):
+    input_tokens: int
+    output_tokens: int
+
+class ApiResult(BaseModel):
+    model: str
+    usage: Usage
+    tags: list[str] = []
+
+result = ApiResult.model_validate_json(text)   # raises ValidationError if the shape is wrong
+print(result.usage.output_tokens)              # 30, with editor autocomplete
+```
+
+Two common gotchas: JSON requires **double quotes** (`{'a': 1}` is not valid JSON), and some Python types (like `datetime`) can't be converted by `json.dumps` without help. Pydantic's `model_dump_json()` handles those for you.
 
 ---
 
 ## 4. LLM API Integration
 
-We've genuinely, already covered the conceptual side of LLM APIs in enormous, real depth, throughout the entire very first explanation of this whole entire course. LLM API integration, here, specifically refers to the actual, concrete, hands-on Python code genuinely used to actually make this whole thing genuinely work in real, practical practice.
+Calling an LLM is just a REST call with a convenient **SDK** (software development kit) on top. Most providers use a similar **chat format**: a list of messages, each with a **role**.
 
-In genuine, real, practical terms, this typically genuinely means actually, genuinely using an AI provider's own particular given official Python SDK — a genuinely pre-built given package (connecting back to the modules and given packages concept we already, properly covered at real length back in our earlier Week 2 explanation) that genuinely, actually wraps up all of the given underlying REST API and given JSON handling work we've already, properly discussed together, right above, into a genuinely convenient, easy-to-use Python interface, so you genuinely, actually don't need to actually, manually handle every single one of those given lower-level details entirely, completely by hand, yourself. Using one of these particular given SDKs, you can actually, genuinely send a given prompt to a given model, actually, genuinely receive back its own particular given response, and actually, genuinely handle given streaming (connecting back to our very first LLM APIs explanation), all through a genuinely clean, well-designed, and genuinely Pythonic given interface.
+| Role | Purpose |
+|---|---|
+| `system` | Instructions for how the model should behave |
+| `user` | What the person asked |
+| `assistant` | What the model answered before (for multi-turn conversations) |
 
-Genuinely, actually building a genuinely robust, production-quality LLM integration in real, practical Python code genuinely, actually requires actually, properly combining essentially everything we've genuinely discussed throughout this entire whole course so far — properly, carefully handling given rate limits (connecting back to our very first LLM APIs explanation), properly, carefully implementing given retry logic (connecting back to our earlier Week 8 explanation), and properly, carefully managing given API keys securely (connecting back to our earlier Week 15 backend architecture explanation), rather than genuinely, naively just making a given simple, unguarded API call and genuinely, blindly hoping for the given best, every single given time.
+```python
+from openai import OpenAI
+
+client = OpenAI()      # reads the OPENAI_API_KEY environment variable automatically
+
+response = client.chat.completions.create(
+    model="gpt-5-mini",             # example model name; check the provider's current list
+    messages=[
+        {"role": "system", "content": "You are a concise DevOps tutor. Answer in 2 sentences."},
+        {"role": "user", "content": "What is a Docker image?"},
+    ],
+)
+
+print(response.choices[0].message.content)
+print(response.usage)               # token counts: this is what you pay for
+```
+
+Other providers (Anthropic, Google, Mistral, local models via Ollama) have very similar SDKs, and many offer an OpenAI-compatible endpoint. Week 6 compares them.
+
+### Conversations are just lists
+
+The API **doesn't remember** anything between calls. To have a conversation, you send the whole history each time:
+
+```python
+history = [{"role": "system", "content": "You are a helpful assistant."}]
+
+def chat(user_text: str) -> str:
+    history.append({"role": "user", "content": user_text})
+    reply = client.chat.completions.create(model="gpt-5-mini", messages=history)
+    answer = reply.choices[0].message.content
+    history.append({"role": "assistant", "content": answer})
+    return answer
+```
+
+This is also why long conversations get more expensive: every call resends all previous messages as input tokens.
+
+### Streaming
+
+Instead of waiting for the full answer, you can show text as it's generated. The SDK returns an **iterator** (the generators idea from the previous page):
+
+```python
+stream = client.chat.completions.create(
+    model="gpt-5-mini",
+    messages=[{"role": "user", "content": "Explain Kubernetes in 3 short paragraphs."}],
+    stream=True,
+)
+for chunk in stream:
+    piece = chunk.choices[0].delta.content
+    if piece:
+        print(piece, end="", flush=True)
+```
+
+Production essentials, covered in depth in Week 6: handle `429` rate limits with backoff (the SDK retries some errors automatically), set timeouts, track token usage and cost, and never expose your API key to a browser or mobile app (calls go through **your** backend).
 
 ---
 
 ## 5. Structured Outputs
 
-We already, actually covered structured outputs conceptually, in real, genuine depth, back in our earlier Week 8 tool calling explanation, and again in our earlier Week 2 Pydantic explanation. Here, it's genuinely worth understanding specifically how these two particular given concepts actually, genuinely come together in real, practical, hands-on Python code.
+Free text is fine for chat, but code needs **data**: if you ask an LLM to extract a ticket's priority, you want `"high"` in a field, not a paragraph. **Structured outputs** make the model return JSON that matches a schema you define, and you describe that schema with a **Pydantic model**:
 
-In genuine, real, actual practice, actually getting a given AI model to actually, genuinely return a properly structured response typically involves actually, genuinely defining a Pydantic model (connecting back to our earlier explanation) that actually, genuinely describes exactly what given shape you actually, genuinely want that given response to actually have — for genuine example, actually specifying that you actually, genuinely want back a given object with a genuine "answer" field (containing given text) and a genuine "confidence" field (containing a given number). You then genuinely, actually pass this same given Pydantic model definition along to the given AI API you're actually, genuinely calling, and the given underlying model genuinely, actually does its own particular given best to actually, genuinely produce a given response that actually, genuinely matches that exact same given specified shape.
+```python
+from typing import Literal
+from openai import OpenAI
+from pydantic import BaseModel
 
-Once you actually, genuinely receive that given response back, Pydantic then genuinely, actually validates it automatically, actually confirming that it actually, genuinely matches the given shape you actually, genuinely specified, and actually, genuinely raising a given clear error immediately if it genuinely, actually doesn't — connecting directly back to the input validation and given output validation concepts we already, properly covered at real length back in our earlier Week 11 security explanation. This particular combination of Pydantic and structured given API calls is genuinely, precisely the actual, real practical mechanism that makes it genuinely, actually possible to reliably, confidently plug a given AI model's own particular given output directly into the rest of your own particular given application's own particular given code, rather than needing to actually, manually, unreliably try to parse given loose, unstructured given free-text yourself.
+class TicketTriage(BaseModel):
+    category: Literal["billing", "bug", "feature_request", "other"]
+    priority: Literal["low", "medium", "high"]
+    summary: str
+
+client = OpenAI()
+
+completion = client.chat.completions.parse(      # older SDK versions: client.beta.chat.completions.parse
+    model="gpt-5-mini",
+    messages=[
+        {"role": "system", "content": "Classify the support ticket."},
+        {"role": "user", "content": "I was charged twice this month and need a refund ASAP!"},
+    ],
+    response_format=TicketTriage,                 # the SDK turns the Pydantic model into a JSON schema
+)
+
+message = completion.choices[0].message
+if message.refusal:                               # the model can decline to answer
+    print("Refused:", message.refusal)
+else:
+    triage: TicketTriage = message.parsed         # a real, validated Pydantic object
+    print(triage.category, triage.priority)       # billing high
+```
+
+| Approach | Reliability |
+|---|---|
+| "Please reply in JSON" in the prompt | ❌ Often almost-JSON: extra text, missing fields, wrong types |
+| JSON mode | ⚠️ Valid JSON, but not necessarily **your** fields |
+| **Structured outputs with a schema** | ✅ Output matches your schema, then Pydantic validates it |
+
+Even with structured outputs, keep validating: the **shape** is guaranteed, but the **content** can still be wrong (a hallucinated value in a perfectly valid field). `Literal[...]` and `Field(...)` constraints help keep values within allowed options. Structured outputs are also the foundation of **tool calling**, where the model fills in the arguments for one of your functions (Week 8).
 
 ---
 
 ## 6. Embeddings & Vector Database Integration
 
-We already, actually covered vector embeddings and vector databases in enormous, real, considerable depth, throughout the several entire dedicated explanations earlier in this whole entire course. Here, it's genuinely worth understanding specifically how these particular given concepts actually, genuinely translate into real, practical, hands-on Python code.
+LLMs only know what was in their training data. To answer questions about **your** documents, you need to find the relevant pieces and put them in the prompt. That's **RAG** (retrieval-augmented generation), the subject of Week 7. Its two building blocks:
 
-In genuine, real, practical terms, actually generating an embedding (connecting back to our earlier RAG Foundations explanation) genuinely, actually means actually calling an embedding model's own particular given API (very genuinely similar to how you'd actually call any other given LLM API, connecting directly back to the LLM API integration section, right above), passing it some given piece of text, and actually, genuinely getting back a given list of numbers — which, in Python, genuinely, actually gets represented as either a given regular Python list, or, considerably more commonly and considerably more efficiently, as a given NumPy array (connecting directly back to our earlier NumPy explanation), specifically since NumPy is genuinely, particularly well-suited to actually, efficiently working with exactly this kind of given large, numerical given data.
+- An **embedding** is a list of numbers (a vector) that represents the **meaning** of a text. Texts with similar meanings get similar vectors, even if they share no words ("reset my password" ≈ "I forgot my login").
+- A **vector database** stores those vectors and quickly finds the ones closest to a query vector.
 
-Actually, genuinely storing and actually, genuinely searching through these given embeddings then genuinely, actually involves using a given Python client library specifically provided by whichever particular given vector database you've actually, genuinely chosen (connecting back to our earlier vector databases explanation — Pinecone, Qdrant, ChromaDB, and the given others we already, properly covered together) — each one genuinely, actually provides its own particular given Python package specifically designed to actually let you conveniently, easily actually, genuinely insert given embeddings, actually, genuinely run given similarity searches (connecting back to our earlier RAG Foundations explanation), and actually, genuinely apply given metadata filtering, all directly, conveniently from within your own particular given Python code. Properly, genuinely combining these particular given pieces together — actually, genuinely generating given embeddings, actually, genuinely storing them in a given vector database, and actually, genuinely searching through them later — is genuinely, precisely the actual, real, concrete Python code that genuinely, actually implements the entire whole broader RAG pattern we've already, properly discussed at such real, considerable length throughout this entire whole course.
+```text
+Indexing (once):   documents ──► embedding model ──► vectors ──► vector DB
+Query (each time): question ──► embedding model ──► vector ──► "find nearest" ──► top documents ──► LLM prompt
+```
+
+Creating embeddings:
+
+```python
+from openai import OpenAI
+client = OpenAI()
+
+docs = [
+    "To reset your password, open Settings > Security and click 'Reset password'.",
+    "Invoices are emailed on the first day of each month.",
+    "Our API rate limit is 100 requests per minute per key.",
+]
+
+result = client.embeddings.create(model="text-embedding-3-small", input=docs)
+vectors = [item.embedding for item in result.data]
+print(len(vectors[0]))      # 1536 numbers per text for this model
+```
+
+Storing and searching them with **Chroma**, a simple open-source vector database that runs inside your Python process:
+
+```python
+import chromadb
+
+db = chromadb.Client()                                  # in-memory; PersistentClient(path=...) saves to disk
+collection = db.get_or_create_collection("help_center")
+
+collection.add(
+    ids=["doc1", "doc2", "doc3"],
+    documents=docs,
+    embeddings=vectors,                                 # (Chroma can also compute embeddings itself)
+)
+
+question = "I forgot my login, what do I do?"
+q_vec = client.embeddings.create(model="text-embedding-3-small", input=[question]).data[0].embedding
+
+hits = collection.query(query_embeddings=[q_vec], n_results=1)
+print(hits["documents"][0])     # ["To reset your password, open Settings > Security ..."]
+```
+
+The final RAG step is to put the retrieved text into the prompt ("Answer using only this context: …") and call the LLM as in section 4. Week 7 covers chunking documents, choosing embedding models, production vector databases (Qdrant, pgvector, Pinecone and others), and measuring retrieval quality.
+
+> **One rule to remember:** always embed the documents and the queries with the **same** embedding model. Vectors from different models live in different "spaces" and can't be compared.
 
 ---
 
 ## 7. Async LLM Applications
 
-We already, actually covered the general `asyncio` and given `async`/`await` concepts at real, considerable length back in our earlier Week 2 explanation. Here, it's genuinely worth understanding specifically how they actually, genuinely apply, in real, practical, concrete terms, to actually building a genuine, real-world AI application specifically.
+An LLM call takes seconds, mostly spent **waiting** on the network. As the previous page showed, `async` lets one program wait on many calls at once. Most SDKs ship an async client:
 
-Here's the genuine, practical reason this particular combination matters so considerably. Imagine you're actually, genuinely building an AI application (using FastAPI, connecting back to the very first section of this same whole explanation) that genuinely, actually needs to actually handle many given simultaneous users at once, each one actually, genuinely waiting on a given genuinely slow AI API call to actually finish (connecting back to our very first LLM APIs explanation). If your given code genuinely, actually handled each given individual request in strict, sequential order — actually, genuinely waiting for one given user's own particular given AI call to fully, completely finish, before even actually, genuinely starting to properly handle the given very next given user's own particular given request — your given application would genuinely, actually become painfully, unacceptably slow, the given moment more than just one single given user actually, genuinely tried to actually use it at the exact same given time.
+```python
+import asyncio
+from openai import AsyncOpenAI
 
-Building your entire whole given AI application using genuinely async Python code, throughout — actually, genuinely using `async def` for your given FastAPI endpoints, and actually, genuinely using `await` whenever you're actually, genuinely calling out to a given AI API or a given vector database — genuinely lets your given application actually, genuinely handle many given simultaneous given users efficiently, all together, at the exact same given time, connecting directly back to the continuous batching and given AI serving concepts we already, properly covered at real, considerable length back in our earlier Week 12 explanation. This particular combination of FastAPI, async Python, and careful given LLM API integration genuinely represents the actual, real, practical, concrete foundation that a genuinely enormous number of real-world, production AI backends we've discussed throughout this entire whole course are actually, genuinely built directly on top of.
+client = AsyncOpenAI()
+limit = asyncio.Semaphore(5)          # at most 5 calls in flight, to respect rate limits
+
+async def summarize(text: str) -> str:
+    async with limit:
+        r = await client.chat.completions.create(
+            model="gpt-5-mini",
+            messages=[{"role": "user", "content": f"Summarize in one sentence:\n\n{text}"}],
+        )
+        return r.choices[0].message.content
+
+async def main():
+    articles = ["...article 1...", "...article 2...", "...article 3..."]
+    summaries = await asyncio.gather(*(summarize(a) for a in articles))
+    for s in summaries:
+        print("-", s)
+
+asyncio.run(main())
+```
+
+Ten articles take about as long as the slowest one, not ten times as long.
+
+### Async inside FastAPI
+
+FastAPI runs `async def` endpoints on an event loop, so one server process can handle many users waiting on LLM calls at the same time:
+
+```python
+from fastapi import FastAPI
+from openai import AsyncOpenAI
+from pydantic import BaseModel
+
+app = FastAPI()
+client = AsyncOpenAI()
+
+class Question(BaseModel):
+    text: str
+
+@app.post("/ask")
+async def ask(q: Question) -> dict:
+    r = await client.chat.completions.create(
+        model="gpt-5-mini",
+        messages=[{"role": "user", "content": q.text}],
+    )
+    return {"answer": r.choices[0].message.content}
+```
+
+The most common mistake in async apps:
+
+| ❌ Inside `async def` | Why it's bad | ✅ Use instead |
+|---|---|---|
+| `OpenAI()` (sync client), `requests.get()`, `time.sleep()` | Blocks the whole event loop; every other user waits | `AsyncOpenAI()`, `httpx.AsyncClient()`, `await asyncio.sleep()` |
+| Heavy CPU work (e.g. running a local model) | Same problem: nothing else runs | Use a plain `def` endpoint (FastAPI runs it in a thread pool) or a separate worker |
 
 ---
 
 ## 8. Testing with `pytest`
 
-`pytest` is the genuinely most widely-used Python library specifically for actually writing and actually running tests — meaning genuinely, small, dedicated pieces of code specifically written to actually check whether some given other given piece of code genuinely, actually behaves the way you actually, genuinely expect it to.
+How do you know your service still works after a change? **Automated tests**, run on every push by the CI pipelines from Week 1. **pytest** is Python's standard testing tool: write functions whose names start with `test_`, use plain `assert`, and run `pytest`.
 
-Here's the genuine reasoning behind why testing matters so enormously, connecting quite directly back to essentially the entire whole broader Week 9 LLMOps material we already, properly covered together at real, considerable length earlier throughout this entire whole course. Recall the prompt testing and given regression testing concepts we already, properly discussed at real length back in that earlier explanation — actually, genuinely writing systematic, automated given tests for your own particular given AI application's own particular given underlying Python code is exactly, precisely the practical, concrete, hands-on mechanism that actually makes this kind of given systematic, given reliable testing genuinely, actually possible in the very first, real, actual place.
+```python
+# test_text_utils.py
+import pytest
+from text_utils import clean_text
 
-Using `pytest`, you can actually, genuinely write individual given test functions (connecting back to the functions concept we already, properly covered at real length back in our earlier Week 2 explanation), each one specifically checking one particular, given specific piece of your own particular given application's own particular given behavior — for genuine example, actually, genuinely checking that your given Pydantic model (connecting back to our earlier explanation) properly, correctly rejects given malformed input, actually, genuinely checking that your given retry logic (connecting back to our earlier Week 8 explanation) properly, correctly handles a given simulated given API failure, or actually, genuinely checking that your given RAG retrieval function (connecting back to our earlier RAG explanations) actually, genuinely returns the given expected given results for a given known given test query. `pytest` also genuinely, actually supports something genuinely, particularly valuable specifically for AI applications called "fixtures" and "mocking" — genuinely, actually letting you actually, properly test your given code without needing to actually, genuinely make a genuinely real, actual, and genuinely costly given API call to a given real AI provider every single given time you actually, genuinely run your given test suite, connecting directly back to the API cost optimization concepts we already, properly covered at real length back in our earlier Week 9 explanation.
+def test_clean_text_collapses_whitespace():
+    assert clean_text("  Hello    WORLD ") == "hello world"
 
-Genuinely, actually building a habit of writing proper, systematic `pytest` tests, right from the very genuine start of any given real AI project, connects directly back to the secure AI development lifecycle concept we already, properly covered at real length back in our earlier Week 11 explanation — and it genuinely represents the actual, concrete, hands-on, final practical piece that genuinely ties this entire whole broader Week 2 material together into a genuinely complete, working foundation: you now genuinely, actually have the core Python language skills, the given data and given ML tooling, and the given specific GenAI-application-building tools, all properly, genuinely combined together with the given discipline and given rigor needed to actually, genuinely build something that's reliably, verifiably correct — which is, quite genuinely, precisely, exactly the same real, practical foundation that essentially every single other topic covered throughout this entire whole broader fifteen-week course has actually, genuinely, quietly assumed and genuinely, actually built directly on top of, right from its very own particular given beginning.
+@pytest.mark.parametrize("raw, expected", [      # one test, many cases
+    ("A", "a"),
+    ("  spaced  out  ", "spaced out"),
+    ("", ""),
+])
+def test_clean_text_cases(raw, expected):
+    assert clean_text(raw) == expected
+
+def test_temperature_validation():
+    from pydantic import ValidationError
+    from models import ChatRequest
+    with pytest.raises(ValidationError):          # assert that an error IS raised
+        ChatRequest(prompt="hi", temperature=5)
+```
+
+```bash
+pytest -v            # run all tests, showing each one
+pytest -k clean      # only tests whose names contain "clean"
+```
+
+### Testing the FastAPI app
+
+FastAPI's `TestClient` sends requests to your app without starting a real server:
+
+```python
+# test_main.py
+from fastapi.testclient import TestClient
+from main import app
+
+client = TestClient(app)
+
+def test_health():
+    r = client.get("/health")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
+
+def test_summarize_rejects_empty_text():
+    r = client.post("/summarize", json={"text": ""})
+    assert r.status_code == 422                    # Pydantic validation kicked in
+```
+
+### Don't call the real LLM in unit tests
+
+Real LLM calls are slow, cost money, need secrets in CI, and give **different answers each time**. In unit tests, replace the LLM with a **fake** that returns a fixed answer, using pytest's `monkeypatch` fixture:
+
+```python
+# app.py
+def call_llm(prompt: str) -> str:
+    ...                                   # the real API call
+
+def answer_question(question: str) -> dict:
+    answer = call_llm(f"Answer briefly: {question}")
+    return {"question": question, "answer": answer.strip()}
+```
+
+```python
+# test_app.py
+import app
+
+def test_answer_question_strips_whitespace(monkeypatch):
+    monkeypatch.setattr(app, "call_llm", lambda prompt: "  Paris  ")   # fake LLM
+    result = app.answer_question("Capital of France?")
+    assert result == {"question": "Capital of France?", "answer": "Paris"}
+```
+
+Async functions can be tested with the `pytest-asyncio` plugin by marking a test `@pytest.mark.asyncio` and writing it as `async def`.
+
+| Kind of test | What it checks | Calls the real LLM? |
+|---|---|---|
+| **Unit tests** | Your own logic: parsing, validation, prompt building | ❌ No, use fakes |
+| **API tests** | Endpoints, status codes, error handling | ❌ No, use fakes |
+| **Evaluations ("evals")** | Is the LLM's **answer quality** good enough? | ✅ Yes, on a fixed set of examples, scored automatically |
+
+Evaluations are a different discipline from unit tests, because LLM output varies; Week 10 covers them in depth.
+
+---
+
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **FastAPI** | Typed, auto-validated, auto-documented web APIs |
+| **REST integration** | `httpx` with timeouts, `raise_for_status`, and retries for temporary errors |
+| **JSON handling** | `json.loads` / `json.dumps`, validated with Pydantic |
+| **LLM APIs** | A list of role-tagged messages in, text and token usage out |
+| **Structured outputs** | A Pydantic schema in, a validated Python object out |
+| **Embeddings & vector DBs** | Search your documents by meaning, the core of RAG |
+| **Async LLM apps** | `AsyncOpenAI`, `gather`, semaphores, and `async def` endpoints |
+| **pytest** | Automated tests with fakes for the LLM; evals for answer quality |
+
+The key idea: **a GenAI application is mostly ordinary, well-engineered Python around a model call.** Validation, error handling, async I/O, and tests are what turn a demo into a service people can rely on.
+
+That wraps up Week 2. You can now write Python, use its advanced features, work with data, and build a small AI-powered API. In **Week 3**, we'll put a machine learning model through its full production life: tracking experiments with MLflow, packaging and serving it with FastAPI and containers, automating it with CI/CD for ML, and monitoring it with data validation and drift detection.

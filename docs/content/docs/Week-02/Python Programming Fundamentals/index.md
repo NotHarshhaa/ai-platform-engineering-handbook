@@ -7,94 +7,530 @@ toc: true
 
 ## The Big Picture First
 
-Everything covered throughout the rest of this whole course — RAG systems, agents, fine-tuning pipelines, infrastructure code — is ultimately written in some actual programming language, and for the overwhelming majority of AI and machine learning work today, that language is Python. Before any of the more advanced material makes sense, it's worth building a genuinely solid foundation in Python itself, since it's the actual tool you'll be using to build essentially everything else in this entire course. Python became the dominant language for AI work for a few genuine, practical reasons: it reads almost like plain English, making it genuinely approachable for beginners; it has an enormous ecosystem of pre-built libraries (like the PyTorch and TensorFlow frameworks we mentioned back in the GPU computing explanation) specifically built for AI and data work; and it lets you get something genuinely working quickly, without needing to wrestle with a lot of low-level technical detail that other, more traditional programming languages often require. Let's build up an understanding of the core fundamentals, piece by piece.
+In Week 1 you built the DevOps foundation: Git, CI/CD pipelines, containers, Kubernetes, and monitoring. From here on, most of what runs **inside** those containers is written in **Python**: the ML training code in Week 3, the model APIs, the LLM applications from Week 6, the RAG systems in Week 7, and the agents in Week 8.
+
+Python became the main language of AI for practical reasons:
+
+- **It reads almost like English**, so it's approachable for beginners.
+- **It has a huge library ecosystem**: NumPy, Pandas, scikit-learn, PyTorch, FastAPI, and the SDKs of every AI provider.
+- **You get working results quickly**, without fighting low-level details like memory management.
+
+A helpful analogy: learning Python is like learning to cook before opening a restaurant. This page teaches you the basic techniques (chopping, heating, seasoning). Later pages and weeks show you how to combine them into full dishes.
+
+Week 2 has four pages, each building on the last:
+
+| Page | What you'll learn |
+|---|---|
+| **Python Programming Fundamentals** (this page) | Syntax, data structures, loops, functions, errors, packages, type hints |
+| **Advanced Python for AI** | Classes, dataclasses, generators, decorators, context managers, async, Pydantic |
+| **Python for Data & ML** | NumPy, Pandas, scikit-learn, and a first ML model |
+| **Python for GenAI Applications** | FastAPI, calling APIs and LLMs, structured outputs, embeddings, pytest |
+
+> **How to practice:** install Python 3.12 or newer, then type the examples into a file (e.g. `practice.py`) and run `python practice.py`, or try them line by line in the interactive interpreter (just type `python`). Typing code yourself teaches far more than reading it.
 
 ---
 
 ## 1. Python Syntax & Data Types
 
-Syntax refers to the actual rules governing how you're allowed to write valid Python code — similar to how grammar governs how you're allowed to write a valid, understandable English sentence. Python is genuinely well known, and widely appreciated, for having unusually clean, readable syntax compared to many other programming languages, which is a real part of why it's become such a popular first language for beginners specifically.
+**Syntax** is the set of rules for writing valid Python, just as grammar is the set of rules for writing valid English sentences.
 
-One of the most distinctive things about Python's syntax, worth understanding right away, is that it uses indentation (the spacing at the start of a line) to actually indicate structure, rather than relying on special symbols like curly braces, which many other languages use instead. This means that in Python, how you actually space out your code isn't just a matter of personal style or readability — it genuinely, directly affects whether your code actually works correctly at all.
+The most distinctive rule: **Python uses indentation to show structure.** Many languages use curly braces `{ }` to group code. Python uses the spaces at the start of each line (the standard is 4 spaces). Indentation isn't just style here; wrong indentation means broken code.
 
-Data types refer to the different genuine kinds of values Python can actually work with. A few of the most fundamental ones are worth understanding clearly. **Integers** are whole numbers, like 5 or -12, with no decimal point. **Floats** are numbers that do have a decimal point, like 3.14, used whenever you need to represent fractional values. **Strings** are pieces of text, like a person's name or a sentence, and they're genuinely fundamental to AI work specifically, since so much of what we've discussed throughout this whole course — prompts, tokens, model responses — is ultimately represented as text, meaning as strings. **Booleans** represent one of exactly two possible values — True or False — and they're genuinely essential for representing yes/no, on/off kinds of decisions within your code. Understanding these basic data types well matters because Python needs to genuinely know what particular kind of value it's actually working with, in order to correctly know what particular operations actually make sense to perform on it — you can genuinely add two numbers together, for example, but adding a number directly to a piece of text doesn't actually, genuinely make logical sense, and Python will correctly, genuinely refuse to do it without some kind of deliberate, explicit conversion step first.
+```python
+temperature = 30
+
+if temperature > 25:
+    print("It's hot")        # indented: runs only when the condition is true
+    print("Drink water")     # also inside the if-block
+print("Done")                # not indented: always runs
+```
+
+Comments start with `#` and are ignored by Python. Use them to explain **why** code does something.
+
+### Variables and the basic data types
+
+A **variable** is a name that points to a value. You create one with `=`:
+
+| Type | Example | Used for |
+|---|---|---|
+| `int` | `42`, `-7` | Whole numbers (counts, IDs) |
+| `float` | `3.14`, `0.7` | Decimal numbers (scores, probabilities, temperatures) |
+| `str` | `"hello"`, `'GPU'` | Text (prompts, model responses, file paths) |
+| `bool` | `True`, `False` | Yes/no decisions |
+| `None` | `None` | "No value yet" or "nothing here" |
+
+```python
+model_name = "fraud-detector"     # str
+max_tokens = 500                  # int
+temperature = 0.7                 # float
+streaming = True                  # bool
+last_error = None                 # NoneType
+
+print(type(temperature))          # <class 'float'>
+```
+
+Strings are especially important in AI work, because prompts, documents, and model responses are all text. **f-strings** let you insert values into text, and you'll use them constantly:
+
+```python
+user = "Asha"
+tokens_used = 1234
+print(f"{user} used {tokens_used} tokens")          # Asha used 1234 tokens
+print(f"Cost: ${tokens_used * 0.000002:.4f}")       # Cost: $0.0025  (.4f = 4 decimal places)
+```
+
+### Types decide which operations make sense
+
+Python knows the type of every value and refuses operations that don't make sense:
+
+```python
+count = 5
+label = "items: "
+
+print(label + str(count))   # ✅ "items: 5"  (convert the int to text first)
+print(label + count)        # ❌ TypeError: can only concatenate str (not "int") to str
+print(int("42") + 1)        # ✅ 43  (convert text to a number)
+```
+
+This strictness is a good thing: Python stops you with a clear error instead of silently producing nonsense.
 
 ---
 
 ## 2. Lists, Tuples, Sets & Dictionaries
 
-These four are Python's core built-in data structures — ways of actually organizing multiple individual pieces of information together, rather than working with just one single individual value alone at a time. Understanding the genuine differences between them, and genuinely knowing when to actually use each one, is a genuinely foundational skill for writing good, well-organized Python code.
+These four **data structures** hold many values together. Choosing the right one makes code simpler and faster.
 
-A **list** is an ordered collection of items, where the actual order genuinely matters, and where you can genuinely add, remove, or change individual items freely, whenever you actually need to. Think of a list as being somewhat like a genuine to-do list on paper — the items appear in a particular given order, and you can freely cross items off, or add genuinely new ones, at any given time. A **tuple** is genuinely very similar to a list, in that it's also an ordered collection, but with one genuinely important distinguishing difference — once created, a tuple's actual contents genuinely can't be changed afterward. This particular immutability turns out to be genuinely useful in situations where you specifically want to actually guarantee that some given piece of data genuinely won't accidentally get modified somewhere later on in your code.
+| Structure | Syntax | Ordered? | Changeable? | Duplicates? | Think of it as… |
+|---|---|---|---|---|---|
+| **List** | `[1, 2, 3]` | Yes | Yes | Allowed | A to-do list |
+| **Tuple** | `(1, 2, 3)` | Yes | No | Allowed | A sealed envelope |
+| **Set** | `{1, 2, 3}` | No | Yes | Not allowed | A bag of unique tags |
+| **Dictionary** | `{"a": 1}` | Yes (insertion order) | Yes | Keys must be unique | A phone book |
 
-A **set** is a genuinely different kind of collection — it holds a group of genuinely unique items, meaning no genuine duplicates are actually allowed, and, importantly, it genuinely doesn't maintain any particular given order among its own items at all. Sets are genuinely, particularly useful whenever you specifically need to actually check whether some given particular item exists within a given collection, or whenever you specifically need to actually remove any given duplicate values from some given collection of data. A **dictionary** is genuinely, perhaps the single most powerful and most frequently used of these four particular structures for AI work specifically — it stores information as genuine pairs, each one consisting of a "key" and its own corresponding "value," letting you actually look up a given specific value quickly, directly by its own particular associated key, rather than needing to actually search through an entire given collection one item at a time. Dictionaries genuinely show up constantly throughout AI and web development work — for instance, an API response (connecting directly back to our very first LLM APIs explanation) is very commonly, genuinely structured and represented as a dictionary, with genuinely named fields like "response text" or "token count" each mapping to their own corresponding given actual value.
+### Lists
+
+An ordered collection you can change. Positions (**indexes**) start at **0**.
+
+```python
+models = ["gpt-5-mini", "claude-sonnet", "llama-3"]
+
+print(models[0])        # "gpt-5-mini"  (first item)
+print(models[-1])       # "llama-3"     (last item)
+print(models[0:2])      # ["gpt-5-mini", "claude-sonnet"]  (a "slice": items 0 and 1)
+
+models.append("mistral")    # add to the end
+models.remove("llama-3")    # remove by value
+print(len(models))          # 3
+```
+
+### Tuples
+
+Like a list, but **cannot be changed** after creation. Use them for values that belong together and shouldn't be modified, like coordinates or a fixed pair of settings.
+
+```python
+image_size = (224, 224)
+width, height = image_size      # "unpacking": width = 224, height = 224
+image_size[0] = 512             # ❌ TypeError: tuples can't be changed
+```
+
+### Sets
+
+A collection of **unique** items with no guaranteed order. Great for removing duplicates and for fast "is this in here?" checks.
+
+```python
+tags = ["ml", "python", "ml", "docker", "python"]
+unique_tags = set(tags)
+print(unique_tags)              # {'ml', 'python', 'docker'}  (order may vary)
+
+allowed = {"admin", "ml-engineer"}
+print("admin" in allowed)       # True (very fast, even for huge sets)
+```
+
+### Dictionaries
+
+**Key → value** pairs. You look values up by key instead of by position. This is the most important structure for AI work, because JSON (the format almost every API uses, including LLM APIs) maps directly onto Python dictionaries.
+
+```python
+response = {
+    "model": "gpt-5-mini",
+    "text": "Kubernetes is a container orchestrator.",
+    "usage": {"input_tokens": 12, "output_tokens": 8},   # dictionaries can nest
+}
+
+print(response["text"])                         # look up by key
+print(response["usage"]["output_tokens"])       # 8
+print(response.get("finish_reason", "unknown")) # .get() returns a default instead of crashing
+
+response["latency_ms"] = 230                    # add or update a key
+for key, value in response.items():             # loop over pairs
+    print(key, "→", value)
+```
+
+> **Rule of thumb:** use a **list** for an ordered sequence, a **dict** to look things up by name, a **set** for uniqueness, and a **tuple** for small fixed groups.
 
 ---
 
 ## 3. Conditions & Loops
 
-Conditions and loops are the two genuinely fundamental building blocks that actually let a program make decisions and repeat actions — without them, a given program could genuinely only ever run through one single, fixed, unchanging sequence of steps, every single time, regardless of the actual given situation it happened to actually encounter.
+Without conditions and loops, a program would run the same fixed steps every time. **Conditions** let it make decisions; **loops** let it repeat work.
 
-**Conditions** (commonly written using "if," "elif," and "else" in Python) let a given program actually check whether some particular given statement is true or false, and then actually do something genuinely different depending on that given particular result. Think of this somewhat like a genuine decision point in your own everyday life — "if it's raining, bring an umbrella; otherwise, don't." A given program uses conditions in exactly this same kind of way, actually checking some given particular fact about its own current given situation, and then actually branching off to do one particular given thing, or a genuinely different given thing instead, depending on what it actually, genuinely finds.
+### Conditions: `if`, `elif`, `else`
 
-**Loops** let a given program actually repeat some given particular set of actions, over and over, without needing a given human to actually, manually write out that exact same given set of instructions repeatedly, by hand, one given time after another. Python genuinely offers two main particular kinds of loops. A "for loop" genuinely repeats a given action once for each given item in some given particular collection (like actually going through every single given item in a given list, one at a time, and doing something specific with each given one). A "while loop" instead genuinely keeps repeating a given action for as long as some given particular condition genuinely remains true, stopping only once that given condition eventually, actually becomes false. Loops are genuinely everywhere throughout AI programming specifically — actually processing every single given document in a given RAG knowledge base, actually iterating through every single given training example during a given fine-tuning run (connecting back to Week 13), or actually retrying a given failed API call a certain given number of times (connecting back to our earlier retry strategies discussion) all genuinely, fundamentally rely on this exact same basic looping concept.
+Like everyday decisions: "if it's raining, take an umbrella; otherwise, don't."
+
+```python
+cpu_usage = 85
+
+if cpu_usage > 90:
+    print("CRITICAL: scale up now")
+elif cpu_usage > 70:
+    print("WARNING: getting busy")
+else:
+    print("OK")
+```
+
+Conditions can be combined with `and`, `or`, and `not`:
+
+```python
+if status_code == 429 or status_code >= 500:
+    print("Temporary error: retry later")
+```
+
+### `for` loops: once per item
+
+```python
+documents = ["intro.md", "setup.md", "faq.md"]
+
+for doc in documents:
+    print(f"Processing {doc}")
+
+for i in range(3):        # range(3) gives 0, 1, 2
+    print(f"Attempt {i + 1}")
+```
+
+### `while` loops: as long as a condition is true
+
+```python
+attempts = 0
+success = False
+
+while not success and attempts < 3:
+    attempts += 1                          # same as: attempts = attempts + 1
+    print(f"Calling the API (attempt {attempts})")
+    success = attempts == 2                # pretend the second attempt works
+```
+
+Two keywords control loops: `break` exits the loop early, and `continue` skips to the next item.
+
+```python
+for line in ["ok", "", "ok", "ERROR", "ok"]:
+    if line == "":
+        continue          # skip empty lines
+    if line == "ERROR":
+        print("Found an error, stopping")
+        break             # stop the whole loop
+    print(line)
+```
+
+You'll use loops everywhere in AI work: processing every document for a RAG system (Week 7), going through every training example, or retrying a failed API call.
+
+> **Watch out for infinite loops:** a `while` loop whose condition never becomes `False` runs forever. Always make sure something inside the loop moves it toward stopping (like the `attempts < 3` limit above). Press `Ctrl+C` to stop a runaway program.
 
 ---
 
 ## 4. Functions
 
-A function is a genuinely reusable, named block of code, specifically built to actually perform one particular given task, that you can then actually call upon, by its own given name, whenever you genuinely need that same particular given task actually performed again, rather than needing to actually rewrite that exact same given code repeatedly, by hand, every single given time you happen to actually need it.
+A **function** is a named, reusable block of code that does one job. Write it once, then call it by name wherever you need it.
 
-Think about why this genuinely matters so much in practice. Imagine you've written some given code that actually calculates how many tokens a given piece of text will actually use (connecting back to our very first LLM APIs explanation). If you genuinely need to actually perform this exact same given calculation in several genuinely different given places throughout your own particular given program, you could, in principle, genuinely just copy and paste that same given code over and over, each given time you actually need it — but this particular approach genuinely becomes a real, considerable maintenance headache very quickly, since if you ever genuinely need to actually fix a given bug, or actually improve that given calculation somehow, you'd genuinely need to actually go find and properly update every single given copy of it, scattered throughout your entire given program. Wrapping that given logic up inside one single, reusable function instead means you only genuinely, actually need to write and properly maintain that given logic in exactly one single given place, and you can then simply, genuinely call upon it by its own given name, from anywhere else throughout your entire given program, whenever you actually genuinely need it.
+Why it matters: imagine copying the same 10 lines into five places. When you find a bug, you must fix all five copies (and you'll probably miss one). With a function, you fix it once.
 
-A genuine function typically takes in some given "parameters" (genuine pieces of information it actually, genuinely needs in order to actually do its own particular given job — like the actual given piece of text you want it to actually calculate the given token count for), and it typically "returns" some given resulting value back afterward (the actual given calculated result of its own particular given work). Learning to actually, genuinely break your own given code down into small, well-defined, properly reusable functions, each one genuinely responsible for just one single, clear, well-defined given task, is one of the single most genuinely important habits for actually writing clean, properly maintainable code — a principle that genuinely, directly applies every bit as much to the given large, sophisticated AI systems we've discussed at real length throughout this entire whole course, as it genuinely does to even the very simplest, smallest given beginner Python program.
+```python
+def estimate_tokens(text: str) -> int:
+    """Roughly estimate how many tokens a piece of text uses.
+    Rule of thumb for English: about 4 characters per token."""
+    return max(1, len(text) // 4)
+
+print(estimate_tokens("Hello, how are you today?"))   # 6
+```
+
+The parts:
+
+- `def` starts the definition, followed by the function's name.
+- **Parameters** (here `text`) are the inputs, listed in the parentheses.
+- The text in triple quotes is the **docstring**, which explains what the function does.
+- `return` sends a result back to the caller. A function without `return` gives back `None`.
+
+### Default and keyword arguments
+
+```python
+def call_model(prompt: str, model: str = "gpt-5-mini", temperature: float = 0.7) -> str:
+    return f"[{model} @ {temperature}] answer to: {prompt}"
+
+call_model("Hi")                               # uses the defaults
+call_model("Hi", temperature=0.0)              # keyword argument: override just one
+call_model(prompt="Hi", model="llama-3")       # keywords make calls self-explanatory
+```
+
+> **A classic beginner trap:** never use a changeable value like `[]` or `{}` as a default (`def f(items=[])`). The same list is shared between calls and keeps growing. Use `items=None` and create the list inside the function instead.
+
+A good habit: each function should do **one clear thing** and have a name that says what that is (`load_config`, `clean_text`, `send_alert`). Small, well-named functions are easier to test, reuse, and debug.
 
 ---
 
 ## 5. Modules & Packages
 
-A module is genuinely just a single given Python file containing some given reusable code — genuinely, actually functions, given data, or given other useful given pieces of code that you can actually "import" and then actually use inside a genuinely different given Python file, rather than needing to actually rewrite that same given code all over again, completely from scratch, in every single given new file where you happen to actually need it.
+A **module** is simply a Python file. Anything defined in it (functions, variables, classes) can be **imported** into another file.
 
-A package is genuinely a broader, more organized given collection of several genuinely related modules, properly bundled together into one single, given cohesive, distributable given unit. This is precisely, exactly the genuine underlying mechanism that lets you actually make use of all of the powerful, pre-built AI libraries we've genuinely mentioned throughout this entire whole course — things like PyTorch (mentioned back in the Week 12 GPU computing explanation), or the various AI provider SDKs (mentioned back in the very first LLM APIs explanation). Rather than needing to actually, genuinely write your own given code from complete scratch to actually handle every single given low-level detail involved in actually calling a given AI API, or actually training a given neural network, you can instead simply, genuinely "import" an existing, already properly built package that some given other developer has already, genuinely written and properly published, and then simply, genuinely make direct use of all of that same given existing, already properly working code, entirely, directly within your own given particular given project.
+```python
+# text_utils.py
+def clean_text(text: str) -> str:
+    return " ".join(text.split()).lower()
+```
 
-This particular, genuine ability to actually reuse existing code, written and published by other given developers, is really genuinely, one of the single biggest, most important practical reasons why Python has genuinely become so dominant specifically within the whole broader AI field — there's a truly enormous, genuinely rich existing ecosystem of properly pre-built, properly well-tested packages already genuinely available, covering essentially every single given aspect of AI and given machine learning work we've discussed throughout this entire whole course, meaning a given developer genuinely, rarely ever actually needs to build every single given thing completely from absolute given scratch, entirely on their own.
+```python
+# main.py
+from text_utils import clean_text
+
+print(clean_text("  Hello    WORLD  "))   # "hello world"
+```
+
+A **package** is a folder of related modules. Python ships with a large **standard library** of built-in modules, and you can install hundreds of thousands of third-party packages from **PyPI** (the Python Package Index).
+
+```python
+import json                       # standard library: read/write JSON
+import os                         # standard library: environment variables, files
+from pathlib import Path          # standard library: file paths
+from datetime import datetime     # standard library: dates and times
+
+api_key = os.environ.get("OPENAI_API_KEY")   # read secrets from environment variables, never hard-code them
+config = json.loads(Path("config.json").read_text())
+```
+
+Third-party packages you'll meet in this course include `numpy`, `pandas`, `scikit-learn`, `fastapi`, `pydantic`, `requests`/`httpx`, `openai`, and `torch`. This huge ecosystem is the main reason Python dominates AI: you almost never build things completely from scratch.
+
+> **A useful pattern:** code under `if __name__ == "__main__":` runs only when you execute the file directly (`python main.py`), not when another file imports it. It's how a file can be both a reusable module and a runnable script.
 
 ---
 
 ## 6. Exception Handling
 
-Exception handling refers to actually, properly dealing with errors that genuinely occur while a given program is actually running — connecting quite directly back to the error recovery concepts we already, properly covered at real length back in the earlier Week 8 tool calling explanation, but now specifically viewed at the genuinely fundamental level of the actual underlying Python code itself.
+Things go wrong while programs run: a file doesn't exist, the network drops, an API returns an error, a user types something unexpected. When this happens, Python **raises an exception**. If nothing handles it, the program stops immediately and prints an error (a "traceback").
 
-Here's the genuine underlying problem exception handling actually, genuinely solves. Things can, and genuinely do, go wrong while a given program is actually running — a given file you're actually trying to properly read might genuinely not actually exist; a given API call you're actually trying to properly make (connecting back to our very first LLM APIs explanation) might genuinely fail because of a given network problem; a given user might genuinely type in some given input that your own particular given code genuinely, actually wasn't properly designed to handle. When Python genuinely, actually encounters one of these particular given problems while it's actually running, it genuinely "raises an exception" — essentially, genuinely signaling that something has actually, genuinely gone wrong. Without any given proper handling actually in place, this given exception will genuinely, actually cause your entire given program to immediately, completely stop running altogether, right at that exact given point.
+**Exception handling** with `try` / `except` lets you decide what to do instead of crashing:
 
-Exception handling (using Python's given "try" and "except" keywords) lets you actually, genuinely anticipate that a given particular piece of code might genuinely, actually fail, and lets you actually specify exactly what your own particular given program should genuinely do instead, if that given failure actually, genuinely happens — rather than genuinely, simply letting your entire whole given program crash completely, right there, on the spot. This particular capability connects quite directly back to essentially everything we've genuinely discussed throughout this entire whole course regarding genuinely robust, genuinely production-ready AI systems — a genuinely well-built AI application needs to actually, properly handle a given failed API call, a given failed tool call, or a given unexpected given error gracefully, rather than genuinely, simply crashing completely the very moment something given first, unexpectedly goes wrong, and proper exception handling is genuinely, precisely the fundamental Python-level mechanism that actually makes this kind of genuine graceful handling actually, genuinely possible in the very first place.
+```python
+import json
+
+def load_config(path: str) -> dict:
+    try:
+        with open(path) as f:          # "with" closes the file automatically (see the next page)
+            return json.load(f)
+    except FileNotFoundError:
+        print(f"{path} not found, using defaults")
+        return {"temperature": 0.7}
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{path} is not valid JSON: {e}") from e
+```
+
+The full structure:
+
+```python
+try:
+    result = 10 / int(user_input)       # code that might fail
+except ValueError:
+    print("Please enter a number")      # runs if that specific error happens
+except ZeroDivisionError:
+    print("Can't divide by zero")
+else:
+    print(f"Result: {result}")          # runs only if nothing failed
+finally:
+    print("Always runs")                # cleanup, success or failure
+```
+
+Good practices:
+
+| ❌ Avoid | ✅ Prefer |
+|---|---|
+| `except:` or `except Exception: pass` (hides every bug, even typos) | Catch the **specific** errors you expect |
+| Silently ignoring errors | Log them, or re-raise with a clearer message |
+| Wrapping your whole program in one giant `try` | Small `try` blocks around the risky lines only |
+
+You can also raise your own exceptions when something is wrong:
+
+```python
+def set_temperature(value: float) -> float:
+    if not 0.0 <= value <= 2.0:
+        raise ValueError(f"temperature must be between 0 and 2, got {value}")
+    return value
+```
+
+Production AI systems depend on this: a well-built application handles a failed API call or a malformed response gracefully (retry, fall back, or show a helpful error) instead of crashing for every user.
 
 ---
 
 ## 7. List & Dictionary Comprehensions
 
-Comprehensions are a genuinely distinctive, particularly elegant Python feature that lets you actually build a genuinely new list or a genuinely new dictionary in one single, genuinely compact given line of code, rather than needing to actually write out a genuinely longer, more explicit given loop (connecting back to the loops concept we already, properly covered above) to actually accomplish that same exact given task.
+A **comprehension** builds a new list or dictionary in one compact line, replacing a short loop.
 
-Here's a genuinely helpful way to think about what a comprehension actually, genuinely does. Imagine you genuinely have a given list of numbers, and you specifically want to actually create a genuinely new list containing each of those given original numbers, but properly doubled. Using a genuinely traditional given loop, you'd genuinely need to actually create a given empty new list first, then actually loop through every single given item in your given original list, actually double each given one, and then actually add each given doubled result into that given new list, one given item at a time. A list comprehension lets you actually, genuinely express this exact same given entire operation considerably more compactly, and honestly, once you're genuinely used to reading them, considerably more readably as well — genuinely expressing the given idea "give me a given doubled version of every single given item in this given original list" in one single, genuinely compact given expression.
+```python
+numbers = [1, 2, 3, 4, 5]
 
-Dictionary comprehensions genuinely work according to this exact same underlying given principle, but specifically for actually building given dictionaries instead of given lists. These particular features genuinely show up constantly throughout genuine, real-world AI code — for genuine example, actually transforming a given raw list of retrieved given document chunks (connecting directly back to our earlier RAG explanations) into a genuinely cleaner, more properly structured given format, or actually filtering a given large given dataset down to just the specific given examples that actually, genuinely meet some given particular given criteria (connecting back to the dataset cleaning concepts we already, properly covered at real length back in the earlier Week 13 material). Comprehensions genuinely aren't strictly, absolutely necessary — you could genuinely always, alternatively, just write out a given traditional, longer loop instead — but they're genuinely, widely considered a hallmark of genuinely well-written, properly "Pythonic" code, and you'll genuinely, actually encounter them constantly while actually reading real-world AI and given machine learning code throughout your own particular given career.
+# The loop way
+doubled = []
+for n in numbers:
+    doubled.append(n * 2)
+
+# The comprehension way: same result
+doubled = [n * 2 for n in numbers]               # [2, 4, 6, 8, 10]
+```
+
+Read it left to right: "give me `n * 2` for each `n` in `numbers`." You can add a filter with `if`:
+
+```python
+evens = [n for n in numbers if n % 2 == 0]       # [2, 4]
+
+chunks = ["  Intro text ", "", "  Setup guide  ", "   "]
+clean_chunks = [c.strip() for c in chunks if c.strip()]   # ["Intro text", "Setup guide"]
+```
+
+**Dictionary comprehensions** work the same way, with `key: value`:
+
+```python
+models = ["gpt-5-mini", "llama-3", "mistral"]
+name_lengths = {m: len(m) for m in models}       # {'gpt-5-mini': 10, 'llama-3': 7, 'mistral': 7}
+
+scores = {"doc1": 0.91, "doc2": 0.42, "doc3": 0.78}
+relevant = {doc: s for doc, s in scores.items() if s > 0.5}   # {'doc1': 0.91, 'doc3': 0.78}
+```
+
+Comprehensions are considered very "Pythonic" and you'll see them constantly in real code. One caution: if a comprehension gets long or has nested loops and several conditions, a normal loop is easier to read. **Readability beats cleverness.**
 
 ---
 
 ## 8. Virtual Environments & `pip`
 
-`pip` is Python's own particular, standard package installer — the actual given tool you genuinely use to actually download and properly install the various given packages we already, properly discussed above, back in the Modules & Packages section, so you can then actually make genuine use of them directly, within your own particular given project.
+**`pip`** is Python's package installer. It downloads packages from PyPI:
 
-A virtual environment addresses a genuinely real, important practical problem that comes up quite naturally, quite quickly, once you're actually genuinely working on more than just one single given Python project at once. Different given projects often, genuinely need genuinely different given versions of the exact same given underlying packages — one given project might genuinely need an older given version of a given particular AI library, while a genuinely different given project might instead genuinely need a considerably newer given version of that exact same given library. Without any given proper isolation actually in place, installing a given package for one particular given project could genuinely, actually end up breaking a genuinely different, entirely separate given project that happens to actually depend on some given different, incompatible given version of that exact same given package.
+```bash
+pip install requests
+pip install "fastapi==0.115.*"     # pin a version range
+pip list                           # what's installed?
+```
 
-A virtual environment genuinely solves this particular problem by actually creating a genuinely separate, properly isolated given space specifically for each individual given project, each one holding its own particular given independent set of installed given packages, entirely genuinely separate and completely given isolated from every other given project's own particular given separate environment. This particular practice genuinely connects quite directly back to essentially everything we've discussed throughout this whole entire course regarding proper, careful given dependency and given version management — connecting back to the supply chain security concepts we already, properly covered at real length back in the earlier Week 11 material, and to the whole broader Docker and given containerization material we already, properly covered together at real length even earlier still, throughout this entire whole broader course. Genuinely, actually using virtual environments properly, consistently, right from the very start of any given new Python project, is genuinely considered one of the single most fundamental, most important given best practices in all of Python development, precisely because it genuinely, actually prevents an enormous, considerable amount of genuinely frustrating, genuinely difficult-to-diagnose given problems that would otherwise, quite genuinely, inevitably tend to actually crop up later on, further down the given road.
+### The problem virtual environments solve
+
+Project A needs `pandas 1.5`. Project B needs `pandas 2.2`. If both install into the same global Python, one of them breaks. A **virtual environment** ("venv") is an isolated folder with its own Python packages, one per project. It's the same idea as containers from Week 1, at a smaller scale.
+
+```bash
+# Create a virtual environment in a folder named .venv
+python -m venv .venv
+
+# Activate it
+source .venv/bin/activate          # macOS / Linux
+.venv\Scripts\Activate.ps1         # Windows PowerShell
+
+# Now pip installs only into this project
+pip install requests pandas
+
+# Record exact versions so others (and your CI pipeline, and your Dockerfile) can reproduce them
+pip freeze > requirements.txt
+
+# Recreate the same environment elsewhere
+pip install -r requirements.txt
+
+# Leave the environment
+deactivate
+```
+
+Habits that save hours of debugging:
+
+- Create a venv **at the start of every project**.
+- Add `.venv/` to `.gitignore`; commit `requirements.txt` (or `pyproject.toml`) instead.
+- Pin versions, so a new release of some library can't silently break your build. This is also part of supply-chain security, which you saw with image scanning in Week 1.
+
+> **Modern tooling:** many teams now use **`uv`**, a very fast drop-in tool that creates environments and installs packages (`uv venv`, `uv pip install ...`, `uv add ...`). Poetry is another popular option. They all solve the same problem as `venv` + `pip`.
 
 ---
 
 ## 9. Type Hints
 
-Type hints are a genuinely optional Python feature that actually lets you explicitly, directly indicate exactly what particular given data type (connecting directly back to the very first section of this whole entire explanation) a given function's own particular given parameters, and its own particular given return value, are actually, genuinely expected to actually be.
+Python doesn't force you to declare types. That's flexible, but it makes it hard to know what a function expects just by reading it. **Type hints** are optional labels that say what type each parameter and return value should be:
 
-Here's the genuine reasoning behind why this particular feature actually, genuinely matters, and why it's actually, genuinely worth learning and using well. Python, by its own particular given design, genuinely doesn't require you to actually, explicitly declare what given particular type of data a given variable will actually, genuinely hold — this genuinely gives Python a real, considerable degree of given flexibility, but it also genuinely means that, without any given additional given help, it can genuinely, actually become fairly difficult for a given human reader (or, importantly, for various given automated given tools) to actually, genuinely know exactly what particular given kind of data a given function actually, genuinely expects to actually receive, or exactly what particular given kind of data it will actually, genuinely give back in given return, purely just by actually, genuinely reading through that given function's own particular given code alone.
+```python
+def count_words(text: str) -> int:
+    return len(text.split())
 
-Type hints genuinely solve this particular problem by actually letting you explicitly, directly annotate your own particular given code with this exact same given information — genuinely, actually stating directly, right there in your own given code itself, that a given particular function genuinely expects to actually receive a given string, and that it will genuinely, actually return back a given integer, for genuine example. This particular practice genuinely brings real, considerable practical benefits — it genuinely makes your own given code considerably easier for other given developers (and, quite honestly, for your own given future self as well) to actually, properly read and properly understand; and it genuinely lets various given automated tools actually, properly catch a given whole category of genuinely common given mistakes automatically, before your given code even actually, genuinely runs at all (for genuine example, actually catching it if you've genuinely, accidentally tried to actually pass a given piece of text into a given function that was actually, genuinely expecting to receive a given number instead). As given Python codebases genuinely grow larger and more complex — which is genuinely, precisely, exactly the kind of genuinely large, sophisticated AI systems we've discussed at real length throughout this entire whole broader course — type hints genuinely become an increasingly valuable, increasingly important given practice for actually, genuinely keeping that given code properly maintainable, properly understandable, and genuinely reliable, over real, considerable, extended given time.
+def average(scores: list[float]) -> float:
+    return sum(scores) / len(scores)
+
+def find_user(user_id: int) -> dict | None:     # returns a dict, or None if not found
+    ...
+```
+
+Common forms:
+
+| Hint | Meaning |
+|---|---|
+| `str`, `int`, `float`, `bool` | Basic types |
+| `list[str]` | A list of strings |
+| `dict[str, float]` | A dict with string keys and float values |
+| `tuple[int, int]` | A tuple of exactly two ints |
+| `str \| None` | A string or `None` (Python 3.10+) |
+
+**Important:** Python itself does **not** enforce type hints at runtime. This runs without complaint:
+
+```python
+count_words(123)   # no error from the hint itself... but .split() fails, because ints don't have it
+```
+
+The value comes from **tools** that read the hints:
+
+- **Your editor** (VS Code, PyCharm) shows autocomplete and underlines mistakes as you type.
+- **Type checkers** like `mypy` or `pyright` scan the whole project and catch bugs before the code runs. Many teams run them in their CI pipeline (Week 1).
+- **Libraries** like Pydantic and FastAPI (next pages) actually **use** type hints to validate data at runtime.
+
+As codebases grow, type hints become documentation that never goes out of date.
+
+---
+
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **Syntax & types** | Indentation defines structure; `int`, `float`, `str`, `bool`, `None` |
+| **Data structures** | List (ordered), tuple (fixed), set (unique), dict (key → value) |
+| **Conditions & loops** | `if`/`elif`/`else` to decide; `for`/`while` to repeat |
+| **Functions** | Reusable, named blocks with parameters and return values |
+| **Modules & packages** | Import code from other files, the standard library, and PyPI |
+| **Exceptions** | `try`/`except` to handle specific failures gracefully |
+| **Comprehensions** | One-line lists and dicts, with optional filtering |
+| **venv & pip** | An isolated set of packages per project, with pinned versions |
+| **Type hints** | Labels that editors, checkers, and libraries like Pydantic use |
+
+Here's a tiny program that uses almost everything on this page:
+
+```python
+import json
+
+def summarize_usage(records: list[dict]) -> dict[str, int]:
+    """Total tokens per model, skipping malformed records."""
+    totals: dict[str, int] = {}
+    for record in records:
+        try:
+            model = record["model"]
+            tokens = int(record["tokens"])
+        except (KeyError, ValueError):
+            print(f"Skipping bad record: {record}")
+            continue
+        totals[model] = totals.get(model, 0) + tokens
+    return totals
+
+raw = '[{"model": "gpt-5-mini", "tokens": 120}, {"model": "llama-3", "tokens": "80"}, {"model": "gpt-5-mini"}]'
+usage = summarize_usage(json.loads(raw))
+expensive = [m for m, t in usage.items() if t > 100]
+print(usage)       # {'gpt-5-mini': 120, 'llama-3': 80}
+print(expensive)   # ['gpt-5-mini']
+```
+
+The key idea: **these basics are the vocabulary for everything else.** Every library, framework, and AI system in this course is built from these same pieces.
+
+Next, in **Advanced Python for AI**, we'll look at the features that real AI frameworks are built on: classes, dataclasses, generators, decorators, context managers, async code, and Pydantic.

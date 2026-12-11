@@ -1,5 +1,34 @@
 # Kubernetes Production Concepts
 
+## The Big Picture First
+
+The previous page packaged applications into containers. Running **one** container on **one** machine is easy: `docker run`. But production needs much more: dozens of copies spread over many machines, automatic replacement when something crashes, more copies when traffic spikes, updates without downtime, and a way for services to find each other. Doing that by hand doesn't scale. **Kubernetes** (often written **K8s**: "K", 8 letters, "s") does it for you.
+
+A helpful analogy: Kubernetes is like an **airport control tower**. You don't fly the planes yourself; you file a flight plan (a YAML file describing what you want). The tower assigns runways and gates (scheduling), reroutes planes around problems (self-healing), and adds flights when demand grows (autoscaling), continuously, day and night.
+
+```text
+ you ──► kubectl apply -f app.yaml ──► CONTROL PLANE (the brain)
+                                       API server · etcd · scheduler · controllers
+                                                  │ "run 5 copies of this container"
+                     ┌────────────────────────────┼────────────────────────────┐
+                     ▼                            ▼                            ▼
+               WORKER NODE 1                WORKER NODE 2                WORKER NODE 3
+               kubelet + runtime            kubelet + runtime            kubelet + runtime
+               [Pod] [Pod]                  [Pod] [Pod]                  [Pod]
+```
+
+The page builds up in layers:
+
+| Sections | Topic |
+|---|---|
+| 1–3 | How a cluster is built (control plane and worker nodes) |
+| 4–7 | The core objects: Pods, Deployments, Services, ConfigMaps and Secrets |
+| 8–11 | Running reliably: resources, health probes, autoscaling, safe updates |
+| 12–13 | Sharing a cluster safely: namespaces and RBAC |
+| 14–16 | Storage, stateful apps, and networking |
+
+> **Try it locally:** install `kubectl` plus **kind** (Kubernetes in Docker) or **minikube**, then run `kind create cluster`. You get a real, disposable cluster on your laptop to practice every example on this page. Useful first commands: `kubectl get nodes`, `kubectl get pods -A`, `kubectl apply -f file.yaml`, `kubectl describe pod <name>`, `kubectl logs <pod>`.
+
 ---
 
 ## 1. Kubernetes Architecture Overview
@@ -16,7 +45,7 @@ Kubernetes is a cluster — a group of machines (called nodes) that work togethe
 
 Everything in Kubernetes is represented as an object — a structured record stored in the control plane's database. A Pod is an object. A Deployment is an object. A Service is an object. You interact with Kubernetes by creating, modifying, and deleting these objects, and Kubernetes continuously works to make the real world match the objects you've declared.
 
-The API server is the single entry point for all interactions with Kubernetes. Whether you're using kubectl from a terminal, a CI/CD pipeline deploying an application, or an internal Kubernetes component checking the state of the cluster — everything goes through the API server. This centralization is what makes Kubernetes's consistent, auditable, and securable.
+The API server is the single entry point for all interactions with Kubernetes. Whether you're using kubectl from a terminal, a CI/CD pipeline deploying an application, or an internal Kubernetes component checking the state of the cluster — everything goes through the API server. This centralization is what makes Kubernetes consistent, auditable, and securable.
 
 For ML systems specifically, Kubernetes provides the foundation for running training jobs that need GPU resources, serving models at scale with automatic scaling, managing the many microservices that make up an ML platform, and isolating different teams' workloads from each other. Understanding Kubernetes at a production level is non-negotiable for anyone working in MLOps or platform engineering.
 
@@ -46,7 +75,7 @@ Worker nodes are the machines that actually run your application containers. Eac
 
 **kubelet** is the primary agent on every worker node. It's the link between the control plane and the actual container runtime on the node. The kubelet constantly watches the API server for Pods that have been scheduled to its node. When a new Pod is assigned to the node, the kubelet reads the Pod specification and instructs the container runtime to start the containers described in the spec. Once containers are running, the kubelet continuously monitors their health, runs liveness and readiness probes (more on these later), and reports back to the API server. If a container crashes, the kubelet restarts it according to the Pod's restart policy. If the kubelet itself stops communicating with the API server (node failure, network partition), the node controller in the control plane marks the node as NotReady and eventually evicts its Pods to be rescheduled elsewhere.
 
-**Container Runtime** is the software that actually pulls container images and runs containers. Kubernetes doesn't run containers directly — it delegates this to a container runtime via the Container Runtime Interface (CRI). containerd is the most common container runtime in modern Kubernetes clusters, and it's what most managed Kubernetes services (EKS, GKE, AKS) use. Docker used to be the dominant runtime but was deprecated as a Kubernetes runtime (not as a build tool — Docker is still fine for building images). The container runtime pulls images from registries, creates container file systems, manages container namespaces and cgroups, and handles container lifecycle operations.
+**Container Runtime** is the software that actually pulls container images and runs containers. Kubernetes doesn't run containers directly — it delegates this to a container runtime via the Container Runtime Interface (CRI). containerd is the most common container runtime in modern Kubernetes clusters, and it's what most managed Kubernetes services (EKS, GKE, AKS) use. Docker used to be the dominant runtime, but Kubernetes removed its built-in Docker support (the "dockershim") in version 1.24. This doesn't affect images: anything you build with Docker follows the standard OCI format and runs fine on containerd, so Docker remains a great tool for **building** images. The container runtime pulls images from registries, creates container file systems, manages container namespaces and cgroups, and handles container lifecycle operations.
 
 **kube-proxy** runs on every node and maintains network rules that allow Pods to communicate with Services. When you create a Kubernetes Service, kube-proxy is responsible for ensuring that traffic sent to the Service's IP address gets forwarded to one of the backing Pods. It does this by maintaining iptables rules (or more modern alternatives like IPVS) on each node. When a Pod on node A makes a request to a Service, kube-proxy's rules on node A intercept the traffic and forward it to an appropriate backend Pod — which might be on the same node or a different node. In newer Kubernetes environments, eBPF-based CNI plugins like Cilium replace kube-proxy with a more efficient implementation.
 
@@ -62,6 +91,18 @@ A Pod is the smallest deployable unit in Kubernetes. Not a container — a Pod. 
 
 Understanding the Pod lifecycle — the states a Pod goes through from creation to termination — is essential for debugging and for designing reliable systems.
 
+One point that confuses beginners: a Pod has a small set of official **phases** (`Pending`, `Running`, `Succeeded`, `Failed`, `Unknown`), but the STATUS column in `kubectl get pods` often shows a more specific **reason** instead, such as `ContainerCreating` or `CrashLoopBackOff`. Both kinds are explained below.
+
+| What you see in `kubectl get pods` | What it means | First thing to check |
+|---|---|---|
+| `Pending` | Not scheduled yet, or not started | `kubectl describe pod` → Events (not enough CPU/GPU? no matching node?) |
+| `ContainerCreating` | Pulling the image, setting up | Wait; large ML images take time |
+| `ImagePullBackOff` / `ErrImagePull` | Can't download the image | Image name/tag typo, or registry credentials |
+| `Running` | Containers started | Running ≠ healthy; check `READY` (e.g. `1/1`) |
+| `CrashLoopBackOff` | Container keeps crashing and restarting | `kubectl logs <pod> --previous` |
+| `OOMKilled` (in describe/last state) | Used more memory than its limit | Raise the memory limit or reduce usage |
+| `Completed` / `Succeeded` | Finished successfully (Jobs) | Nothing, it's done |
+
 **Pending** — the Pod has been created (the object exists in etcd) but hasn't been scheduled to a node yet, or has been scheduled but the containers haven't started yet. A Pod can stay in Pending for several reasons: the scheduler hasn't found a suitable node (not enough CPU/memory/GPU available), the container image is being pulled, or init containers are running. When debugging a stuck Pending Pod, `kubectl describe pod <name>` shows you the events and the reason it's not progressing.
 
 **Init Containers** — before the main containers in a Pod start, you can define init containers that run to completion first. These are used for setup tasks: waiting for a database to be ready before starting the application, downloading configuration from an external service, initializing a shared volume. Init containers run sequentially — each must complete successfully before the next starts. Only after all init containers complete do the main containers start. This is useful for ML systems where the model server needs to download model weights before it can start serving.
@@ -76,7 +117,7 @@ Understanding the Pod lifecycle — the states a Pod goes through from creation 
 
 **CrashLoopBackOff** — this is one of the most common problematic states you'll see. It means a container is repeatedly crashing and Kubernetes keeps restarting it, but each time it crashes again. The "BackOff" part means Kubernetes adds increasing delays between restart attempts (10s, 20s, 40s, 80s, up to 5 minutes) to avoid hammering a broken container. The causes range from application errors (an exception on startup), misconfiguration (missing environment variable, wrong config file path), missing dependencies, insufficient resources, or invalid startup commands. `kubectl logs <pod>` and `kubectl logs <pod> --previous` (to see logs from the last crashed container) are your primary debugging tools.
 
-**Termination** — when a Pod is deleted or evicted, it goes through a graceful termination process. Kubernetes sends a SIGTERM signal to all containers, giving them time to finish in-flight requests and clean up. The grace period is 30 seconds by default (configurable via `terminationGracePeriodSeconds`). During this period, the Pod is removed from Service endpoints so it no longer receives new traffic. After the grace period, if containers haven't exited, Kubernetes sends SIGKILL, forcefully terminating them. For ML serving containers, proper SIGTERM handling is important — you want to finish any in-flight prediction requests before shutting down.
+**Termination** — when a Pod is deleted or evicted, it goes through a graceful termination process. Kubernetes runs any `preStop` hook, then sends a SIGTERM signal to all containers, giving them time to finish in-flight requests and clean up. (This is why the previous page recommends the exec form of `ENTRYPOINT`: the signal has to reach your application.) The grace period is 30 seconds by default (configurable via `terminationGracePeriodSeconds`). At the same time, the Pod is removed from Service endpoints so it stops receiving new traffic. Because these happen in parallel, a few requests can still arrive just after SIGTERM, so well-behaved servers keep serving briefly while they drain. After the grace period, if containers haven't exited, Kubernetes sends SIGKILL, forcefully terminating them. For ML serving containers, proper SIGTERM handling is important — you want to finish any in-flight prediction requests before shutting down.
 
 **Restart policies** — `Always` restarts containers regardless of exit code (default for Deployment Pods, appropriate for long-running services). `OnFailure` only restarts on non-zero exit (appropriate for batch jobs). `Never` never restarts (for one-shot tasks).
 
@@ -113,19 +154,22 @@ spec:
       containers:
       - name: model-server
         image: myregistry/model-server:v2.1.0
+        ports:
+        - containerPort: 8080
         resources:
           requests:
             memory: "8Gi"
             cpu: "2"
           limits:
-            memory: "16Gi"
-            cpu: "4"
+            memory: "8Gi"
   strategy:
     type: RollingUpdate
     rollingUpdate:
       maxSurge: 2        # Create up to 2 extra Pods during update
       maxUnavailable: 0  # Never reduce below 5 Pods during update
 ```
+
+Reading it from the top: "keep **5 replicas** running of Pods labeled `app: model-server`; each Pod runs one container from this image, reserving 2 CPUs and 8Gi of memory." The `selector` must match the labels in the `template`; that's how the Deployment knows which Pods belong to it. (Section 8 explains the resource settings.)
 
 The `strategy` section controls how updates happen. `RollingUpdate` is the default and appropriate for most ML serving scenarios — it gradually replaces old Pods with new ones, maintaining service throughout the update. `Recreate` kills all old Pods before creating new ones, causing a brief downtime — only appropriate when you absolutely cannot run two versions simultaneously.
 
@@ -153,7 +197,31 @@ Kubernetes has four Service types, each appropriate for different networking sce
 
 **ExternalName** maps a Service to an external DNS name rather than a Pod selector. This lets you refer to external services using Kubernetes's internal DNS system. Your model server can access a legacy external database at `legacy-db` instead of a long external hostname, and the ExternalName Service handles the DNS alias. This is useful for migrating services gradually — you point the ExternalName at an external service, and when you bring that service into the cluster, you update the Service type without changing how other services reference it.
 
-**Ingress** is not a Service type but is closely related. An Ingress is a set of rules for routing external HTTP/HTTPS traffic to Services within the cluster. An Ingress controller (nginx, Traefik, AWS ALB Ingress Controller) watches Ingress objects and configures itself accordingly. Ingress lets you route different URL paths to different Services, handle TLS termination, and expose many services through a single external load balancer. For ML platforms with many services (prediction API, training dashboard, monitoring, model registry UI), Ingress is the typical production approach.
+A minimal Service for the Deployment from section 5:
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-server
+  namespace: ml-production
+spec:
+  type: ClusterIP          # the default; internal only
+  selector:
+    app: model-server      # send traffic to Pods with this label
+  ports:
+  - port: 80               # the port clients use: http://model-server
+    targetPort: 8080       # the port the container listens on
+```
+
+| Type | Reachable from | Typical use |
+|---|---|---|
+| `ClusterIP` | Inside the cluster only | Service-to-service traffic (most services) |
+| `NodePort` | `<node-ip>:30000-32767` | Development, debugging |
+| `LoadBalancer` | The internet / external network, via a cloud load balancer | Exposing one service publicly |
+| `ExternalName` | (DNS alias to an outside name) | Referring to external services by a cluster name |
+
+**Ingress** is not a Service type but is closely related. An Ingress is a set of rules for routing external HTTP/HTTPS traffic to Services within the cluster. An Ingress controller (NGINX, Traefik, the AWS Load Balancer Controller) watches Ingress objects and configures itself accordingly. Ingress lets you route different URL paths to different Services, handle TLS termination, and expose many services through a single external load balancer. For ML platforms with many services (prediction API, training dashboard, monitoring, model registry UI), this is the typical production approach. Its newer, more capable successor is the **Gateway API** (`Gateway` and `HTTPRoute` objects), which most new setups are adopting; the popular community `ingress-nginx` controller has been retired, which has pushed many teams to migrate.
 
 ---
 
@@ -206,7 +274,7 @@ volumes:
 
 After mounting, your container finds `/etc/model-server/feature_store_config.yaml` with the content you defined in the ConfigMap. This is how you inject complete configuration files into containers.
 
-**Secrets** work identically to ConfigMaps in terms of how they're consumed (environment variables or volume mounts), but they're designed for sensitive data — passwords, API keys, TLS certificates, database credentials. Kubernetes applies some protections to Secrets that aren't applied to ConfigMaps: they're not displayed in `kubectl describe` output (values are masked), they're stored in tmpfs (memory) on nodes rather than disk, and they're only sent to nodes that have Pods requesting them.
+**Secrets** work identically to ConfigMaps in terms of how they're consumed (environment variables or volume mounts), but they're designed for sensitive data — passwords, API keys, TLS certificates, database credentials. Kubernetes applies some protections to Secrets that aren't applied to ConfigMaps: their values aren't shown in `kubectl describe` output, when mounted as files they're kept in memory (tmpfs) on nodes rather than written to disk, they're only sent to nodes that have Pods using them, and RBAC (section 13) can restrict who may read them separately from ConfigMaps.
 
 ```yaml
 apiVersion: v1
@@ -220,9 +288,18 @@ data:
   password: c3VwZXJzZWNyZXQ=  # base64-encoded "supersecret"
 ```
 
-Important caveat: Kubernetes Secrets are base64-encoded, not encrypted. Base64 is encoding, not encryption — anyone with access to the Secret object can decode it trivially. Kubernetes Secrets are more about operational separation (distinguishing sensitive from non-sensitive config) than genuine security. For real security, you should either enable encryption at rest for Secrets in etcd (so the data is actually encrypted in the database) or use an external secrets management system like Vault with the External Secrets Operator, which keeps the actual secret values in Vault and only creates Kubernetes Secrets at runtime.
+You can also write plain values under `stringData:` and let Kubernetes encode them, or create the Secret from the command line so the value never sits in a file:
 
-**Automatic Secret injection** — Kubernetes automatically injects a service account token Secret into every Pod, which the Pod's processes can use to authenticate to the Kubernetes API. This enables patterns where application code queries Kubernetes (checking pod count, reading ConfigMaps dynamically, etc.) without needing separately managed credentials.
+```bash
+kubectl create secret generic ml-database-credentials -n ml-production \
+  --from-literal=username=ml-user --from-literal=password='supersecret'
+
+echo 'c3VwZXJzZWNyZXQ=' | base64 --decode   # prints: supersecret  (anyone can do this!)
+```
+
+Important caveat: Kubernetes Secrets are base64-encoded, not encrypted. Base64 is encoding, not encryption — anyone with access to the Secret object can decode it trivially. Kubernetes Secrets are more about operational separation (distinguishing sensitive from non-sensitive config) than genuine security. For real security, you should either enable encryption at rest for Secrets in etcd (so the data is actually encrypted in the database) or use an external secrets management system like Vault with the External Secrets Operator, which keeps the actual secret values in Vault and only creates Kubernetes Secrets at runtime (Week 4 and Week 5 cover both). And never commit Secret manifests with real values to Git.
+
+**Automatic service account tokens** — by default, Kubernetes mounts a short-lived, automatically rotated service account token into every Pod (at `/var/run/secrets/kubernetes.io/serviceaccount/`), which the Pod's processes can use to authenticate to the Kubernetes API. This enables application code to query Kubernetes without separately managed credentials. But most applications, including typical model servers, never call the Kubernetes API, and a stolen token is useful to an attacker, so turn it off where it isn't needed with `automountServiceAccountToken: false` in the Pod spec.
 
 ---
 
@@ -252,6 +329,14 @@ resources:
 
 This container is guaranteed at least 2 CPUs and 8Gi of memory (the scheduler ensures this is available), and is allowed to burst up to 4 CPUs and 16Gi.
 
+A helpful analogy: **requests** are a restaurant **reservation**: the table is held for you whether or not you eat. **Limits** are the **maximum bill** you're allowed to run up. Going over the CPU limit gets you slowed down; going over the memory limit gets you thrown out (OOMKilled).
+
+| | CPU | Memory |
+|---|---|---|
+| **Request** | Reserved for scheduling; also your guaranteed share when the node is busy | Reserved for scheduling |
+| **Exceeding the limit** | Throttled (slowed down), never killed | OOMKilled and restarted |
+| **Units** | Cores: `"2"`, `"500m"` (half a core) | Bytes: `"512Mi"`, `"8Gi"` |
+
 **Setting requests and limits correctly** is nuanced and critically important for ML workloads.
 
 If requests are too low, the scheduler will overcommit nodes — placing many Pods on a node whose combined requests fit, but whose combined actual usage exceeds the node's capacity. This causes performance problems and OOMKills when actual usage spikes.
@@ -260,7 +345,15 @@ If requests are too high (over-requesting), Pods won't be scheduled efficiently 
 
 If memory limits are too low, your model server will be OOMKilled mid-inference, causing failed predictions and poor user experience. This is a common problem with ML containers where memory usage can be variable depending on input size.
 
-If you don't set limits at all, a single misbehaving container can consume all resources on a node, starving other containers. In production, always set limits.
+If you don't set limits at all, a single misbehaving container can consume all resources on a node, starving other containers.
+
+A common production rule of thumb:
+
+- **Always set requests** for CPU and memory (the scheduler and the HPA depend on them).
+- **Always set a memory limit**, often equal to the memory request. Memory can't be taken back once used, so a limit far above the request lets a node run out of memory and evict other Pods.
+- **CPU limits are debated.** CPU throttling can add latency even when the node has idle CPU, so many teams set CPU requests but no CPU limit for latency-sensitive services, while others keep limits for predictability or strict multi-tenancy. Either way, decide deliberately.
+
+When requests equal limits for every resource, the Pod gets the **Guaranteed** quality-of-service class and is the last to be evicted under pressure; that's why the Deployment example in section 5 sets the memory limit equal to the request.
 
 **GPU resources** — for ML training and inference containers, you also request GPU resources:
 ```yaml
@@ -269,7 +362,7 @@ resources:
     nvidia.com/gpu: 2  # Request 2 GPUs
 ```
 
-GPU resources are always specified as limits only (requests equal limits automatically). GPUs are not shared between containers by default — one Pod gets exclusive access to the requested GPUs.
+GPUs are requested in whole units and specified under limits (if you also set a request, it must equal the limit). This only works on nodes running the NVIDIA device plugin (usually installed by the NVIDIA GPU Operator). GPUs are not shared between containers by default — one Pod gets exclusive access to the requested GPUs. Sharing techniques such as time-slicing and MIG (splitting one GPU into smaller isolated pieces) are covered in Week 13.
 
 **LimitRange** is a namespace-level object that sets default requests and limits for Pods that don't specify them, and enforces minimum and maximum values. This prevents anyone from deploying a container with no limits (which could monopolize node resources) or requesting more resources than is reasonable.
 
@@ -327,7 +420,15 @@ startupProbe:
   periodSeconds: 10        # Every 10 seconds = up to 300 seconds (5 minutes) to start
 ```
 
-**Probe types** — probes are not limited to HTTP. You can also use TCP probes (checks that a TCP connection can be established on a port — useful for non-HTTP services) and exec probes (runs a command inside the container and checks the exit code — flexible but more resource-intensive).
+**Probe types** — probes are not limited to HTTP. You can also use TCP probes (checks that a TCP connection can be established on a port — useful for non-HTTP services), gRPC probes (for gRPC services that implement the standard health-checking protocol), and exec probes (runs a command inside the container and checks the exit code — flexible but more resource-intensive).
+
+| Probe | Question | On failure | Typical endpoint |
+|---|---|---|---|
+| **Startup** | Has it finished starting? | Keep waiting (up to the limit), then restart | `/health` |
+| **Liveness** | Is it stuck or broken? | **Restart** the container | `/health` (cheap, process-level check) |
+| **Readiness** | Can it take traffic right now? | **Stop sending traffic** (no restart) | `/ready` (model loaded, dependencies OK) |
+
+> **A dangerous mistake:** don't make the liveness probe check external dependencies (database, feature store, another API). If that dependency has an outage, every Pod fails liveness and gets restarted over and over, which makes the outage worse. Put dependency checks in **readiness**, and keep liveness about the process itself.
 
 ---
 
@@ -363,7 +464,7 @@ This HPA maintains between 3 and 20 replicas of the model-server Deployment, sca
 
 **Custom metrics** — for ML systems, CPU is often not the best scaling signal. A model server might be CPU-idle but GPU-saturated. Or it might be better to scale on inference request latency or queue depth. The HPA supports custom metrics via adapters like the Prometheus Adapter or KEDA.
 
-Scaling on requests per second using Prometheus metrics:
+Scaling on requests per second using Prometheus metrics (this requires a metrics adapter, such as the Prometheus Adapter, to make the Prometheus metric available to the HPA):
 ```yaml
 metrics:
 - type: Pods
@@ -377,9 +478,28 @@ metrics:
 
 **KEDA (Kubernetes Event-Driven Autoscaling)** extends HPA with many more scaling sources — Kafka topic lag, SQS queue depth, Redis list length, Prometheus metrics. For ML systems where inference requests come through a message queue, scaling on queue depth is much more effective than scaling on CPU. More messages in the queue means more workers needed — straightforward and responsive.
 
-**Scale-down stabilization** — Kubernetes is conservative about scaling down to prevent flapping (rapid scale-up and scale-down cycles). By default, scale-down decisions require 5 minutes of sustained low load before pods are removed. This window is configurable. For ML serving, you generally want fast scale-up (add capacity immediately when traffic spikes) and slow scale-down (don't remove pods until you're confident traffic has sustainably dropped).
+**Scale-down stabilization** — Kubernetes is conservative about scaling down to prevent flapping (rapid scale-up and scale-down cycles). By default, scale-down decisions require 5 minutes of sustained low load before pods are removed. This window is configurable through the HPA's `behavior` section. For ML serving, you generally want fast scale-up (add capacity immediately when traffic spikes) and slow scale-down (don't remove pods until you're confident traffic has sustainably dropped):
 
-**Resource requests are required** — HPA based on CPU utilization only works if your containers have resource requests defined. The utilization percentage is calculated relative to the requested CPU. Without requests, the metrics server can't calculate utilization percentage, and HPA won't function.
+```yaml
+spec:
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0      # react to spikes immediately
+      policies:
+      - type: Percent
+        value: 100                       # at most double the Pods...
+        periodSeconds: 60                # ...per minute
+    scaleDown:
+      stabilizationWindowSeconds: 600    # wait for 10 minutes of low load
+      policies:
+      - type: Pods
+        value: 2                         # then remove at most 2 Pods...
+        periodSeconds: 120               # ...every 2 minutes
+```
+
+For ML serving, remember that a new Pod may need minutes to download and load a model before it's ready, so scale-up should start early. Week 3 and Week 13 return to autoscaling model servers on GPU and queue metrics.
+
+**Resource requests are required** — HPA based on CPU utilization only works if your containers have resource requests defined. The utilization percentage is calculated relative to the requested CPU. Without requests, the metrics server can't calculate utilization percentage, and HPA won't function. The HPA also needs the **metrics-server** add-on installed in the cluster (managed services usually include it); check with `kubectl top pods`.
 
 ---
 
@@ -391,7 +511,7 @@ Updates to production services are a constant reality — new model versions, bu
 
 The process: Kubernetes creates a new ReplicaSet with the updated Pod template. It starts creating new Pods from the new ReplicaSet. As new Pods become Ready (pass their readiness probes), old Pods are terminated from the old ReplicaSet. This continues until all Pods are running the new version.
 
-The speed and safety of the rolling update is controlled by `maxSurge` and `maxUnavailable` in the Deployment strategy (covered in the Deployments section). For ML serving, the typical production configuration is `maxSurge: 25%` and `maxUnavailable: 0` — this ensures you always have full capacity, at the cost of needing up to 25% extra capacity during the update.
+The speed and safety of the rolling update is controlled by `maxSurge` and `maxUnavailable` in the Deployment strategy (section 5). For ML serving, the typical production configuration is `maxSurge: 25%` and `maxUnavailable: 0` — this ensures you always have full capacity, at the cost of needing up to 25% extra capacity during the update.
 
 **Triggering an update** — the most common trigger is updating the container image:
 ```bash
@@ -415,7 +535,11 @@ This blocks and shows progress until the rollout completes. In CI/CD pipelines, 
 kubectl rollout history deployment/model-server
 ```
 
-This shows each revision with the change cause (if you annotate your deployments with change descriptions using `--record` or the `kubernetes.io/change-cause` annotation).
+This shows each revision with its change cause, if you set the `kubernetes.io/change-cause` annotation (the old `--record` flag is deprecated):
+
+```bash
+kubectl annotate deployment/model-server kubernetes.io/change-cause="upgrade to model v2.2.0"
+```
 
 **Rollbacks** — if a new version is causing problems, rolling back is a single command:
 ```bash
@@ -430,6 +554,8 @@ kubectl rollout undo deployment/model-server --to-revision=3
 Under the hood, a rollback is just a new rolling update — Kubernetes updates the Deployment's Pod template back to the previous version and performs a new rolling update. The old ReplicaSet (which Kubernetes kept around for exactly this reason) is scaled back up while the current ReplicaSet is scaled down.
 
 **The key to safe rollouts** — readiness probes. During a rolling update, Kubernetes only considers a new Pod ready (and starts terminating an old Pod) when the readiness probe passes. If your new model version fails its readiness probe — because it crashes on startup, because the model weights are wrong, because there's a configuration error — Kubernetes stops the rollout and leaves your old Pods running. The rollout hangs rather than replacing working Pods with broken ones. This is the primary safety mechanism — without readiness probes, Kubernetes would replace working Pods with broken ones regardless.
+
+Note that Kubernetes does **not** roll back automatically. After `progressDeadlineSeconds` (10 minutes by default) without progress, it marks the rollout as failed, and `kubectl rollout status` exits with an error. Your CI/CD pipeline, or a tool such as Argo Rollouts (Week 5), then decides to run `kubectl rollout undo`.
 
 ---
 
@@ -465,7 +591,7 @@ Hybrid approaches are common — `production-model-serving`, `production-model-t
 
 ## 13. RBAC & Access Control
 
-We covered RBAC conceptually in the Security section, but here we'll go deeper into the Kubernetes-specific mechanics because understanding these mechanics is essential for production cluster operation.
+**RBAC (Role-Based Access Control)** answers "who can do what, where?" in the cluster. A helpful analogy: an office building's **key cards**. A **Role** is a description of which doors a card opens ("can open meeting rooms on floor 3"), and a **RoleBinding** is handing that card to a specific person or team. Week 5 returns to access control across the whole platform; here we focus on the Kubernetes mechanics, which are essential for production cluster operation.
 
 RBAC in Kubernetes has four object types that combine to define who can do what.
 
@@ -482,14 +608,14 @@ rules:
   resources: ["deployments"]
   verbs: ["get", "list", "watch", "create", "update", "patch"]
 - apiGroups: [""]
-  resources: ["pods", "pods/logs"]
+  resources: ["pods", "pods/log"]
   verbs: ["get", "list", "watch"]
 - apiGroups: [""]
   resources: ["configmaps"]
   verbs: ["get", "list", "watch"]
 ```
 
-This Role allows getting, listing, watching, creating, and updating Deployments in the `ml-production` namespace, and reading Pods and ConfigMaps. It cannot delete Deployments, cannot access Secrets, and cannot do anything in other namespaces.
+This Role allows getting, listing, watching, creating, and updating Deployments in the `ml-production` namespace, and reading Pods, their logs, and ConfigMaps. (`apiGroups: [""]` means the "core" API group, where Pods, Services, ConfigMaps and Secrets live.) It cannot delete Deployments, cannot access Secrets, and cannot do anything in other namespaces.
 
 **ClusterRole** works like Role but applies cluster-wide across all namespaces, or for cluster-scoped resources (Nodes, PersistentVolumes, Namespaces themselves) that don't belong to any namespace. Use ClusterRole for permissions that genuinely need cluster-wide scope, and namespace-scoped Roles for everything else.
 
@@ -503,7 +629,7 @@ metadata:
   namespace: ml-production
 subjects:
 - kind: User
-  name: "harsh@company.com"
+  name: "asha@company.com"
   apiGroup: rbac.authorization.k8s.io
 - kind: Group
   name: "ml-engineers"
@@ -542,13 +668,13 @@ spec:
 
 **Common RBAC mistakes to avoid:**
 
-Using the `cluster-admin` ClusterRole for anything other than absolute necessity — it gives unrestricted access to everything and bypasses all RBAC checks.
+Using the `cluster-admin` ClusterRole for anything other than absolute necessity — it grants every permission on every resource in every namespace.
 
 Binding ClusterRoles using ClusterRoleBindings when RoleBindings would suffice — giving namespace-scoped permissions via ClusterRoleBinding accidentally grants access to all namespaces.
 
 Giving service accounts of application Pods broad permissions — a model serving Pod almost certainly needs zero Kubernetes API access. If it does need some (reading its own ConfigMaps dynamically, for example), scope it precisely.
 
-Not auditing RBAC regularly — permissions accumulate. That service account created for a one-time migration task six months ago still has broad permissions and nobody remembers what it does.
+Not auditing RBAC regularly — permissions accumulate. A handy check: `kubectl auth can-i delete deployments -n ml-production --as asha@company.com` tells you whether a given user (or `--as system:serviceaccount:<namespace>:<name>`) is allowed an action. That service account created for a one-time migration task six months ago still has broad permissions and nobody remembers what it does.
 
 ---
 
@@ -564,6 +690,7 @@ Access modes define how the volume can be mounted:
 - `ReadWriteOnce (RWO)` — can be mounted read-write by a single node at a time. Most block storage (EBS, GCE PD) is RWO. You can have multiple Pods on the same node reading and writing, but not Pods on different nodes.
 - `ReadOnlyMany (ROX)` — can be mounted read-only by many nodes simultaneously. Useful for distributing static data (like pre-trained model weights) to many Pods.
 - `ReadWriteMany (RWX)` — can be mounted read-write by many nodes simultaneously. Requires network-attached storage (NFS, EFS, CephFS). Important for ML training jobs that need multiple Pods to write to shared storage.
+- `ReadWriteOncePod (RWOP)` — can be mounted read-write by exactly one Pod (stricter than RWO, which allows several Pods on the same node).
 
 **PersistentVolumeClaim (PVC)** is a request for storage by a user or application. A Pod doesn't reference a PV directly — it references a PVC, and Kubernetes finds a PV that satisfies the claim and binds them together. This decouples the Pod specification from the specific storage implementation. Your Pod just says "I need 50Gi of ReadWriteOnce storage" — whether that comes from an EBS volume or a GCE Persistent Disk is an infrastructure detail the Pod doesn't need to know.
 
@@ -674,7 +801,41 @@ The flat model is implemented by the CNI plugin (Calico, Cilium, Flannel). The C
 
 The typical production pattern is a default-deny NetworkPolicy in each namespace that blocks all ingress and egress, followed by specific allow policies for required communication paths. Your model server allows ingress from the API gateway namespace on port 8080, and egress to the feature store on port 6379. Everything else is blocked.
 
-**DNS resolution troubleshooting** — a very common networking issue in Kubernetes is DNS resolution failures. Debug using: `kubectl run test --image=busybox --rm -it -- nslookup feature-store.ml-platform.svc.cluster.local`. This creates a temporary Pod and runs a DNS lookup from inside the cluster, confirming whether the Service DNS record resolves correctly.
+```yaml
+# 1. Deny all incoming and outgoing traffic for every Pod in the namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: ml-production
+spec:
+  podSelector: {}          # empty selector = all Pods in this namespace
+  policyTypes: [Ingress, Egress]
+---
+# 2. Allow the API gateway namespace to reach the model server on port 8080
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-gateway-to-model-server
+  namespace: ml-production
+spec:
+  podSelector:
+    matchLabels:
+      app: model-server
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: api-gateway
+    ports:
+    - protocol: TCP
+      port: 8080
+```
+
+> **Remember DNS:** with a default-deny egress policy, Pods can't even look up names until you also allow egress to CoreDNS (UDP and TCP port 53 in `kube-system`). Forgetting this is the most common reason "everything broke" after adding network policies. And NetworkPolicies only work if your CNI plugin enforces them (Calico and Cilium do; Flannel alone does not).
+
+**DNS resolution troubleshooting** — a very common networking issue in Kubernetes is DNS resolution failures. Debug using: `kubectl run dns-test --image=busybox:1.36 --rm -it --restart=Never -- nslookup feature-store.ml-platform.svc.cluster.local`. This creates a temporary Pod and runs a DNS lookup from inside the cluster, confirming whether the Service DNS record resolves correctly.
 
 **Port forwarding for debugging** — when you need to access a service from your local machine without exposing it externally: `kubectl port-forward service/model-server 8080:80`. This tunnels traffic from your localhost port 8080 to the cluster Service's port 80, letting you test the service from your laptop without creating an external LoadBalancer.
 
@@ -682,4 +843,25 @@ The typical production pattern is a default-deny NetworkPolicy in each namespace
 
 ---
 
-The unifying idea across all of them is the reconciliation loop — Kubernetes is continuously watching the difference between what you declared and what actually exists, and constantly working to close that gap. Every component, from the scheduler to the HPA to the Deployment controller, is a specialized reconciliation loop watching some part of the cluster state and taking action to make reality match your declarations. Once you internalize this mental model, Kubernetes stops being a collection of confusing objects and becomes a coherent system with a clear purpose.
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **Architecture** | A control plane (API server, etcd, scheduler, controllers) directing worker nodes (kubelet, runtime, kube-proxy, CNI) |
+| **Pods** | The smallest unit: one or more containers sharing an IP; phases plus reasons like `CrashLoopBackOff` |
+| **Deployments & ReplicaSets** | Keep N identical Pods running; roll out new versions gradually |
+| **Services & Ingress** | Stable names and IPs in front of changing Pods; HTTP routing from outside |
+| **ConfigMaps & Secrets** | Configuration outside the image; Secrets are only base64 unless encrypted |
+| **Requests & limits** | Reservations for scheduling, caps enforced by cgroups; memory overuse = OOMKilled |
+| **Probes** | Startup (finished starting?), liveness (restart?), readiness (send traffic?) |
+| **HPA** | Scale replicas on CPU or custom metrics, fast up and slow down |
+| **Rolling updates & rollbacks** | Zero-downtime updates guarded by readiness; `kubectl rollout undo` |
+| **Namespaces** | Virtual partitions for names, permissions, quotas, and network rules |
+| **RBAC** | Roles (what) + bindings (who), least privilege, dedicated service accounts |
+| **Storage** | PVCs request storage, StorageClasses provision it dynamically |
+| **StatefulSets** | Stable names, ordered startup, and per-Pod storage for databases and brokers |
+| **Networking** | Flat Pod network, Service virtual IPs, CoreDNS names, default-deny NetworkPolicies |
+
+The key idea: **the reconciliation loop.** Kubernetes continuously compares what you declared with what actually exists and works to close the gap. The scheduler, the Deployment controller, the HPA: each is a specialized loop making reality match your declarations. Once that clicks, Kubernetes stops being a pile of confusing objects and becomes one coherent system. (Week 4's GitOps applies the same idea one level up, with Git as the declaration.)
+
+Next, in **Observability & Monitoring**, we'll learn how to see what's happening inside all of this: metrics, logs, traces, dashboards, and alerts that tell you when something is wrong, ideally before your users do.

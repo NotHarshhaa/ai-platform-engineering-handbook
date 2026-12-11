@@ -6,6 +6,37 @@ toc: true
 slug: "advanced-git-cicd-engineering"
 ---
 
+## The Big Picture First
+
+Welcome to the start of the handbook. Before we build AI platforms, we need the foundation every modern engineering team relies on: a way to **track every change** (Git) and a way to **test and ship those changes automatically** (CI/CD).
+
+A helpful analogy: think of a team writing a book together.
+
+- **Git** is the book's complete edit history. Every change is recorded with who made it, when, and why. Several authors can draft chapters in parallel (branches), combine them (merge), and go back to any earlier draft if something goes wrong.
+- **CI/CD** is the publishing house's automated production line. Every submitted change is spell-checked, fact-checked, and typeset automatically (**C**ontinuous **I**ntegration), and approved editions are printed and shipped without manual effort (**C**ontinuous **D**elivery/**D**eployment).
+
+```text
+ developer ──► git commit ──► git push ──► pull request ──► CI: lint, test, build, scan
+                                                                    │ all green + review
+                                                                    ▼
+                                               merge to main ──► CD: deploy to staging ──► production
+```
+
+Week 1 has four pages, each one a layer of the foundation:
+
+| Page | What you'll learn |
+|---|---|
+| **Advanced Git & CI/CD Engineering** (this page) | How Git works, team workflows, releases, and automated pipelines |
+| **Docker & Container Security Engineering** | Packaging applications into secure, portable containers |
+| **Kubernetes Production Concepts** | Running containers reliably at scale |
+| **Observability & Monitoring** | Knowing what your running systems are doing |
+
+Everything later in the course (ML pipelines in Week 3, infrastructure automation in Week 4, LLM applications from Week 6 on) is delivered through exactly these tools.
+
+> **New to Git?** This page goes beyond the basics. If commands like `git add`, `git commit`, `git push` and `git pull` are new to you, spend an hour with a beginner tutorial first (for example, the free *Pro Git* book at git-scm.com), then come back.
+
+---
+
 ## ADVANCED GIT ENGINEERING
 
 ---
@@ -14,7 +45,7 @@ slug: "advanced-git-cicd-engineering"
 
 Most engineers use Git every day without understanding how it actually works internally. This is fine for basic usage, but when things go wrong — a rebase goes sideways, a reset loses commits, a merge produces unexpected results — understanding Git's internals is the difference between recovering confidently and panicking. More importantly, once you understand the object model, everything Git does makes intuitive sense.
 
-Git is fundamentally a content-addressable filesystem with a version control interface built on top. At its core, Git stores data as objects in a key-value store. The key is a SHA-1 hash of the content. The value is the content itself. Everything in Git — every file, every directory, every commit, every tag — is one of four types of objects stored in the `.git/objects` directory.
+Git is fundamentally a content-addressable filesystem with a version control interface built on top. At its core, Git stores data as objects in a key-value store. The key is a SHA-1 hash of the content (a **hash** is a fixed-length "fingerprint" computed from data: the same content always gives the same hash, and any change gives a completely different one). The value is the content itself. Everything in Git — every file, every directory, every commit, every tag — is one of four types of objects stored in the `.git/objects` directory.
 
 **Blob objects** store file content. When you add a file to Git, Git takes the file's content, computes its SHA-1 hash, and stores the content under that hash. Critically, Git stores content not filenames. Two different files with identical content share a single blob. If you rename a file without changing its content, no new blob is created. The blob is purely the raw file bytes.
 
@@ -24,13 +55,32 @@ Git is fundamentally a content-addressable filesystem with a version control int
 
 **Tag objects** are annotated tags. They contain a reference to another object (usually a commit), a tag name, tagger identity, timestamp, and message. Lightweight tags (created with `git tag v1.0`) are just references, not objects. Annotated tags (`git tag -a v1.0 -m "Release"`) are full objects with metadata.
 
-The SHA-1 hash of each object is determined by its content. If you create the exact same commit twice on different machines, you get the same SHA-1. If any byte changes, the hash changes. This is what makes Git's integrity guarantee work — you can verify any object by recomputing its hash.
+The SHA-1 hash of each object is determined by its content. If you create the exact same commit twice on different machines, you get the same SHA-1. If any byte changes, the hash changes. This is what makes Git's integrity guarantee work — you can verify any object by recomputing its hash. (SHA-1 is now considered weak, so Git detects the known SHA-1 collision attacks and also supports SHA-256 repositories.)
 
 **References** are how Git gives human-readable names to SHA-1 hashes. A branch like `main` is just a file in `.git/refs/heads/main` containing the SHA-1 of the commit it points to. When you commit on `main`, Git updates that file to point to the new commit. HEAD is a special reference that usually points to a branch (meaning HEAD points to the commit that branch points to). When you're in detached HEAD state, HEAD points directly to a commit SHA rather than to a branch.
 
 Understanding this object model explains things that otherwise seem magical. Why is Git fast at branching? Because creating a branch just creates a new file containing a SHA-1 — it doesn't copy anything. Why can't you change a commit's content without changing its SHA? Because the SHA is derived from the content. Why does git rebase create new commits rather than moving existing ones? Because changing a commit's parent would change its SHA, making it a different object. The original commits still exist in the object store, unreachable until garbage collected.
 
-To explore Git internals hands-on, `git cat-file -t <sha>` shows the type of any object, `git cat-file -p <sha>` shows its content, and `git log --graph --oneline` shows the commit graph structure.
+To explore Git internals hands-on, `git cat-file -t <sha>` shows the type of any object, `git cat-file -p <sha>` shows its content, and `git log --graph --oneline` shows the commit graph structure. Try it in any repository:
+
+```bash
+git cat-file -p HEAD            # the latest commit: its tree, parent, author, and message
+# tree 9c2e5f...
+# parent 4b8a1d...
+# author Asha <asha@example.com> 1767225600 +0000
+# ...
+git cat-file -p 'HEAD^{tree}'   # the root directory snapshot: a list of blobs and trees
+# 100644 blob a1f3c9...    README.md
+# 040000 tree 7d2b6e...    src
+```
+
+| Object | Represents | Analogy |
+|---|---|---|
+| **Blob** | A file's contents | A single page of text |
+| **Tree** | A directory (names → blobs/trees) | A table of contents |
+| **Commit** | A snapshot (root tree) + parents + author + message | A dated edition of the book |
+| **Tag** (annotated) | A named, permanent label on a commit | "First Edition" stamped on the cover |
+| **Branch / HEAD** (references) | Movable pointers to commits | A bookmark |
 
 ---
 
@@ -70,9 +120,9 @@ feature-branch:                C4' - C5'
 
 After merge:
 ```
-main: C1 - C2 - C3 - C4 - C5 - M1
-                          \         /
-feature-branch:            C4' - C5'
+main:           C1 - C2 - C3 - C4 - C5 - M1
+                              \         /
+feature-branch:                C4' - C5'
 ```
 
 M1 is the merge commit with two parents (C5 and C5'). The history is accurate but can become complex — many active branches produce a graph that looks like a subway map and is hard to read linearly.
@@ -116,10 +166,10 @@ git rebase -i HEAD~5
 Git opens an editor showing the last 5 commits in order (oldest first, opposite of `git log`):
 ```
 pick a1b2c3d Fix model loading race condition
-pick d4e5f6g Add feature store integration
-pick h7i8j9k WIP: feature store
-pick l0m1n2o Fix typo in config
-pick p3q4r5s Add tests for feature store
+pick d4e5f6a Add feature store integration
+pick 7b8c9d0 WIP: feature store
+pick e1f2a3b Fix typo in config
+pick 4c5d6e7 Add tests for feature store
 ```
 
 You change the verb before each commit to control what happens to it:
@@ -136,27 +186,20 @@ You change the verb before each commit to control what happens to it:
 
 **drop** — delete this commit entirely and its changes.
 
-**reorder** — just move the lines in the editor to change the order commits are applied.
+**Reordering** — there's no special verb for this: just move the lines up or down in the editor to change the order commits are applied.
 
-In the example above, a clean history would squash the WIP commit and the typo fix into meaningful commits:
+In the example above, we want the WIP commit folded into the feature store commit, and the typo fix folded into the tests commit. `squash` and `fixup` always combine a commit with **the line above it**, so we move the typo fix below the tests commit:
 ```
 pick a1b2c3d Fix model loading race condition
-pick d4e5f6g Add feature store integration
-squash h7i8j9k WIP: feature store
-pick l0m1n2o Fix typo in config   # could fixup into p3q4r5s
-fixup p3q4r5s Add tests for feature store
+pick d4e5f6a Add feature store integration
+squash 7b8c9d0 WIP: feature store
+pick 4c5d6e7 Add tests for feature store
+fixup e1f2a3b Fix typo in config
 ```
 
-Wait — "Fix typo in config" should be combined with the tests commit, so moving it:
-```
-pick a1b2c3d Fix model loading race condition
-pick d4e5f6g Add feature store integration
-squash h7i8j9k WIP: feature store
-reword p3q4r5s Add tests for feature store
-fixup l0m1n2o Fix typo in config
-```
+The result is three clean commits: the race condition fix, the feature store integration with all WIP work combined, and the tests with the typo fix incorporated.
 
-The result is three clean commits: the race condition fix, the feature store integration with all WIP work combined, and tests with the typo fix incorporated.
+> **If something goes wrong mid-rebase**, `git rebase --abort` returns everything to exactly how it was before you started.
 
 **Splitting a commit** — if a single commit does too many things, use `edit` to pause at that commit, `git reset HEAD~` to unstage all the commit's changes (but keep them in working tree), then stage and commit them in logical groups. Then `git rebase --continue` to proceed.
 
@@ -198,7 +241,14 @@ Reverting merge commits requires the `-m` flag specifying which parent to revert
 
 `git reset --hard HEAD~3` — moves the branch pointer back 3 commits and throws away all changes from those commits. The working tree and staging area are reset to the state of the target commit. This is destructive — the changes are gone (though recoverable via `git reflog` for a while). Use this when you genuinely want to abandon work.
 
-**Recovery with reflog** — Git maintains a reference log (`git reflog`) that records every time HEAD moves, even for operations like reset --hard. Each reflog entry has a SHA. If you accidentally reset --hard and lose work, `git reflog` shows you what HEAD pointed to before the reset, and you can `git checkout <sha>` or `git reset --hard <sha>` to recover. The reflog is local and not pushed to remotes, but it persists for 90 days by default.
+**Recovery with reflog** — Git maintains a reference log (`git reflog`) that records every time HEAD moves, even for operations like reset --hard. Each reflog entry has a SHA. If you accidentally reset --hard and lose work, `git reflog` shows you what HEAD pointed to before the reset, and you can `git checkout <sha>` or `git reset --hard <sha>` to recover. The reflog is local and not pushed to remotes. By default, entries are kept for 90 days (30 days for commits that are no longer reachable from any branch), so act reasonably quickly.
+
+| Command | Changes history? | Safe on shared branches? | Typical use |
+|---|---|---|---|
+| `git cherry-pick <sha>` | Adds a copy of a commit | ✅ Yes | Bring one fix to a release branch |
+| `git revert <sha>` | Adds an "undo" commit | ✅ Yes | Undo something already pushed |
+| `git reset --soft` / `--mixed` | Moves the branch back | ❌ Only for local commits | Redo your last few local commits |
+| `git reset --hard` | Moves back **and discards changes** | ❌ Only for local commits | Throw away local work (careful!) |
 
 ---
 
@@ -257,21 +307,22 @@ Hooks live in the `.git/hooks/` directory. Creating an executable file with the 
 
 **Client-side hooks** run on the developer's machine:
 
-`pre-commit` runs before a commit is created, after you run `git commit` but before the commit message editor opens. If this hook exits with a non-zero code, the commit is aborted. This is where you enforce code formatting (run black for Python, prettier for JavaScript), static analysis (run flake8, mypy), check for accidentally committed secrets (scan for API keys, passwords), and validate that test files exist for new features.
+`pre-commit` runs before a commit is created, after you run `git commit` but before the commit message editor opens. If this hook exits with a non-zero code, the commit is aborted. This is where you enforce code formatting (run Ruff or Black for Python, Prettier for JavaScript), static analysis (run Ruff, mypy), check for accidentally committed secrets (scan for API keys, passwords), and validate that test files exist for new features.
 
 ```bash
 #!/bin/bash
-# pre-commit hook example
+# .git/hooks/pre-commit  (must be executable: chmod +x .git/hooks/pre-commit)
 echo "Running pre-commit checks..."
 
-# Check for Python formatting
-black --check src/ || { echo "Run 'black src/' to fix formatting"; exit 1; }
+# Check for Python formatting and lint errors
+ruff format --check src/ || { echo "Run 'ruff format src/' to fix formatting"; exit 1; }
+ruff check src/ || exit 1
 
 # Check for type errors
 mypy src/ --ignore-missing-imports || exit 1
 
-# Check for secrets accidentally committed
-if grep -r "AWS_SECRET_ACCESS_KEY\|password\|api_key" --include="*.py" src/; then
+# Very rough secret check (real projects use a dedicated scanner such as gitleaks, below)
+if grep -rE "AKIA[0-9A-Z]{16}|-----BEGIN (RSA|EC|OPENSSH) PRIVATE KEY-----" src/; then
     echo "Potential secret detected in code!"
     exit 1
 fi
@@ -294,21 +345,24 @@ echo "Pre-commit checks passed"
 ```yaml
 # .pre-commit-config.yaml
 repos:
-- repo: https://github.com/psf/black
-  rev: 23.9.1
+- repo: https://github.com/astral-sh/ruff-pre-commit
+  rev: v0.8.6          # pin a release; `pre-commit autoupdate` bumps these
   hooks:
-  - id: black
-- repo: https://github.com/PyCQA/flake8
-  rev: 6.1.0
+  - id: ruff           # linter (replaces flake8, isort, and many plugins)
+    args: [--fix]
+  - id: ruff-format    # formatter (Black-compatible)
+- repo: https://github.com/gitleaks/gitleaks
+  rev: v8.21.2
   hooks:
-  - id: flake8
-- repo: https://github.com/Yelp/detect-secrets
-  rev: v1.4.0
+  - id: gitleaks       # scans staged changes for secrets
+- repo: https://github.com/pre-commit/pre-commit-hooks
+  rev: v5.0.0
   hooks:
-  - id: detect-secrets
+  - id: check-yaml
+  - id: check-added-large-files   # stops someone committing a 2 GB model file by accident
 ```
 
-`pre-commit install` sets up the hooks for any developer who runs it.
+`pip install pre-commit` and then `pre-commit install` sets up the hooks for any developer who runs it. Remember that client-side hooks can be skipped (`git commit --no-verify`), so the same checks must **also** run in CI.
 
 ---
 
@@ -330,7 +384,7 @@ Submodules solve a real problem but introduce real friction. The workflow is con
 
 **Monorepo** strategy puts all code — every service, every library, every tool — in a single repository. Google, Meta, Microsoft, Twitter, and Uber all use monorepos. The advantages are significant: atomic cross-service changes (one PR changes the shared library and all services that use it simultaneously), consistent tooling and standards across all code, easy discovery of all code in the organization, simplified dependency management (no versioning of internal dependencies), and large-scale refactoring that spans multiple services.
 
-The challenges are also real: the repository becomes enormous (Google's is over 80GB), standard Git operations that scan the entire repository become slow, CI/CD must be sophisticated enough to only run tests for what changed (running all tests in a monorepo on every commit is impractical), and access control is more complex when everything is in one place.
+The challenges are also real: the repository becomes enormous (Google's monorepo holds billions of lines of code and runs on a custom version control system rather than Git), standard Git operations that scan the entire repository become slow, CI/CD must be sophisticated enough to only run tests for what changed (running all tests in a monorepo on every commit is impractical), and access control is more complex when everything is in one place.
 
 **Monorepo tools** address the scale challenges. Nx (primarily for JavaScript/TypeScript), Bazel (Google's build tool, language-agnostic), Turborepo, and Pants are build systems designed for monorepos. They understand the dependency graph of your codebase and can determine exactly which services are affected by a given change, running only the relevant tests. This is called affected-based CI and is what makes monorepo CI tractable at scale.
 
@@ -394,21 +448,28 @@ git push origin --tags      # Push all tags
 
 Git security is often overlooked but important. Code repositories contain your entire history, potentially including accidentally committed secrets, and the ability to push code is the ability to affect what runs in production.
 
-**Commit signing with GPG** — by default, anyone can create a commit claiming any author email. Someone could create a commit claiming to be authored by your CEO. GPG commit signing cryptographically proves that the person who made the commit actually has the private key associated with the author's identity. GitHub shows a "Verified" badge on signed commits. Requiring signed commits on protected branches ensures all commits can be cryptographically traced to a specific developer's key.
+**Commit signing** — by default, anyone can create a commit claiming any author email (`git config user.email` accepts anything). Someone could create a commit claiming to be authored by your CEO. Commit signing cryptographically proves that the person who made the commit has the private key associated with the author's identity. GitHub shows a "Verified" badge on signed commits. Requiring signed commits on protected branches ensures all commits can be traced to a specific developer's key.
+
+You can sign with a GPG key or, more simply, with the **SSH key** you probably already use for GitHub:
 
 ```bash
-# Set your signing key
+# Option A: sign with an SSH key (Git 2.34+); add the same key to GitHub as a "Signing key"
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519.pub
+
+# Option B: sign with a GPG key
 git config --global user.signingkey YOUR_GPG_KEY_ID
 
-# Sign commits by default
+# Either way: sign every commit and tag by default
 git config --global commit.gpgsign true
+git config --global tag.gpgsign true
 ```
 
 **Protected branches** — in GitHub, GitLab, and similar platforms, branch protection rules prevent force pushes to specific branches, require pull request reviews before merging, require CI checks to pass before merging, and require signed commits. Main and release branches should always be protected. Nobody, including administrators, should be able to push directly to main in a production repository.
 
 **Secret detection** — accidentally committed secrets (API keys, database passwords, cloud credentials embedded in config files or test data) are a leading cause of security incidents. Pre-commit hooks with detect-secrets or truffleHog scan staged files for patterns matching common secret formats before each commit. Server-side `pre-receive` hooks (or GitHub's secret scanning feature) scan pushes server-side as a second line of defense. Neither is perfect — some secrets don't match known patterns — but together they catch the majority of accidental commits.
 
-**When a secret is committed** — if a secret is committed, treat the secret as fully compromised immediately, even if you delete it in the next commit. Git history is preserved and the secret is visible in the old commit. You must rotate the credential immediately (generate a new API key, change the password), then optionally use `git filter-branch` or BFG Repo Cleaner to remove the secret from history and force-push all branches. This is disruptive and not always worth the effort once the credential is rotated, but may be required for compliance.
+**When a secret is committed** — if a secret is committed, treat the secret as fully compromised immediately, even if you delete it in the next commit. Git history is preserved and the secret is visible in the old commit. You must rotate the credential immediately (generate a new API key, change the password), then optionally use `git filter-repo` (the recommended replacement for the old `git filter-branch`) or BFG Repo Cleaner to remove the secret from history and force-push all branches. This is disruptive and not always worth the effort once the credential is rotated, but may be required for compliance.
 
 **Access control** — follow least privilege for repository access. Developers get write access to feature branches but not direct push to main. Automated systems (CI/CD) get the minimum access needed — a deploy pipeline doesn't need write access to the repository. Use deploy keys (single-repository SSH keys) for CI/CD rather than personal access tokens that could access all repositories. Regularly audit who has access and revoke access promptly when someone leaves the organization.
 
@@ -446,7 +507,17 @@ For ML systems, CI/CD has additional stages beyond standard software pipelines: 
 
 Pipeline as Code means your CI/CD pipeline definition is stored in version control as code, not configured through a web UI. This seems obvious but represents a significant shift from how CI was done historically — Jenkins was configured through GUI, pipeline definitions lived in the CI server's database and couldn't be version-controlled, reviewed, or easily replicated.
 
-Modern CI/CD systems (GitHub Actions, GitLab CI, CircleCI, Tekton, Argo Workflows) define pipelines as YAML files stored in the repository. This gives you: version history of pipeline changes — who changed what when, code review for pipeline changes through PR review, the ability to run different pipeline versions for different branches, easy replication across repositories, and local development and testing of pipeline logic.
+Modern CI/CD systems (GitHub Actions, GitLab CI, CircleCI, Tekton, Argo Workflows) define pipelines as YAML files stored in the repository. (Jenkins supports this today too, through a `Jenkinsfile` kept in the repository.) This gives you: version history of pipeline changes — who changed what when, code review for pipeline changes through PR review, the ability to run different pipeline versions for different branches, easy replication across repositories, and local development and testing of pipeline logic.
+
+GitHub Actions vocabulary, before the example:
+
+| Term | Meaning |
+|---|---|
+| **Workflow** | One YAML file in `.github/workflows/`; a whole pipeline |
+| **Trigger** (`on:`) | The event that starts it: a push, a pull request, a schedule, a manual click |
+| **Job** | A group of steps that runs on one fresh machine (a **runner**) |
+| **Step** | One command (`run:`) or one reusable **action** (`uses:`) |
+| **Action** | A packaged, reusable step, e.g. `actions/checkout` to download your code |
 
 A GitHub Actions workflow file:
 ```yaml
@@ -463,26 +534,27 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-python@v4
+    - uses: actions/checkout@v4          # download the repository's code
+    - uses: actions/setup-python@v5
       with:
-        python-version: "3.11"
-    - run: pip install black flake8 mypy
-    - run: black --check src/
-    - run: flake8 src/
-    - run: mypy src/
+        python-version: "3.12"
+    - run: pip install ruff mypy
+    - run: ruff format --check src/      # formatting
+    - run: ruff check src/               # linting
+    - run: mypy src/                     # type checking (type hints are covered in Week 2)
 
   test:
-    needs: lint
+    needs: lint                          # only runs if "lint" succeeded
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    - uses: actions/setup-python@v4
+    - uses: actions/setup-python@v5
       with:
-        python-version: "3.11"
+        python-version: "3.12"
     - run: pip install -r requirements.txt
     - run: pytest tests/ --junitxml=test-results.xml
-    - uses: actions/upload-artifact@v3
+    - uses: actions/upload-artifact@v4
+      if: always()                       # upload results even when tests fail
       with:
         name: test-results
         path: test-results.xml
@@ -500,7 +572,7 @@ A multi-stage pipeline organizes the build process into distinct stages that run
 
 A mature multi-stage ML CI/CD pipeline looks like this:
 
-**Stage 1: Validate (30-60 seconds)** — fast checks that catch the most common problems immediately. Code formatting (black, prettier), style (flake8, eslint), type checking (mypy), YAML linting, Dockerfile linting (hadolint), security static analysis (bandit for Python). Every developer gets this feedback within a minute.
+**Stage 1: Validate (30-60 seconds)** — fast checks that catch the most common problems immediately. Code formatting (Ruff/Black, Prettier), style (Ruff, ESLint), type checking (mypy), YAML linting, Dockerfile linting (hadolint), security static analysis (bandit for Python). Every developer gets this feedback within a minute.
 
 **Stage 2: Test (2-10 minutes)** — unit tests for all application code, property-based tests for data transformations, mocked tests for ML pipeline components. Tests here must be hermetic — no network calls, no real databases, everything mocked.
 
@@ -508,11 +580,17 @@ A mature multi-stage ML CI/CD pipeline looks like this:
 
 **Stage 4: Integration Test (10-30 minutes)** — spin up real services using Docker Compose or ephemeral Kubernetes namespaces. Run tests against real databases, real message queues, real feature stores. Validate that the application works with real infrastructure.
 
-**Stage 5: ML Validation (15-60 minutes)** — run a training job on a sample dataset. Evaluate the trained model against baseline metrics. Validate data schemas and feature distributions. Register the model in the staging model registry if metrics pass.
+**Stage 5: ML Validation (15-60 minutes)** — run a training job on a sample dataset. Evaluate the trained model against baseline metrics. Validate data schemas and feature distributions. Register the model in the staging model registry if metrics pass. (Week 3's CI/CD for Machine Learning page builds this stage in detail.)
 
 **Stage 6: Deploy to Staging (5-10 minutes)** — deploy the built images and validated models to the staging environment. Run smoke tests against staging. Validate critical paths are functional.
 
 **Stage 7: Deploy to Production** — either automated (Continuous Deployment) with automated smoke tests and monitoring, or requires a manual approval gate before proceeding. Canary deployment with automated metric checks before full rollout.
+
+```text
+Validate ──► Test ──► Build ──► Integration ──► ML validation ──► Staging ──► [approval] ──► Production
+ ~1 min      ~5 min   ~10 min    ~20 min         ~30 min            ~10 min                   canary
+ cheap, fast ─────────────────────────────────────────────────────────────────► slow, expensive
+```
 
 Each stage only runs if all previous stages passed. A failure in Stage 2 (unit tests) stops the pipeline — you don't build images or run integration tests for code that has failing unit tests. This saves significant compute time and keeps feedback loops tight.
 
@@ -531,24 +609,24 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.9", "3.10", "3.11"]
+        python-version: ["3.11", "3.12", "3.13"]
         exclude:
           - os: windows-latest
-            python-version: "3.9"  # Skip this specific combination
+            python-version: "3.11"  # Skip this specific combination
       fail-fast: false  # Don't cancel other matrix jobs if one fails
-    
+
     steps:
     - uses: actions/checkout@v4
-    - uses: actions/setup-python@v4
+    - uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
     - run: pip install -r requirements.txt
     - run: pytest tests/
 ```
 
-This creates 8 jobs (3 OS × 3 Python versions, minus the 1 excluded combination) that run simultaneously. The whole matrix completes in the time of a single test run rather than 8 times as long.
+This creates 8 jobs (3 OS × 3 Python versions, minus the 1 excluded combination) that run simultaneously, as long as enough runners are available. The whole matrix completes in roughly the time of a single test run rather than 8 times as long.
 
-For ML systems, matrices are useful for testing model serving on different hardware configurations, testing data pipeline code against different database versions, validating that training code works with different framework versions (torch 2.0 and torch 2.1), and testing infrastructure code against different Kubernetes versions.
+For ML systems, matrices are useful for testing model serving on different hardware configurations, testing data pipeline code against different database versions, validating that training code works with different framework versions (for example, the current and previous PyTorch releases), and testing infrastructure code against different Kubernetes versions.
 
 **Parallel execution without matrices** — jobs that are independent should always run in parallel. Linting Python code and linting Terraform code are completely independent — run them simultaneously. Building multiple Docker images for different services can run in parallel. GitHub Actions, GitLab CI, and most CI systems run independent jobs in parallel by default when multiple runners are available.
 
@@ -572,7 +650,10 @@ description: Builds a Docker image and pushes to ECR
 inputs:
   image-name:
     required: true
-    description: Name of the Docker image
+    description: Full image name, e.g. 123456789012.dkr.ecr.us-east-1.amazonaws.com/model-server
+  role-to-assume:
+    required: true
+    description: IAM role ARN allowed to push to ECR (assumed via OIDC)
   dockerfile:
     required: false
     default: Dockerfile
@@ -592,18 +673,18 @@ runs:
   - name: Configure AWS credentials
     uses: aws-actions/configure-aws-credentials@v4
     with:
-      role-to-assume: ${{ env.ECR_PUSH_ROLE }}
+      role-to-assume: ${{ inputs.role-to-assume }}
       aws-region: ${{ inputs.aws-region }}
-  
+
   - name: Login to ECR
     uses: aws-actions/amazon-ecr-login@v2
-  
+
   - name: Build image
     shell: bash
     run: |
       docker build -f ${{ inputs.dockerfile }} \
         -t ${{ inputs.image-name }}:${{ github.sha }} .
-  
+
   - name: Push and get digest
     id: push
     shell: bash
@@ -614,11 +695,12 @@ runs:
       echo "image-uri=$DIGEST" >> $GITHUB_OUTPUT
 ```
 
-Using this action:
+Using this action (the calling job also needs `permissions: id-token: write` for the OIDC login explained in section 18):
 ```yaml
 - uses: ./.github/actions/build-and-push
   with:
-    image-name: myregistry/model-server
+    image-name: 123456789012.dkr.ecr.us-east-1.amazonaws.com/model-server
+    role-to-assume: ${{ vars.ECR_PUSH_ROLE }}
     aws-region: us-east-1
 ```
 
@@ -644,10 +726,17 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     steps:
+    - name: Write kubeconfig
+      run: |
+        mkdir -p ~/.kube
+        echo "${{ secrets.kube-config }}" > ~/.kube/config
+        chmod 600 ~/.kube/config
+
     - name: Deploy to Kubernetes
       run: |
         kubectl set image deployment/model-server \
           model-server=myregistry/model-server:${{ inputs.image-tag }}
+        kubectl rollout status deployment/model-server --timeout=5m
 ```
 
 Calling this from another workflow:
@@ -662,6 +751,13 @@ deploy-staging:
 ```
 
 Storing reusable workflows and composite actions in a dedicated `.github` repository in your organization makes them available to all repositories. Changes to shared actions propagate to all consumers when they update their references.
+
+| | Composite action | Reusable workflow |
+|---|---|---|
+| **Reuses** | A few **steps** | One or more whole **jobs** |
+| **Called with** | `uses:` inside a step | `uses:` at the job level |
+| **Can choose its own runner and environment?** | No (runs inside the caller's job) | Yes |
+| **Good for** | "Set up Python and install deps", "build and push an image" | "Our standard deploy job, with approvals" |
 
 ---
 
@@ -703,27 +799,36 @@ CI/CD pipelines need credentials to do their work — cloud provider credentials
 
 ```yaml
 steps:
-- name: Deploy to EKS
+- name: Notify Slack
   env:
-    AWS_ROLE_ARN: ${{ secrets.PROD_AWS_ROLE_ARN }}
+    SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}   # injected as an environment variable
   run: |
-    aws eks update-kubeconfig --name production-cluster
-    kubectl apply -f k8s/
+    curl -X POST -H 'Content-Type: application/json' \
+      -d '{"text": "Deployment started"}' "$SLACK_WEBHOOK_URL"
 ```
+
+If a step accidentally prints a secret, GitHub masks it as `***` in the logs. Don't rely on that alone: masking can miss transformed values (for example, a base64-encoded secret).
 
 **OIDC federation — eliminating static credentials** — the most secure approach for cloud deployments is eliminating long-lived credentials entirely using OpenID Connect (OIDC) federation. GitHub Actions, GitLab CI, and CircleCI all support OIDC. Your cloud provider (AWS, GCP, Azure) trusts the CI system's OIDC issuer. The CI job requests a short-lived token from the OIDC issuer, presents it to the cloud provider, and receives temporary cloud credentials valid only for the duration of the job. There are no long-lived access keys stored anywhere — no credential to leak, no credential to rotate.
 
 ```yaml
+permissions:
+  id-token: write      # allow the job to request an OIDC token
+  contents: read
+
+steps:
 - name: Configure AWS credentials via OIDC
   uses: aws-actions/configure-aws-credentials@v4
   with:
-    role-to-assume: arn:aws:iam::123456789:role/GitHubActionsDeployRole
+    role-to-assume: arn:aws:iam::123456789012:role/GitHubActionsDeployRole
     aws-region: us-east-1
 ```
 
+A helpful analogy: a static access key is like a **house key** you copy for the cleaner. It works forever until you change the locks. OIDC is like a **hotel key card** printed at the front desk after checking ID: it opens only one room and expires at checkout.
+
 AWS verifies that this job is running in the specific repository and specific branch configured in the IAM role's trust policy. If the job is running in a different repository (indicating a compromise), authentication fails.
 
-**Vault integration** — for organizations using HashiCorp Vault, CI jobs authenticate to Vault using their OIDC identity and retrieve secrets dynamically. Secrets are never stored in the CI platform — they're fetched from the authoritative secret store at the time the job needs them.
+**Vault integration** — for organizations using HashiCorp Vault (covered in Week 5), CI jobs authenticate to Vault using their OIDC identity and retrieve secrets dynamically. Secrets are never stored in the CI platform — they're fetched from the authoritative secret store at the time the job needs them.
 
 **Secret rotation** — CI secrets should be rotated regularly. With OIDC-based authentication, there's nothing to rotate — credentials are ephemeral by design. For static secrets that must be stored, establish a rotation schedule and automate rotation where possible.
 
@@ -739,7 +844,7 @@ The key to effective caching is the cache key — the value that determines whet
 
 ```yaml
 - name: Cache Python dependencies
-  uses: actions/cache@v3
+  uses: actions/cache@v4
   id: pip-cache
   with:
     path: ~/.cache/pip
@@ -748,9 +853,10 @@ The key to effective caching is the cache key — the value that determines whet
       ${{ runner.os }}-pip-
 
 - name: Install dependencies
-  if: steps.pip-cache.outputs.cache-hit != 'true'
-  run: pip install -r requirements.txt -r requirements-dev.txt
+  run: pip install -r requirements.txt -r requirements-dev.txt   # fast when the cache is warm
 ```
+
+Note that `~/.cache/pip` holds **downloaded** package files, not installed ones, so you still run `pip install` every time; it just doesn't need to download anything. (Skipping the install on a cache hit only works if you cache the installed environment itself, such as a virtualenv folder.) Even simpler: `actions/setup-python@v5` can do this for you with `cache: pip`.
 
 The `restore-keys` provides fallback cache keys — if no exact match exists, restore the most recent cache with the prefix. This gives you a partial cache (most packages installed, perhaps missing the newest additions) which is still faster than installing from scratch.
 
@@ -780,10 +886,11 @@ Artifacts are the outputs of CI/CD pipeline stages that need to be stored and po
 build:
   runs-on: ubuntu-latest
   steps:
+  - uses: actions/checkout@v4
   - name: Build application
-    run: python -m build
+    run: pip install build && python -m build
   - name: Upload build artifacts
-    uses: actions/upload-artifact@v3
+    uses: actions/upload-artifact@v4
     with:
       name: dist-packages
       path: dist/
@@ -794,7 +901,7 @@ deploy:
   runs-on: ubuntu-latest
   steps:
   - name: Download build artifacts
-    uses: actions/download-artifact@v3
+    uses: actions/download-artifact@v4
     with:
       name: dist-packages
       path: dist/
@@ -804,7 +911,7 @@ deploy:
 
 **Artifact naming and versioning** — artifacts should be named descriptively and consistently. Include the pipeline run ID, commit SHA, or version number in artifact names to ensure uniqueness and traceability. `model-server-v2.4.1-linux-amd64.tar.gz` is better than `build.tar.gz`.
 
-**External artifact registries** — for important artifacts with long retention requirements, store them in purpose-built registries rather than relying on CI platform artifact storage which has limited retention. Docker images go to container registries (ECR, GCR). Python packages go to private PyPI (Artifactory, AWS CodeArtifact). Helm charts go to chart repositories. Terraform modules go to the Terraform registry or an S3 bucket. ML models go to the model registry (MLflow, Weights & Biases).
+**External artifact registries** — for important artifacts with long retention requirements, store them in purpose-built registries rather than relying on CI platform artifact storage which has limited retention. Docker images go to container registries (ECR, GCR). Python packages go to private PyPI (Artifactory, AWS CodeArtifact). Helm charts go to chart repositories. Terraform modules go to the Terraform registry or an S3 bucket. ML models go to the model registry (MLflow, Weights & Biases), which you'll use in Week 3.
 
 **Artifact provenance** — knowing where an artifact came from is essential for security and debugging. Your artifacts should be traceable back to the exact source code commit and pipeline run that produced them. Attaching SBOM, SLSA provenance attestations, and build logs to artifacts creates a complete chain of custody from source code to deployed artifact.
 
@@ -835,20 +942,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    
+
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v3
-    
+
     - name: Configure AWS credentials
       uses: aws-actions/configure-aws-credentials@v4
       with:
         role-to-assume: ${{ secrets.ECR_PUSH_ROLE }}
         aws-region: us-east-1
-    
+
     - name: Login to ECR
       id: ecr-login
       uses: aws-actions/amazon-ecr-login@v2
-    
+
     - name: Extract metadata
       id: meta
       uses: docker/metadata-action@v5
@@ -858,10 +965,10 @@ jobs:
           type=sha,prefix=sha-
           type=semver,pattern={{version}}
           type=ref,event=branch
-    
+
     - name: Build and push
       id: build
-      uses: docker/build-push-action@v5
+      uses: docker/build-push-action@v6
       with:
         context: .
         push: ${{ github.event_name != 'pull_request' }}
@@ -871,21 +978,27 @@ jobs:
         cache-to: type=gha,mode=max
         provenance: true
         sbom: true
-    
+
     - name: Scan image
-      uses: aquasecurity/trivy-action@master
+      if: github.event_name != 'pull_request'   # on PRs the image isn't pushed, so there's nothing to pull
+      uses: aquasecurity/trivy-action@v0.36.0   # pin a release, never @master (see section 26)
       with:
         image-ref: ${{ steps.ecr-login.outputs.registry }}/model-server:sha-${{ github.sha }}
         format: sarif
         output: trivy-results.sarif
         severity: CRITICAL,HIGH
         exit-code: 1
-    
+
     - name: Upload scan results
-      uses: github/codeql-action/upload-sarif@v2
+      if: always() && github.event_name != 'pull_request'   # upload even if the scan found problems
+      uses: github/codeql-action/upload-sarif@v3
       with:
         sarif_file: trivy-results.sarif
-    
+
+    - name: Install cosign
+      if: github.event_name != 'pull_request'
+      uses: sigstore/cosign-installer@v3
+
     - name: Sign image
       if: github.event_name != 'pull_request'
       run: |
@@ -893,7 +1006,9 @@ jobs:
           ${{ steps.ecr-login.outputs.registry }}/model-server@${{ steps.build.outputs.digest }}
 ```
 
-This workflow builds with BuildKit layer caching, pushes with multiple tags, generates SBOM and provenance attestations, scans for vulnerabilities, uploads scan results to GitHub Security, and signs the image — all in a single automated pipeline.
+This workflow builds with BuildKit layer caching, pushes with multiple tags, generates SBOM and provenance attestations, scans for vulnerabilities, uploads scan results to GitHub Security, and signs the image — all in a single automated pipeline. (The next page, Docker & Container Security Engineering, explains scanning, SBOMs, and signing in detail.)
+
+> **Scan before or after pushing?** Here the image is pushed first and then scanned, so a vulnerable image can sit in the registry, but it stays **unsigned** because the signing step only runs after a passing scan. A stricter pattern builds with `load: true`, scans the local image, and pushes only if the scan passes. Either way, the cluster should only accept signed images.
 
 **On PR** — the image is built but not pushed (`push: ${{ github.event_name != 'pull_request' }}`). This validates that the Dockerfile is correct without pushing potentially unstable images.
 
@@ -914,50 +1029,61 @@ terraform-plan:
   - uses: actions/checkout@v4
   - uses: hashicorp/setup-terraform@v3
     with:
-      terraform_version: 1.6.0
-  
+      terraform_version: 1.10.5
+
   - name: Configure AWS credentials
     uses: aws-actions/configure-aws-credentials@v4
     with:
       role-to-assume: ${{ secrets.TF_PLAN_ROLE }}
       aws-region: us-east-1
-  
+
   - name: Terraform init
     working-directory: infrastructure/environments/staging
     run: terraform init
-  
+
   - name: Terraform plan
     working-directory: infrastructure/environments/staging
     run: terraform plan -out=plan.tfplan
-  
+
   - name: Upload plan
-    uses: actions/upload-artifact@v3
+    uses: actions/upload-artifact@v4
     with:
       name: terraform-plan
       path: infrastructure/environments/staging/plan.tfplan
+      retention-days: 1    # plan files can contain sensitive values; don't keep them around
 
 terraform-apply:
   needs: terraform-plan
-  environment: staging  # Requires approval
+  environment: staging  # Requires approval (configured in the repository's Environments settings)
   runs-on: ubuntu-latest
   steps:
   - uses: actions/checkout@v4
   - uses: hashicorp/setup-terraform@v3
-  
+    with:
+      terraform_version: 1.10.5          # must match the version that created the plan
+
+  - name: Configure AWS credentials
+    uses: aws-actions/configure-aws-credentials@v4
+    with:
+      role-to-assume: ${{ secrets.TF_APPLY_ROLE }}   # a separate role with write permissions
+      aws-region: us-east-1
+
   - name: Download plan
-    uses: actions/download-artifact@v3
+    uses: actions/download-artifact@v4
     with:
       name: terraform-plan
       path: infrastructure/environments/staging/
-  
-  - name: Terraform apply
+
+  - name: Terraform init and apply
     working-directory: infrastructure/environments/staging
-    run: terraform apply plan.tfplan
+    run: |
+      terraform init            # every new runner must set up providers and the backend again
+      terraform apply plan.tfplan
 ```
 
-The pattern of separating plan and apply — with human approval between — ensures that the plan output is reviewed before infrastructure changes are actually made. The plan artifact is generated in the plan job and consumed in the apply job, guaranteeing that what was reviewed is exactly what's applied.
+The pattern of separating plan and apply — with human approval between — ensures that the plan output is reviewed before infrastructure changes are actually made. The plan artifact is generated in the plan job and consumed in the apply job, guaranteeing that what was reviewed is exactly what's applied. (Terraform itself is covered in depth in Week 4.)
 
-**GitOps-based deployment** — for Kubernetes application deployments, GitOps (ArgoCD or Flux watching a Git repository) is often superior to pipeline-driven deployments. The pipeline updates image tags or Helm values in the GitOps repository. ArgoCD detects the change and applies it to the cluster. The pipeline doesn't need Kubernetes credentials — ArgoCD running inside the cluster handles the actual deployment.
+**GitOps-based deployment** — for Kubernetes application deployments, GitOps (Argo CD or Flux watching a Git repository, covered in Week 4) is often superior to pipeline-driven deployments. The pipeline updates image tags or Helm values in the GitOps repository. ArgoCD detects the change and applies it to the cluster. The pipeline doesn't need Kubernetes credentials — ArgoCD running inside the cluster handles the actual deployment.
 
 ```yaml
 update-deployment:
@@ -969,12 +1095,12 @@ update-deployment:
     with:
       repository: myorg/gitops-config
       token: ${{ secrets.GITOPS_PAT }}
-  
+
   - name: Update image tag
     run: |
       sed -i 's|image: myregistry/model-server:.*|image: myregistry/model-server:sha-${{ github.sha }}|' \
         environments/staging/model-server/deployment.yaml
-  
+
   - name: Commit and push
     run: |
       git config user.email "ci@company.com"
@@ -992,7 +1118,13 @@ ArgoCD detects the Git commit and syncs the cluster to match.
 
 Manual versioning — a developer decides when to bump versions, manually edits version files, creates a tag, writes release notes — doesn't scale and produces inconsistent results. Automated versioning derives version numbers from commit history and creates releases without human intervention.
 
-**Conventional Commits** is the foundation. When your team commits using structured commit messages — `feat:`, `fix:`, `chore:`, `docs:`, `breaking change:` — automated tooling can analyze the commit history and determine what the next semantic version should be. A commit with `feat:` since the last release indicates a minor version bump. A commit with `fix:` indicates a patch bump. A commit with `BREAKING CHANGE:` in the footer indicates a major version bump.
+**Conventional Commits** is the foundation. When your team commits using structured commit messages — `feat:`, `fix:`, `chore:`, `docs:`, and `feat!:` (the `!` marks a breaking change) — automated tooling can analyze the commit history and determine what the next semantic version should be. A commit with `feat:` since the last release indicates a minor version bump. A commit with `fix:` indicates a patch bump. A commit with `!` after the type, or `BREAKING CHANGE:` in the footer, indicates a major version bump.
+
+```text
+feat: add batch prediction endpoint            → 1.4.0 becomes 1.5.0
+fix: handle empty input in /predict            → 1.4.0 becomes 1.4.1
+feat!: remove deprecated /v1/predict endpoint  → 1.4.0 becomes 2.0.0
+```
 
 **Release Please** from Google automates the entire release workflow as a GitHub Action:
 
@@ -1001,10 +1133,9 @@ release-please:
   runs-on: ubuntu-latest
   if: github.ref == 'refs/heads/main'
   steps:
-  - uses: google-github-actions/release-please-action@v4
+  - uses: googleapis/release-please-action@v4   # the action moved here from google-github-actions/
     with:
       release-type: python
-      package-name: model-server
 ```
 
 When this runs after a merge to main, Release Please analyzes commits since the last release, determines the appropriate version bump, updates version files and CHANGELOG.md, and creates a "Release PR" with all these changes. When the Release PR is merged, Release Please creates the Git tag and GitHub Release automatically.
@@ -1031,7 +1162,7 @@ plugins:
 
 ## 24. Blue-Green & Canary Deployment Automation
 
-We covered Blue-Green and Canary strategies conceptually in the Deployment Strategies section. Here we focus on automating these strategies within CI/CD pipelines.
+**Blue-green** keeps two identical environments: "blue" serves users while "green" gets the new version; once green is verified, traffic switches over in one step (and can switch back just as fast). **Canary** sends a small share of traffic (say 5%) to the new version first and increases it only while metrics stay healthy. Week 5 covers these strategies in depth; here we focus on automating them in CI/CD pipelines.
 
 **Automated Blue-Green with Kubernetes:**
 
@@ -1046,27 +1177,27 @@ blue-green-deploy:
       kubectl set image deployment/model-server-green \
         model-server=myregistry/model-server:${{ github.sha }} \
         -n production
-      
+
       # Wait for green to be ready
       kubectl rollout status deployment/model-server-green \
         -n production --timeout=10m
-  
+
   - name: Run smoke tests against green
     run: |
       GREEN_IP=$(kubectl get svc model-server-green -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
       python tests/smoke_test.py --host $GREEN_IP
-  
+
   - name: Switch traffic to green
     run: |
       # Update the main service selector to point to green pods
       kubectl patch service model-server \
         -p '{"spec":{"selector":{"slot":"green"}}}'
-  
+
   - name: Wait and validate
     run: |
       sleep 60
       python tests/production_validation.py
-  
+
   - name: Update blue slot for next deployment
     run: |
       kubectl set image deployment/model-server-blue \
@@ -1084,7 +1215,7 @@ canary-deploy:
     run: |
       kubectl argo rollouts set image model-server \
         model-server=myregistry/model-server:${{ github.sha }}
-  
+
   - name: Monitor rollout
     run: |
       kubectl argo rollouts status model-server --timeout=30m
@@ -1106,16 +1237,18 @@ deploy-and-validate:
   steps:
   - name: Deploy new version
     run: kubectl set image deployment/model-server model-server=myregistry/model-server:${{ github.sha }}
-  
+
   - name: Wait for rollout
     run: kubectl rollout status deployment/model-server --timeout=10m
-  
+
   - name: Validate deployment health
     run: |
-      # Wait 5 minutes and check error rate
+      # Wait 5 minutes, then ask Prometheus for the error RATIO (5xx responses / all responses)
       sleep 300
-      ERROR_RATE=$(curl -s "http://prometheus/api/v1/query?query=rate(http_errors_total[5m])" | jq '.data.result[0].value[1]')
-      if (( $(echo "$ERROR_RATE > 0.01" | bc -l) )); then
+      QUERY='sum(rate(http_requests_total{job="model-server",status=~"5.."}[5m])) / sum(rate(http_requests_total{job="model-server"}[5m]))'
+      ERROR_RATE=$(curl -s --get "http://prometheus:9090/api/v1/query" \
+        --data-urlencode "query=${QUERY}" | jq -r '.data.result[0].value[1] // "0"')
+      if (( $(echo "$ERROR_RATE > 0.01" | bc -l) )); then   # more than 1% errors
         echo "Error rate too high: $ERROR_RATE. Rolling back."
         kubectl rollout undo deployment/model-server
         exit 1
@@ -1127,7 +1260,7 @@ deploy-and-validate:
 
 **GitOps rollback** — with GitOps deployments, rollback means reverting the Git commit that updated the image tag. ArgoCD detects the revert and rolls the cluster back to the previous state. This creates a clean audit trail — the rollback is visible in Git history.
 
-**Database migration rollback** — the hardest rollback scenario involves database schema changes. If a deployment includes a migration that is not backward-compatible (removes a column the old code reads), rolling back the application code while the migration has run leaves the old code broken against the new schema. This is why migrations should always be backward-compatible — add columns as nullable, don't remove columns in the same release as the code change that removes references to them (use the expand-contract pattern from the Terraform section).
+**Database migration rollback** — the hardest rollback scenario involves database schema changes. If a deployment includes a migration that is not backward-compatible (removes a column the old code reads), rolling back the application code while the migration has run leaves the old code broken against the new schema. This is why migrations should always be backward-compatible, using the **expand-contract** pattern: first **expand** (add the new column as nullable and deploy code that works with both old and new), then migrate the data, and only in a **later** release **contract** (remove the old column once no running code reads it). At every step, both the current and the previous version of the code work with the schema, so rollback stays safe.
 
 ---
 
@@ -1137,11 +1270,11 @@ CI/CD pipelines are one of the highest-value targets in your infrastructure. A c
 
 **Least privilege for pipeline credentials** — the IAM role or service account used by a pipeline job should have exactly the permissions needed for that job. The linting job needs no cloud access. The build job needs registry push access. The staging deployment job needs staging cluster access. The production deployment job needs production cluster access. Separate roles for each, with no cross-environment access.
 
-**Protect secrets from pull request workflows** — GitHub Actions has an important security boundary: secrets are not available to workflows triggered by pull requests from forks, because a malicious PR author could modify the workflow to exfiltrate secrets. This is correct behavior. For your own organization's PRs, configure your secrets and environments appropriately, but be aware of this boundary.
+**Protect secrets from pull request workflows** — GitHub Actions has an important security boundary: secrets are not available to workflows triggered by pull requests from forks, because a malicious PR author could modify the workflow to exfiltrate secrets. This is correct behavior. Be very careful with the `pull_request_target` trigger, which **does** have access to secrets: never use it to check out and run code from the pull request itself, a well-known way pipelines get compromised.
 
-**Pin action versions with SHA** — using `uses: actions/checkout@v4` is convenient but the `v4` tag can be moved to point to a different commit (supply chain attack). Using the full commit SHA `uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29` ensures you're using exactly the code you audited.
+**Pin action versions with SHA** — using `uses: actions/checkout@v4` is convenient but the `v4` tag can be moved to point to a different commit (supply chain attack). This really happens: in March 2025, attackers compromised the popular `tj-actions/changed-files` action and pointed its version tags at malicious code that leaked secrets from many pipelines. Using the full commit SHA, `uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29  # v4`, ensures you're using exactly the code you audited, and tools like Dependabot or Renovate keep pinned SHAs up to date. (The examples on this page use tags for readability.)
 
-**OIDC instead of static credentials** — as covered in secrets management, replacing long-lived static credentials with OIDC-based temporary credentials eliminates the most common credential leak vector in CI/CD.
+**OIDC instead of static credentials** — as covered in the OIDC section above, replacing long-lived static credentials with OIDC-based temporary credentials eliminates the most common credential leak vector in CI/CD.
 
 **Limit permissions on GitHub token** — GitHub Actions automatically provides a `GITHUB_TOKEN` with broad repository permissions. Restrict it to the minimum needed:
 
@@ -1162,7 +1295,7 @@ A CI/CD pipeline is infrastructure that you depend on for your entire developmen
 
 **Pipeline metrics** — collect and track key metrics for every pipeline run. Total duration, duration per stage, success/failure rate, failure rate by stage (which stages fail most often?), time to first feedback (how long until a developer knows if their commit passed?), and frequency (how many runs per day?). These metrics, tracked over time, reveal degrading performance, flaky tests, and bottlenecks.
 
-GitHub Actions doesn't expose metrics natively, but tools like Datadog CI Visibility, BuildPulse, and Grafana's GitHub Actions integration collect and visualize this data.
+GitHub Actions has only basic built-in usage and performance insights, so teams often add tools like Datadog CI Visibility, BuildPulse, or Grafana's GitHub Actions integration to collect and visualize this data in depth. (The Observability & Monitoring page at the end of this week covers metrics, dashboards, and alerts in general.)
 
 **Test result tracking** — upload test results in standard formats (JUnit XML) and track them in a dedicated system. Tools like BuildPulse and Datadog CI Visibility track test results across runs and identify flaky tests (tests that fail intermittently without code changes), slow tests (tests taking significantly longer than average), and newly failing tests (tests that were passing and just started failing).
 
@@ -1176,4 +1309,27 @@ Flaky tests are particularly insidious — they erode trust in CI. When develope
 
 ---
 
-The thread connecting all of them is this: both Git discipline and CI/CD engineering are about creating systems that make the path from idea to production fast, safe, auditable, and reversible. Git gives you the history and collaboration foundation. CI/CD automates the quality gates and deployment mechanics. Together, done well, they create an engineering culture where shipping is easy and safe, and where mistakes are caught early and recovered from quickly.
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **Git internals** | Blobs, trees, commits, and tags addressed by content hashes; branches are just pointers |
+| **Branching strategies** | Trunk-based or GitHub Flow for continuous delivery; Git Flow for versioned releases |
+| **Rebase vs merge** | Rebase for clean local history; merge (or squash) for shared branches |
+| **Interactive rebase** | Tidy commits before sharing; push with `--force-with-lease` |
+| **Cherry-pick / revert / reset** | Copy a fix, safely undo a pushed commit, or rewind local work; `reflog` to recover |
+| **Bisect** | Binary search for the commit that broke something, even automatically |
+| **Hooks & pre-commit** | Local checks before commit/push, repeated in CI |
+| **SemVer, tags, releases** | `MAJOR.MINOR.PATCH`, annotated tags, automated changelogs |
+| **Secure Git** | Signed commits, protected branches, secret scanning, rotate leaked secrets |
+| **Pipeline design** | Fast feedback first, fail fast, reproducible, parallel, observable |
+| **GitHub Actions building blocks** | Workflows, jobs, steps, matrices, reusable workflows, composite actions |
+| **Environments & secrets** | Approval gates, scoped secrets, OIDC instead of static keys |
+| **Caching & artifacts** | Faster pipelines; traceable outputs with provenance |
+| **Build, deploy, release** | Build-scan-sign images, plan/apply infrastructure, GitOps updates, Release Please |
+| **Progressive delivery & rollback** | Blue-green, canary, automated rollback, backward-compatible migrations |
+| **CI/CD security & observability** | Least privilege, pinned actions, careful PR triggers, pipeline metrics |
+
+The key idea: **Git and CI/CD together make the path from idea to production fast, safe, auditable, and reversible.** Git gives you history and collaboration; CI/CD automates the quality gates and deployment mechanics, so mistakes are caught early and recovered from quickly.
+
+Next, in **Docker & Container Security Engineering**, we'll look at what these pipelines actually build and ship: container images, how to make them small and fast, and how to keep them secure from build to runtime.
