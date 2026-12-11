@@ -5,264 +5,542 @@ weight: 51
 toc: true
 ---
 
+## The Big Picture First
+
+For the first five weeks, you built the **platform** skills: Git and CI/CD, containers and Kubernetes, Python, MLOps, GitOps, Terraform, deployment strategies, and security. Week 6 is where the course turns to **generative AI** itself: the large language models (LLMs) behind tools like ChatGPT, Claude, and Gemini.
+
+You don't need to become a researcher to build with these models. But you do need a clear **mental model** of how they work. Without one, their behavior looks random: why the same question gets different answers, why they sometimes invent facts, why long documents cost so much, or why they can't count letters in a word. With one, all of that makes sense, and you can design around it.
+
+Here's the whole idea of an LLM in one picture:
+
+```text
+"The cat sat on the"            ← your text (the prompt)
+        │
+        ▼
+ Tokenizer: split into tokens   → ["The", " cat", " sat", " on", " the"]
+        │
+        ▼
+ Embeddings: tokens → numbers   → lists of numbers that capture meaning
+        │
+        ▼
+ Transformer (attention layers) → works out how every token relates to every other
+        │
+        ▼
+ Probabilities for the next token:  " mat" 41%, " sofa" 18%, " floor" 12%, ...
+        │
+        ▼
+ Pick one (temperature, top-p)  → " mat"
+        │
+        └──► append it, and repeat for the next token
+```
+
+Week 6 has three pages:
+
+1. **Foundations of Generative AI** (this page): how LLMs work inside, from tokens to text generation.
+2. **LLM APIs**: how to actually call these models from code, and manage cost, speed, and limits.
+3. **Prompt Engineering**: how to write instructions that get reliable, useful results.
+
+---
+
 ## 1. Evolution of AI → ML → Deep Learning → Generative AI
 
-To understand where we are today with generative AI, you need to understand the path that got us here, because each stage built directly on the limitations of the previous one.
+Each stage of AI history was built to fix the main limitation of the stage before it.
 
-**Artificial Intelligence** as a field started in the 1950s with a simple but ambitious idea: can we make machines that think? The early approach was rule-based — programmers hand-coded explicit rules for the machine to follow. If the input contains the word "hello," respond with a greeting. If a chess piece is in this position, move it here. These systems were called expert systems and they worked reasonably well in narrow, well-defined domains. The fundamental problem was that the rules had to be written by humans, which meant the system could only be as smart as the humans writing the rules, and the rules couldn't cover every possible situation. Writing rules for everything a person might say in a conversation would take forever and would still miss edge cases. The world is too complex and too varied for hand-coded rules to handle.
+| Stage | Core idea | Example | Main limitation |
+|---|---|---|---|
+| **Rule-based AI** (from the 1950s) | Humans write explicit rules | "If the email contains 'FREE MONEY', mark it as spam" | Humans can't write rules for every situation |
+| **Machine Learning** | The machine **learns rules from examples** | Show it 10,000 labeled emails, and it learns what spam looks like | Humans still have to choose the **features** (what to look at) |
+| **Deep Learning** (2010s) | Neural networks with many layers **learn their own features** | An image model learns edges → shapes → faces by itself | Mostly **classifies or predicts**; doesn't create |
+| **Generative AI** | Models **create new content** | Write an essay, generate an image, produce code | Can be confidently wrong (hallucinations, Section 13) |
 
-**Machine Learning** emerged as the solution to the rule-writing problem. Instead of programmers writing rules explicitly, what if the machine could learn the rules itself from examples? You show the machine thousands of examples of spam emails and legitimate emails, labeled with which is which, and the machine learns to identify patterns that distinguish them. The programmer doesn't write the spam-detection rules — they write a learning algorithm that figures out the rules from data. This was transformative. Problems that were impossible with hand-coded rules became solvable with enough examples. The key innovation was moving from programming rules directly to programming a process that discovers rules. The limitation was that the machine only learned what the programmer told it to look for — you still had to engineer the features, meaning you had to decide which aspects of the data to present to the learning algorithm.
+A bit more on each:
 
-**Deep Learning** solved the feature engineering problem. Instead of humans deciding which features matter, deep neural networks learn to discover their own features automatically from raw data. A deep learning model trained on images doesn't need a programmer to define "edges," "textures," and "shapes" as features — it learns these and more complex representations automatically through many layers of processing. The word "deep" refers to these many layers stacked on top of each other, each learning increasingly abstract representations. Deep learning required three things that came together in the 2010s: massive datasets (the internet provided these), powerful GPU hardware (which made training on those datasets feasible), and algorithmic advances. With these in place, deep learning demolished performance records in image recognition, speech recognition, and language understanding. The limitation was that these systems were still mostly discriminative — they learned to classify or predict, but not to create.
-
-**Generative AI** is the current stage where models don't just analyze or classify existing content — they create new content. A generative model trained on millions of images doesn't just recognize cats; it can generate photorealistic cat images that never existed. A generative model trained on vast amounts of text doesn't just answer questions from a menu of pre-written answers; it composes entirely new sentences, paragraphs, and conversations. The key development enabling this was the Transformer architecture (which we'll cover next) and training at a scale previously unimagined — models trained on effectively the entire internet's worth of text, which gave them broad, general capabilities. Generative AI represents a fundamental shift from AI that processes and classifies the world to AI that can produce new additions to it.
+- **Rule-based AI.** Programmers hand-coded rules: "if the input contains 'hello', respond with a greeting." These **expert systems** worked in narrow areas, but the world is too varied for hand-written rules. You'd never finish writing rules for everything a person might say.
+- **Machine Learning.** Instead of writing rules, you write a **learning algorithm** and give it examples. The algorithm figures out the rules. The catch: a human still had to decide which aspects of the data mattered (for an email, maybe "number of links" or "words in the subject line"). This is called **feature engineering**.
+- **Deep Learning.** "Deep" means **many layers** stacked on top of each other. Each layer learns slightly more abstract patterns from the one below. Three things arrived together in the 2010s to make this practical: **huge datasets** (the internet), **powerful GPUs**, and better algorithms. Deep learning broke records in image recognition, speech, and language. But it was mostly **discriminative**: it labeled things, rather than creating them.
+- **Generative AI.** Models now **produce** new content. A generative image model doesn't just recognize cats; it can draw a cat that never existed. A language model doesn't pick from pre-written answers; it composes new sentences. Two things made this possible: the **Transformer** architecture (next section) and training at a scale never seen before, on a huge portion of the public internet, plus books and code.
 
 ---
 
 ## 2. Transformer Architecture
 
-The Transformer is the architecture behind virtually every large language model — GPT, Claude, Gemini, Llama, and all the others. Understanding it conceptually is essential because it's not just an implementation detail; it's the reason modern AI is capable of things that seemed impossible five years ago.
+The **Transformer** is the architecture behind almost every modern LLM: GPT, Claude, Gemini, Llama, and the rest. It was introduced in the 2017 research paper *"Attention Is All You Need."*
 
-Before Transformers, the dominant architecture for processing sequences of text was the Recurrent Neural Network (RNN). RNNs processed text one word at a time, in order, passing a "memory" from one word to the next. This worked but had a critical flaw: the memory had a limited capacity, and information from early in a long sequence got diluted and often lost by the time the model reached the end. Asking an RNN to remember that the subject mentioned at the beginning of a very long document was relevant to a conclusion at the end was extremely difficult.
+**The problem it solved.** Before Transformers, language was usually processed by **Recurrent Neural Networks (RNNs)**, which read text **one word at a time, in order**, passing a small "memory" forward. It's like reading a long book where you can only remember a short summary of everything so far. By page 300, details from page 1 have mostly faded.
 
-Transformers, introduced in the landmark 2017 paper "Attention Is All You Need," solved this completely differently. Instead of processing words one at a time and passing memories forward, a Transformer processes all words in a sequence simultaneously and allows every word to directly attend to every other word in the sequence regardless of distance. The word at position 1,000 can directly influence the processing of the word at position 1 without having to pass through all 999 words in between.
+**The Transformer's idea.** Instead of reading word by word, a Transformer looks at **all the words at once**, and lets **every word look directly at every other word**, however far apart they are. The word at position 1,000 can connect directly to the word at position 1, without passing through the 998 words in between.
 
-The Transformer architecture consists of two main components that can be used separately or together. The Encoder processes input text and creates a rich internal representation of its meaning. The Decoder generates output text, one token at a time, using both the encoder's representation and what it has generated so far. Some models use only the encoder (useful for understanding tasks like classification), some use only the decoder (useful for text generation, like GPT models), and some use both (useful for translation, where you're converting one sequence to another).
+```text
+RNN:          word1 → word2 → word3 → ... → word1000   (memory fades along the way)
 
-The core innovation inside the Transformer is the attention mechanism, which we'll cover in the next section. But surrounding that core are other components: layer normalization that stabilizes training, feed-forward networks that process each position's representation independently, and residual connections that allow gradients to flow directly through the network during training. These engineering details are what make Transformers trainable at the enormous scale that gives modern language models their capabilities.
+Transformer:  word1000 ──────────────────────► word1     (direct connection)
+              every word can "look at" every other word at once
+```
 
-The most important practical implication of the Transformer architecture is that it scales remarkably well. More parameters, more data, and more compute consistently produce better models. This scaling property is what enabled the jump from models with millions of parameters to models with hundreds of billions, and correspondingly from narrow task-specific capabilities to broad general intelligence.
+**Encoder and decoder.** The original Transformer had two halves:
+
+| Part | What it does | Used by |
+|---|---|---|
+| **Encoder** | Reads input and builds a rich understanding of it | Understanding tasks, like classification and search (e.g. BERT) |
+| **Decoder** | Generates output text, one token at a time | Text generation: GPT, Claude, Llama, and most chat LLMs |
+| **Both** | Converts one sequence into another | Translation (e.g. T5) |
+
+Most chat LLMs today are **decoder-only**.
+
+Around the core **attention** mechanism (next section), a Transformer has supporting parts: **feed-forward layers** that process each position, **layer normalization** that keeps training stable, and **residual connections** that help learning signals flow through very deep networks. You don't need the details. Just know these engineering choices are what make it possible to train Transformers at enormous scale.
+
+**Why it matters most: it scales.** With Transformers, more parameters, more data, and more compute have reliably produced better models. That's how the field moved from models with millions of parameters to models with hundreds of billions, and from narrow single-task tools to broad, general-purpose assistants.
 
 ---
 
 ## 3. Attention Mechanism
 
-Attention is the most important innovation in modern AI, and the concept is actually intuitive once you understand what problem it's solving.
+**Attention** is the core innovation inside the Transformer, and the idea is intuitive.
 
-When you read a sentence, you don't give equal weight to every word when interpreting each other word. When you read "The trophy didn't fit in the suitcase because it was too big," the word "it" needs to be connected to "trophy" to be understood correctly. Your brain automatically figures out that "it" refers to "trophy" based on the context and meaning. This ability to connect relevant pieces of information regardless of their distance from each other is what attention in neural networks tries to replicate.
+Read this sentence:
 
-The attention mechanism works by having each word in a sequence ask a question of every other word: "how relevant are you to my meaning right now?" The answers to this question, expressed as weights between 0 and 1, determine how much each word influences every other word's representation. Words that are highly relevant to each other get high attention weights and strongly influence each other's representations. Words that aren't relevant get low weights and barely influence each other.
+> "The trophy didn't fit in the suitcase because **it** was too big."
 
-Concretely, attention involves three things for each word: a Query (what am I looking for?), a Key (what do I represent?), and a Value (what information do I contain?). Each word computes its query, and then compares that query against the keys of all other words. The similarity between a query and a key determines the attention weight. High similarity means high attention. The values of highly attended words then flow into the current word's representation.
+What does "it" refer to? You instantly know it's the **trophy**, not the suitcase, because a big trophy is why it doesn't fit. Your brain connected "it" to the right earlier word using meaning and context. Attention is how a model does the same thing.
 
-The transformative insight is that these Query, Key, and Value vectors are learned during training. The model learns what kinds of relationships to pay attention to — not just syntactic relationships like subject-verb agreement, but semantic relationships, coreference (which pronoun refers to which noun), and even long-distance dependencies across thousands of tokens.
+**How it works, simply.** For every word, the model asks: *"Which other words matter most for understanding me right now?"* It gives each other word a **weight** (a score between 0 and 1). Highly relevant words get high weights and strongly shape the current word's meaning. Irrelevant words get low weights.
 
-**Multi-head attention** runs this attention process multiple times in parallel with different learned projections. Each "head" learns to attend to different types of relationships simultaneously. One head might specialize in tracking syntactic structure. Another might track semantic similarity. Another might track positional relationships. The outputs from all heads are combined, giving the model a rich, multi-dimensional understanding of how words relate to each other. Modern large models use dozens or hundreds of attention heads, each capturing different aspects of relationship and meaning.
+```text
+Understanding "it":
+   The      0.02
+   trophy   0.71   ← strongly attended
+   fit      0.05
+   suitcase 0.15
+   big      0.07
+```
 
-The reason attention was revolutionary is that it solved the long-range dependency problem completely. Any word can directly attend to any other word. Distance is irrelevant. A reference in paragraph 10 to something mentioned in paragraph 1 can be tracked perfectly, as long as both are within the context window.
+**Query, Key, Value.** Under the hood, each token produces three vectors. A good analogy is searching a library:
+
+| Vector | Question it answers | Library analogy |
+|---|---|---|
+| **Query** | "What am I looking for?" | Your search request |
+| **Key** | "What do I contain?" | The label on each book's spine |
+| **Value** | "What information do I pass on?" | The book's actual content |
+
+Each token compares its **Query** with every other token's **Key**. A strong match means high attention, so more of that token's **Value** flows into the current token's understanding. Importantly, the model **learns** how to produce these vectors during training. Nobody programs grammar rules in.
+
+**Multi-head attention.** The model runs attention many times in parallel, in separate "heads." Each head can learn to track a different kind of relationship: one might follow grammar (which verb goes with which subject), another might track which pronoun refers to which noun, another might follow topic. The results are combined, giving a rich picture of how words relate.
+
+**Why it was revolutionary.** Any token can directly attend to any other token, so long-distance connections became much easier to learn. In practice, models still don't use very long inputs perfectly. You'll see the "lost in the middle" problem in Section 7. But attention made long-range understanding practical in a way older designs couldn't.
 
 ---
 
 ## 4. Tokens & Tokenization
 
-When you type a sentence into an LLM, the model doesn't process it as characters or as complete words. It processes it as tokens, and understanding what tokens are and how tokenization works is fundamental to understanding how language models work and why they sometimes behave in unexpected ways.
+LLMs don't read characters or whole words. They read **tokens**.
 
-A token is a unit of text that the model has learned to treat as a single meaningful piece. Tokens can be whole words, parts of words, punctuation marks, spaces, or even individual characters. The specific mapping from text to tokens is determined by the tokenizer, which is a fixed component trained before the main model training begins.
+A **token** is a chunk of text the model treats as one unit. It might be a whole word, part of a word, a punctuation mark, or a space plus a word. The **tokenizer** that splits text into tokens is built **before** the model is trained, and stays fixed afterwards.
 
-The tokenization process works by analyzing a large corpus of text and finding subword units that efficiently cover the vocabulary. Common words like "the," "and," "is" typically become single tokens because they appear so frequently that treating them as whole units is efficient. Less common words get broken into smaller pieces. The word "tokenization" might become "token" + "ization." A rare technical term might be broken into individual characters or very small pieces. The goal is to represent the full range of possible text using a fixed vocabulary of around 50,000 to 100,000 tokens in most modern systems.
+```text
+Text:    "Tokenization is unbelievably useful!"
+Tokens:  ["Token", "ization", " is", " un", "believ", "ably", " useful", "!"]
+         8 tokens for 4 words
+```
 
-Several important implications flow from how tokenization works. First, the number of tokens in a text is not the same as the number of words. On average, English text is roughly 1.3 tokens per word, but this varies enormously. A simple sentence might have fewer tokens than words (if many are common), while technical text with many rare terms might have significantly more. This matters because LLM context windows and API costs are measured in tokens, not words.
+(Exact splits differ between tokenizers. Many providers have an online tool where you can paste text and see the tokens.)
 
-Second, tokenization is language-dependent and can be inefficient for languages other than English. Most tokenizers were trained predominantly on English text, so they have large vocabularies of common English words but represent other languages much less efficiently — sometimes requiring many times more tokens to represent the same amount of content in Japanese or Arabic compared to English.
+**How the vocabulary is built.** The tokenizer is trained on a large body of text and learns **common pieces**. Frequent words like "the" or " is" become single tokens. Rarer words are split into smaller parts. Very rare strings may be split almost character by character. Modern tokenizers typically have a vocabulary of roughly **30,000 to 250,000** tokens.
 
-Third, tokenization creates non-obvious boundaries that explain some puzzling LLM behaviors. When a model struggles with simple character-counting tasks ("how many r's are in the word 'strawberry'?"), it's partly because the model doesn't see individual characters — it sees tokens. The model has to reason about character-level properties of text from token-level representations, which is genuinely harder than it sounds.
+**Why tokens matter in practice:**
+
+1. **Tokens ≠ words.** In English, one token is roughly **¾ of a word**, so 100 words is roughly **130–140 tokens**. Technical text, code, and unusual names usually use **more** tokens per word. This matters because **context windows and API prices are measured in tokens** (see LLM APIs, the next page).
+2. **Other languages often cost more.** Tokenizers trained mostly on English text represent other languages less efficiently. The same sentence can take noticeably more tokens in, say, Hindi, Japanese, or Arabic than in English, which means higher cost and less room in the context window. Newer tokenizers have improved this, but the gap often remains.
+3. **Strange "blind spots."** Ask a model how many r's are in "strawberry," and older models often got it wrong. Why? The model sees something like `["str", "aw", "berry"]`, not individual letters. Reasoning about characters from tokens is genuinely harder than it looks.
 
 ---
 
 ## 5. Embeddings
 
-Embeddings are the way language models convert tokens — discrete symbols — into the continuous numerical space where all the actual computation happens. Understanding embeddings is key to understanding how meaning is represented inside a neural network.
+A token by itself is just an **ID number**. Token 5,847 means nothing on its own. An **embedding** converts that ID into a **vector**: a list of hundreds or thousands of numbers that capture its meaning.
 
-A token by itself is just an ID number — token number 5,847 doesn't inherently carry any information about what it means or how it relates to other tokens. An embedding converts that ID number into a vector — a list of hundreds or thousands of decimal numbers. The magic is that these vectors are learned during training to encode meaning. Tokens with similar meanings end up with similar vectors. Tokens that frequently appear in similar contexts end up near each other in the embedding space.
+The key property: **similar meanings get similar vectors.**
 
-The geometric properties of embeddings are what make them so powerful. You can do arithmetic on meanings. The famous example: the vector for "king" minus the vector for "man" plus the vector for "woman" produces a vector very close to "queen." This isn't hand-coded — it emerges from training on vast amounts of text where these conceptual relationships appear. The model has learned a geometry of meaning where relationships are encoded as directions and distances in the embedding space.
+```text
+"king"   → [0.52, -0.18, 0.77, ...]
+"queen"  → [0.49, -0.15, 0.81, ...]   ← close to "king"
+"banana" → [-0.63, 0.44, -0.09, ...]  ← far away
+```
 
-Different types of embeddings serve different purposes. Token embeddings represent the meaning of individual tokens. Contextual embeddings (what Transformer layers produce) represent the meaning of tokens in context — the embedding for the word "bank" is different in "river bank" versus "blood bank" because the surrounding context changes the embedding. Sentence embeddings represent the meaning of entire sentences as a single vector, which is useful for tasks like semantic similarity (are these two sentences saying the same thing?) and information retrieval (which documents are most relevant to this query?).
+These vectors are **learned during training**, not hand-coded. Because they're learned from huge amounts of text, they capture relationships as **directions** in space. The famous example:
 
-For retrieval-augmented generation (RAG) systems, embeddings are the key technology. You convert all your documents into embedding vectors and store them in a vector database. When a user asks a question, you convert the question into an embedding and find the document embeddings that are closest to it in the embedding space — these are the semantically most relevant documents, even if they don't share exact keywords with the question. This semantic search is far more powerful than keyword search because it captures meaning rather than just matching words.
+```text
+vector("king") − vector("man") + vector("woman") ≈ vector("queen")
+```
 
-The dimensionality of embeddings — how many numbers in the vector — is a design choice that trades expressiveness against computational cost. GPT-3's token embeddings have 12,288 dimensions. Smaller models might use 768. More dimensions allow more nuanced distinctions between concepts at higher computational cost.
+**Different kinds of embeddings:**
+
+| Kind | What it represents | Example |
+|---|---|---|
+| **Token embeddings** | The meaning of a single token, before context | "bank" always starts with the same vector |
+| **Contextual embeddings** (produced by the Transformer's layers) | A token's meaning **in this sentence** | "bank" in "river bank" vs. "bank account" ends up with different vectors |
+| **Sentence / document embeddings** | The meaning of a whole sentence or passage as one vector | Used for semantic search and RAG |
+
+**Why this matters for you:** sentence and document embeddings power **semantic search**, which finds text by meaning rather than exact words. That's the foundation of **RAG (Retrieval-Augmented Generation)**, which you'll build in Week 7.
+
+**Size (dimensionality).** The number of values in each vector is a design choice. More dimensions can capture finer distinctions but cost more memory and compute. For example, GPT-3's internal vectors had 12,288 dimensions, while many embedding models used for search produce vectors of 384 to 3,072 dimensions.
 
 ---
 
 ## 6. Positional Encoding
 
-Attention, as we described it, has no sense of order. When every token attends to every other token simultaneously, the model has no built-in way to know that token 3 comes before token 47, or that the word at the beginning of a sentence plays a different role than the word at the end. This is a problem because order is fundamental to meaning in language. "Dog bites man" and "Man bites dog" contain the same words but mean completely different things.
+Attention on its own has **no sense of order**. Every token looks at every other token at the same time, so without extra help the model couldn't tell these apart:
 
-Positional encoding solves this by adding position information to each token's embedding before it enters the Transformer. The position of each token gets encoded as a vector and added to (or combined with) the token's meaning vector. Now the model has access to both "what this token means" and "where this token is" in a unified representation.
+```text
+"Dog bites man"     vs.     "Man bites dog"
+(same words, very different news story)
+```
 
-The original Transformer paper used a fixed mathematical formula based on sine and cosine functions to generate positional encodings. The idea was elegant: each position gets a unique signature computed from sinusoidal functions at different frequencies. Low frequencies encode coarse position information (early vs late in the sequence). High frequencies encode fine-grained position information. The mathematical choice of sine and cosine was deliberate — it allows the model to represent relative positions through linear combinations, making it easier to generalize to relationships between positions.
+**Positional encoding** fixes this by giving the model information about **where** each token sits in the sequence. Then the model knows both **what** a token means and **where** it is.
 
-Modern models use learned positional embeddings instead of fixed formulas. Rather than computing positions mathematically, the model learns what position information to add during training. This has proven more flexible and effective.
+How this has been done has changed over time:
 
-More recent developments include Rotary Position Embeddings (RoPE) used in Llama and many other modern models, and ALiBi (Attention with Linear Biases). These approaches encode position information directly into the attention computation rather than adding it to the input embeddings, which has advantages for generalizing to sequences longer than those seen during training.
+| Approach | How it works | Used in |
+|---|---|---|
+| **Sinusoidal (fixed formula)** | Each position gets a unique pattern of sine and cosine waves, added to the token's embedding | The original 2017 Transformer |
+| **Learned position embeddings** | The model learns a vector for each position, up to a maximum length | BERT, GPT-2, GPT-3 |
+| **RoPE (Rotary Position Embedding)** | Position is built into the attention calculation itself, by "rotating" vectors by an amount based on position | Llama, Mistral, Qwen, and most modern open models |
+| **ALiBi** | Adds a penalty to attention scores that grows with distance between tokens | Some models designed for long inputs |
 
-The practical importance of positional encoding is that without it, language models would be bag-of-words models at heart — able to understand which words are present but not their order. Positional encoding is what gives models their understanding of syntax, sentence structure, and sequential reasoning.
+The newer approaches (RoPE and ALiBi) put position directly into **attention**, which makes it easier to stretch models to handle **longer** inputs than they saw during training. This is one reason context windows have grown so much (next section).
+
+**The takeaway:** without positional encoding, an LLM would know **which** words are present but not their **order**. Positional encoding is what lets it understand grammar, sentence structure, and step-by-step logic.
 
 ---
 
 ## 7. Context Windows
 
-The context window is the maximum amount of text a language model can process at once — the entire conversation, the document being summarized, the code being analyzed, all of it combined cannot exceed this limit. It's the model's working memory: everything it can "see" when generating a response.
+The **context window** is the maximum amount of text a model can work with in a single request: your instructions, the conversation so far, any documents you included, **and** the answer it writes, all combined. Think of it as the model's **working memory**, everything it can "see" at once.
 
-The context window is measured in tokens. GPT-3 originally had a 4,096-token context window. Claude 3 supports up to 200,000 tokens. This progression from thousands to hundreds of thousands of tokens has been one of the most important capability improvements in large language models, because many valuable use cases (analyzing long documents, maintaining coherent long conversations, processing entire codebases) simply aren't possible with small context windows.
+It's measured in **tokens**, and it has grown dramatically:
 
-When a user's conversation or document exceeds the context window, the model can't process all of it simultaneously. Different systems handle this differently. Some truncate — they take only the most recent portion of the conversation, dropping earlier messages. Some use summarization — they periodically summarize earlier conversation and include the summary rather than the full text. Some use retrieval — they select the most relevant portions of a long document to include in the context window for each query.
+| Era | Typical context window | Roughly equivalent to |
+|---|---|---|
+| Early GPT-3 (2020) | ~2,000–4,000 tokens | A few pages |
+| 2023 | 8,000–200,000 tokens | A short report up to a long book |
+| 2025–2026 | Commonly 128,000 to 1,000,000+ tokens | Several books, or a large codebase |
 
-The relationship between context window size and model performance is nuanced. Having a large context window doesn't guarantee the model uses everything in it equally well. Research has found that models tend to pay more attention to information at the beginning and end of the context window than to information in the middle — a phenomenon called the "lost in the middle" problem. For tasks that require synthesizing information from throughout a very long document, even models with large context windows sometimes miss relevant information buried in the middle.
+(Exact limits vary by model and change often. Always check the provider's documentation.)
 
-Context windows are expensive. The computational cost of attention scales with the square of the sequence length — doubling the context window roughly quadruples the computation for the attention mechanism. This is why extending context windows has historically been technically challenging and why models with very large context windows are more expensive to run.
+**What happens when text doesn't fit?** Systems use one of three strategies:
 
-The context window also determines what the model can and can't learn from in-context learning. Providing examples, reference documents, and detailed instructions all consume context window space. Larger context windows enable richer prompting — more examples, longer reference documents, more detailed instructions — which translates directly to better performance on complex tasks.
+- **Truncate:** keep only the most recent part of the conversation, and drop the oldest messages.
+- **Summarize:** periodically replace older conversation with a short summary.
+- **Retrieve:** pick only the most relevant pieces of a large document for each question. This is RAG, Week 7.
+
+**Bigger isn't automatically better.** Three things to know:
+
+1. **"Lost in the middle."** Models tend to use information at the **beginning and end** of a long context more reliably than information buried in the **middle**. A key fact on page 47 of 100 can be missed.
+2. **Cost and speed.** You pay for every input token, every time you send it. In the standard attention design, the compute grows roughly with the **square** of the sequence length: double the input, and the attention work roughly quadruples. Providers use many optimizations, but long contexts still cost more and respond more slowly.
+3. **Everything competes for space.** Instructions, examples, reference documents, conversation history, and the answer all share the same window. A bigger window allows richer prompts, but it's still a budget to manage.
 
 ---
 
 ## 8. Prompt Completion
 
-Prompt completion is the fundamental operation that underlies everything a language model does. It's a deceptively simple concept that becomes surprisingly powerful at scale.
+At its core, an LLM does one thing: **predict the next token**. Given some text, it predicts what comes next, adds that token, and repeats. The text you provide is the **prompt**. What the model writes is the **completion**.
 
-At the most basic level, a language model is a next-token predictor. Given some text (the prompt), the model predicts what token should come next. Then it predicts the next token after that, and the next, and the next, until it decides to stop. The sequence of tokens it generates is the completion. Everything — answering questions, writing code, summarizing documents, having conversations — is implemented through this single mechanism of prompt completion.
+Everything, including answering questions, writing code, summarizing, and chatting, is built on this one operation.
 
-This is why prompting is so important. The prompt is the entire context the model uses to generate its response. A poorly constructed prompt provides insufficient context, and the model fills in the gaps with assumptions that may not match what you want. A well-constructed prompt provides the model with everything it needs to understand the task and produce the right output.
+Chat models wrap this in a structure of **messages** with different roles:
 
-The prompt typically contains several types of information. The system prompt (in instruction-tuned models) sets the model's role, behavior, and constraints — "you are a helpful assistant that only answers questions about cooking." The conversation history provides context about what's already been said. User instructions describe what you want the model to do. Reference materials (in RAG systems) provide information the model should use. Few-shot examples demonstrate the format and style of the desired output.
+```text
+[system]     You are a helpful assistant for a cooking website.
+             Only answer cooking questions. Keep answers short.
 
-Prompt completion reveals something important about how language models work: they don't have goals or intentions in the human sense. They're completing the text in the most statistically consistent way given their training. This is why the framing of a prompt matters so much. A prompt that starts with "Let me think step by step through this complex math problem..." biases the model to produce careful, structured reasoning. A prompt that starts with "Sure, here's a quick answer..." biases the model toward a brief, direct response. The model is completing what seems most likely to come next given the beginning, so the beginning powerfully shapes the completion.
+[user]       How long should I boil an egg for a runny yolk?
 
-For production applications, understanding prompt completion means thinking carefully about how to construct the prompt to reliably elicit the behavior you want. This is the fundamental skill of prompt engineering.
+[assistant]  About 6 minutes from the moment it goes into boiling water...
+```
+
+| Part of the prompt | Purpose |
+|---|---|
+| **System prompt** | Sets the role, behavior, and rules |
+| **Conversation history** | What's already been said |
+| **User instructions** | What you want done now |
+| **Reference material** | Documents the model should use (for example, from RAG) |
+| **Examples** | Show the format and style you want (few-shot prompting) |
+
+**Why this matters: the model only knows what's in the prompt** (plus what it learned in training). If something important is missing, it fills the gap with its best guess, which may not match what you wanted.
+
+The **framing** of a prompt also shapes the completion. Starting with "Let's work through this carefully, step by step…" pushes the model toward careful reasoning. Starting with "Quick answer:" pushes it toward brevity. The model continues in whatever direction the text so far suggests.
+
+That's why **prompt engineering** (the third page this week) is such an important skill.
 
 ---
 
 ## 9. Text Generation Process
 
-When you submit a prompt to an LLM and it generates a response, there's a specific process happening that's worth understanding both conceptually and practically. The generation process explains why models generate text one piece at a time, why generation can feel slow, and why the same prompt can produce different results on different runs.
+When an LLM writes a response, it uses **autoregressive generation**: it produces **one token at a time**, and each new token is fed back in to help predict the next one.
 
-The process is called autoregressive generation and it works token by token. The model takes the entire prompt, processes it through all its layers, and produces a probability distribution over its vocabulary — essentially answering the question "what's the next token, and how likely is each possibility?" A token is then selected from this distribution (we'll cover selection strategies in the temperature and sampling sections). That token is appended to the context, and the entire process runs again to predict the following token. This continues until the model generates a special end-of-sequence token or reaches a length limit.
+```text
+Prompt:   "The capital of France is"
+Step 1 →  " Paris"     (most likely next token)
+Step 2 →  "."
+Step 3 →  " It"
+Step 4 →  " is"
+...
+Stops when it produces a special "end" token, or hits a length limit.
+```
 
-The reason this process runs one token at a time rather than generating the entire response at once is rooted in the model's training objective. It's trained to predict the next token given everything before it, so generation naturally follows this sequential structure. The model doesn't generate the whole response and then output it — it genuinely constructs the response token by token, with each new token potentially influencing the most likely tokens that follow.
+At each step, the model:
 
-This sequential nature has important implications. Each token generation requires a full forward pass through the model — all its billions of parameters computing in sequence. For large models, this takes real time, which is why large language models generate text at a rate you can actually watch rather than instantaneously. Streaming — the way chatbot interfaces show text appearing word by word — reflects this actual token-by-token generation process rather than being a UI trick.
+1. Processes the whole text so far.
+2. Produces a **probability for every token** in its vocabulary ("' Paris' 92%, ' Lyon' 2%, ...").
+3. **Picks** one token (how it picks is controlled by temperature and top-p, in the next sections).
+4. Appends it, and repeats.
 
-A crucial insight about this process is that the model has no way to go back and revise. It commits to each token as it generates it. If early in a response the model produces a premise that turns out to be wrong, it then continues generating text consistent with that wrong premise. This is why chain-of-thought prompting (encouraging the model to reason step by step before reaching a conclusion) helps — it gives the model's intermediate reasoning steps as context for later generation, rather than jumping to a conclusion with less context.
+**Important consequences:**
 
-Prefill and decode are the two phases of generation. During prefill, the model processes the entire prompt and computes the initial state. During decode, the model generates tokens one at a time. Prefill can be highly parallelized (you process all prompt tokens simultaneously), while decode is inherently sequential. This is why response latency has two components: the initial processing delay (prefill) and the generation speed (decode rate).
+- **Streaming is real, not a trick.** When a chat app shows text appearing word by word, that's the actual generation process. Each token is sent as soon as it's ready. (You'll implement streaming on the LLM APIs page.)
+- **Generation takes time.** Each new token requires running the model again, which is why long answers take longer.
+- **The model can't go back and edit.** Once a token is written, it's committed. If the model starts down a wrong path early, it tends to continue consistently with that mistake. This is why asking it to **reason step by step before answering** often helps: the reasoning becomes context for the final answer. (Prompt Engineering covers this as chain of thought.)
+
+**Prefill and decode.** Generation has two phases, which explain the two parts of response time:
+
+| Phase | What happens | Speed |
+|---|---|---|
+| **Prefill** | The model processes your **whole prompt** at once | Fast per token, since it runs in parallel. Long prompts still take longer. This sets the **time to first token**. |
+| **Decode** | The model generates new tokens **one by one** | Sequential, so it sets the **tokens per second** you see while text streams |
+
+To avoid recomputing everything for each new token, models keep a **KV cache** (stored Keys and Values from attention). It speeds up decoding a lot, but uses GPU memory. You'll meet it again when we discuss serving in Week 13.
 
 ---
 
 ## 10. Temperature
 
-Temperature is a parameter that controls how random or deterministic a language model's text generation is. It's one of the most important parameters for getting models to behave the way you want, and its name comes from a physics analogy that's actually quite apt.
+**Temperature** controls how **random** or **predictable** the model's choices are.
 
-In physics, temperature controls how much thermal energy particles have. At low temperature, particles settle into their lowest-energy configurations — ordered, predictable. At high temperature, particles have lots of energy and move unpredictably — disordered, random. Temperature in language models works analogously: it controls how much "energy" (randomness) the model adds to its sampling process.
+Remember, at each step the model produces probabilities for the next token. Temperature reshapes those probabilities before one is picked:
 
-Technically, temperature modifies the probability distribution over the vocabulary before a token is sampled. At temperature 1.0, the raw probabilities from the model are used directly. At temperature below 1.0, the distribution is made more "peaky" — probabilities for the most likely tokens increase, probabilities for less likely tokens decrease further. At temperature 0, the distribution becomes deterministic: the single most probable token is always selected, and the model produces the same output every time given the same input. At temperature above 1.0, the distribution is flattened — less likely tokens get relatively higher probability, introducing more randomness and unpredictability.
+```text
+Next-token probabilities for "My favorite fruit is":
 
-The practical implications are exactly what you'd expect from this mental model. Low temperatures (0 to 0.3) produce consistent, conservative, focused outputs. The model picks the most statistically likely completions. This is ideal for tasks where there's a correct answer that you want reliably extracted — factual questions, code generation, structured data extraction. The same question asked multiple times produces the same or very similar answers.
+                 temp 0.2      temp 1.0 (as-is)    temp 1.5
+" apple"           93%             45%               38%
+" mango"            5%             25%               26%
+" banana"           2%             20%               22%
+" durian"          ~0%             10%               14%
+                 (sharper)                         (flatter)
+```
 
-High temperatures (0.7 to 1.2) produce more varied, creative, surprising outputs. The model explores more of the probability space, sometimes picking tokens that are less likely but interesting. This is ideal for creative writing, brainstorming, generating diverse options, or any task where variety and creativity are valuable. The same prompt asked multiple times produces meaningfully different results.
+- **Low temperature (close to 0):** the most likely token wins almost every time. Output is **focused, consistent, and repeatable**.
+- **Temperature 1.0:** the model's original probabilities are used as they are.
+- **High temperature (above 1):** probabilities are flattened, so less likely tokens get picked more often. Output is **more varied and creative**, but also more likely to wander off.
 
-The key insight is that temperature doesn't change what the model knows or how capable it is — it only changes how conservatively or adventurously it samples from its knowledge. A model at temperature 0 isn't "smarter" — it's just more predictably selecting the statistically safest choice. A model at high temperature isn't "dumber" — it's exploring more of the possibility space, which sometimes produces brilliant responses and sometimes produces strange ones.
+The name comes from physics: at low temperature, particles settle into calm, ordered states, and at high temperature they move around more randomly.
+
+**Typical settings:**
+
+| Task | Suggested temperature | Why |
+|---|---|---|
+| Data extraction, classification, code | 0 – 0.3 | You want the same correct answer every time |
+| General chat and explanations | 0.5 – 0.8 | Natural-sounding, with some variety |
+| Brainstorming, creative writing | 0.8 – 1.2 | Variety is the goal |
+
+Two things to remember:
+
+- **Temperature doesn't change what the model knows.** A low temperature isn't "smarter," just more conservative. A high temperature isn't "dumber," just more adventurous.
+- **Temperature 0 isn't perfectly deterministic in practice.** Small numerical differences on GPUs and server-side batching can still cause occasional variation. Don't build systems that depend on byte-for-byte identical outputs.
+
+(Some newer reasoning models fix or limit these settings. Check the provider's documentation.)
 
 ---
 
 ## 11. Top-k Sampling
 
-Top-k sampling is one of the most important techniques for making LLM text generation both sensible and varied. It's a simple concept with a significant impact on output quality.
+Temperature reshapes the probabilities. **Top-k sampling** limits **which tokens are allowed to be picked at all**.
 
-The naive way to generate text would be pure sampling from the full vocabulary distribution: at each step, you sample from all possible next tokens according to their probabilities. The problem is that even with reasonable probability distributions, occasionally extremely unlikely tokens get sampled — words that are grammatically possible but semantically absurd. Pure sampling can produce non-sequiturs and strange outputs because it never completely excludes any token from being chosen.
+The two extremes both have problems:
 
-The other extreme is greedy decoding — always picking the single most likely token. This is deterministic and coherent but produces boring, repetitive text because the model always makes the safest choice. Greedy decoding tends to fall into loops and produces noticeably robotic-feeling text.
+| Approach | How it works | Problem |
+|---|---|---|
+| **Pure sampling** | Any token can be picked, according to its probability | Occasionally picks an absurd, very unlikely token |
+| **Greedy decoding** | Always pick the single most likely token | Dull and repetitive, and can get stuck in loops |
 
-Top-k sampling threads the needle between these extremes. At each generation step, you identify the k most likely next tokens and restrict sampling to only those tokens. Everything outside the top-k is excluded from consideration. This gives you variety (you're not always picking the single most likely token) while excluding wildly improbable tokens (anything outside top-k is simply not considered).
+**Top-k** is the middle ground: at each step, keep only the **k most likely tokens**, and pick from those.
 
-The key question is what value of k to choose. Small values of k (say, k=5) produce focused, coherent text by restricting choices to only the most probable options. Large values of k (say, k=500) produce more varied text by allowing many options, including less likely but potentially creative ones. The right value depends on the task: code generation benefits from small k (there are fewer correct next tokens in code than in natural language), creative writing benefits from larger k.
+```text
+k = 3, next token after "I'd like a cup of":
+   " tea"     40%  ✅ kept
+   " coffee"  35%  ✅ kept
+   " water"   10%  ✅ kept
+   " soup"     4%  ❌ excluded
+   " gravel"   0.01% ❌ excluded
+```
 
-The limitation of top-k sampling is that k is a fixed number regardless of the distribution shape. Sometimes the distribution is very peaked — there are clearly one or two best next tokens and everything else is far less probable. Using k=50 in this case includes tokens that are implausible given how good the top options are. Other times the distribution is very flat — many tokens are roughly equally likely. Using k=50 might exclude tokens that are genuinely plausible. Top-p sampling, described next, addresses this limitation.
+- **Small k** (e.g. 5): focused, safe choices.
+- **Large k** (e.g. 500): more variety, including unusual but possibly interesting options.
+
+**The weakness:** k is a **fixed number**, no matter how confident the model is.
+
+- When the model is very sure ("The capital of France is ___"), k = 50 still lets in 49 poor choices.
+- When many options are reasonable ("My weekend plan is to ___"), k = 50 might cut off perfectly good ones.
+
+Top-p sampling, next, fixes this.
 
 ---
 
 ## 12. Top-p Sampling
 
-Top-p sampling, also called nucleus sampling, is an improvement on top-k sampling that adapts the number of tokens considered based on the shape of the probability distribution, rather than fixing it at k regardless of context.
+**Top-p sampling** (also called **nucleus sampling**) adapts to how confident the model is.
 
-The mechanism is elegant: instead of selecting the top k tokens, you select the smallest set of tokens whose combined probability exceeds threshold p. You're sampling from the "nucleus" of probability mass. If p is set to 0.9, you find the smallest set of tokens that together have a 90% probability of being the next token, and you sample from that set.
+Instead of keeping a fixed number of tokens, it keeps the **smallest set of tokens whose probabilities add up to at least p** (for example, 0.9 = 90%), and picks from that set.
 
-This adaptivity is what makes top-p superior to top-k in many situations. When the model is very confident about what comes next — the distribution is peaked with one or two clearly best tokens — the nucleus is small (just those few tokens), and sampling is focused. When the model is uncertain — the distribution is flat, with many tokens being roughly equally likely — the nucleus expands to include more tokens, allowing more variety.
+```text
+Confident case: "The quick brown ___"   (p = 0.9)
+   " fox"  85%   ✅
+   " dog"   6%   ✅   ← running total 91%: stop here
+   " cat"   2%   ❌
+   → only 2 candidates
 
-Consider a concrete example: the model is generating the sentence "The quick brown ___". The most likely word is probably "fox" with a very high probability. The nucleus of 90% probability might contain only a handful of words (fox, dog, cat, bear). Top-k with k=50 would include 50 words, many of which are implausible for this particular context. Top-p gives you a naturally sized set of plausible options.
+Uncertain case: "Tell me something interesting about ___"   (p = 0.9)
+   " space" 6%, " octopuses" 5%, " history" 5%, " the ocean" 4%, ...
+   → may need dozens of candidates to reach 90%
+```
 
-In another context: "Tell me something interesting about ___". Many completions are plausible, and the distribution is flat. The 90% nucleus might contain hundreds of tokens. Top-k with k=50 might be too restrictive, excluding many plausible and interesting directions.
+So when the model is confident, the candidate set is small and focused. When it's uncertain, the set grows to allow variety. That's why top-p is usually preferred over top-k.
 
-Most production LLM deployments use a combination of temperature and top-p sampling. Temperature controls the overall shape of the probability distribution (how peaked vs flat). Top-p then samples from the nucleus of that shaped distribution. Together they provide fine-grained control over the balance between consistency and creativity. Typical production values might be temperature 0.7 with top-p 0.9 for general conversation — enough temperature to produce natural variety while nucleus sampling prevents truly improbable outputs.
+**In practice**, temperature and top-p are often used together:
+
+- **Temperature** shapes the overall probabilities (sharper or flatter).
+- **Top-p** then cuts off the long tail of unlikely tokens.
+
+A common general-purpose starting point is **temperature 0.7 with top-p 0.9**. Many providers recommend adjusting **either** temperature **or** top-p, not both at once, so you can tell which change had which effect.
 
 ---
 
 ## 13. Hallucinations
 
-Hallucinations in language models are one of the most important concepts to understand because they represent the primary failure mode that makes LLMs unreliable for high-stakes applications. A hallucination is when the model generates something that is confident, fluent, and plausible-sounding but factually wrong or entirely fabricated.
+A **hallucination** is when a model produces something that sounds **confident, fluent, and plausible**, but is **wrong or completely made up**. It's the main reason LLMs can't be trusted blindly in high-stakes situations.
 
-The word "hallucination" is well-chosen. Just as a person experiencing a hallucination genuinely perceives something that isn't there — with no awareness that their perception is wrong — a language model generating a hallucination produces the wrong information with the same linguistic confidence it would apply to correct information. There's no verbal flag that says "I'm less sure about this part." The model generates false information the same way it generates true information.
+The tricky part: a hallucinated answer **looks exactly like a correct one**. There's no change in tone, no "I'm less sure about this bit." The model writes false information the same way it writes true information.
 
-Understanding why hallucinations happen requires understanding what language models actually learn. They're trained to produce statistically likely, contextually appropriate text. They learn the patterns, style, and typical content of the text they were trained on. They don't have a separate "truth verification" mechanism that checks whether what they're about to generate is actually true. When generating a response about a historical figure, the model isn't retrieving facts from a database — it's producing text that is statistically consistent with the patterns of text about historical figures it saw during training. If those patterns are incomplete or if the question pushes the model beyond its reliable knowledge, it fills the gap with plausible-sounding content rather than acknowledging uncertainty.
+**Why does it happen?** Remember what the model is trained to do: **produce likely-sounding text**. It has no built-in fact-checker and no database lookup. When asked about something it knows well, likely text and true text usually match. When asked about something obscure, recent, or very specific, it still produces likely-**sounding** text, filling gaps with plausible guesses rather than saying "I don't know."
 
-The scale at which LLMs are trained means they've absorbed enormous amounts of factual information, and most of the time that information is reliable. But the training data is finite, has a cutoff date, and isn't uniformly accurate. For well-covered topics in the training data, the model is usually reliable. For obscure topics, recent events, very specific facts (exact statistics, specific citations), or questions that require precise numerical reasoning, hallucinations become much more common.
+**Hallucinations follow patterns.** They're most common with:
 
-Hallucinations are not random. They tend to follow patterns: fabricated citations that sound plausible (a real-sounding paper title, a real author's name, a credible journal — but the specific paper doesn't exist), plausible but wrong statistics (a study showing "roughly 70%" when the real number is very different), confident answers about very specific details that the model can't reliably know. The model produces text that looks like the kind of thing an authoritative source would say, because it's learned the patterns of authoritative text.
+| Pattern | Example |
+|---|---|
+| **Fake citations** | A real-sounding paper title, by a real researcher, in a real journal, but the paper doesn't exist |
+| **Specific numbers** | "A 2019 study found 73% of users..." when no such study exists |
+| **Recent events** | Anything after the model's training cutoff |
+| **Obscure details** | Minor historical figures, niche product specs, a small company's policies |
+| **Your private information** | Your company's internal processes, which it has never seen |
 
-The primary mitigation strategies are: retrieval augmentation (grounding the model in verified documents), acknowledgment of uncertainty (training the model to say "I'm not sure" when appropriate), verification pipelines (checking LLM outputs against authoritative sources), and maintaining human review for high-stakes decisions.
+**How to reduce them:**
+
+- **Ground the model in real sources** with RAG (Week 7), and tell it to answer only from those sources.
+- **Allow "I don't know."** Explicitly tell the model it's fine to say it doesn't know.
+- **Ask for citations**, so claims can be checked.
+- **Verify automatically** against trusted data, and monitor in production (Week 10's guardrails and groundedness checks).
+- **Keep humans in the loop** for high-stakes decisions (medical, legal, financial).
 
 ---
 
 ## 14. Inference vs Training
 
-Training and inference are the two distinct phases of a machine learning model's life, and they're completely different in terms of what's happening computationally, what resources are required, and how long they take.
+A model's life has two very different phases.
 
-**Training** is the process of teaching the model. During training, the model processes enormous amounts of data and adjusts its internal parameters — the billions of numerical weights that determine how it responds to any given input — to get better at predicting the next token. Training is enormously expensive: it requires thousands of specialized GPU or TPU chips running for weeks or months, consuming megawatts of power. Training GPT-4 reportedly cost tens of millions of dollars in compute alone. Training is a one-time (or infrequent) event: you train the model once (or periodically update it), and then the resulting model weights are fixed.
+| | **Training** | **Inference** |
+|---|---|---|
+| **What happens** | The model learns by adjusting its parameters (weights) | The finished model is **used** to answer requests |
+| **How often** | Rarely: once, or occasionally to update | Constantly: every time anyone sends a message |
+| **Compute** | Enormous: thousands of GPUs for weeks or months | Much less per request, but happens billions of times |
+| **Cost** | Tens to hundreds of millions of dollars for frontier models (GPT-4's training reportedly cost over $100 million) | Paid per request, or per GPU-hour if you self-host |
+| **Example** | A lab training a new model | You chatting with an assistant, or your app calling an API |
 
-During training, the model computes gradients — mathematical measures of how much each parameter contributed to each error — and uses those gradients to update the parameters in the direction that reduces error. This process of computing gradients requires storing intermediate activations from the forward pass (the pass through the network to make a prediction) so they can be used during the backward pass (the pass to compute how to update parameters). This storage requirement roughly doubles the memory needed during training compared to inference.
+**Training in a bit more detail.** The model reads huge amounts of text, predicts the next token, and checks how wrong it was. Then it calculates **gradients** (how much each parameter contributed to the error) and nudges every parameter to be slightly less wrong. Repeat trillions of times.
 
-**Inference** is using the trained model to make predictions — running the model on new inputs to get outputs. Inference is what happens when you send a message to Claude or ChatGPT and get a response. Inference uses the fixed, trained parameters to process your input and generate output. Inference is much cheaper than training because you're doing one forward pass (no backward pass needed, no gradient computation, no parameter updates), but at scale it still represents significant computational cost because you're running it billions of times per day across millions of users.
+Training needs **far more memory** than inference. Besides the weights themselves, it must store the gradients, the optimizer's extra state, and intermediate results from each step. Altogether, training can need several times more memory per parameter than just running the model.
 
-The hardware requirements differ between training and inference. Training requires massive compute for the backward pass and gradient computation. Inference requires fast response times and throughput. Training is typically done on clusters of high-end GPUs like A100s or H100s. Inference can be done on a wider range of hardware, including consumer GPUs, specialized inference chips, and even CPUs for smaller models (though slowly).
+**Inference** only runs the model forward: no gradients and no updates. That's why one inference request is cheap compared to training. But at the scale of millions of users, inference becomes a huge ongoing cost, which is why serving efficiency matters so much (Week 13).
 
-Quantization is a technique specifically for making inference more efficient. During training, models use 32-bit or 16-bit floating-point numbers for precision. For inference, the weights can often be compressed to 8-bit or even 4-bit integers with relatively small accuracy loss, dramatically reducing memory requirements and speeding up inference. A model that requires 80GB of GPU memory in its original form might run in 20GB after 4-bit quantization.
+**Quantization** makes inference cheaper. Models are usually trained with 16-bit or 32-bit numbers. For inference, weights can often be stored with **8-bit or 4-bit** numbers instead, with only a small quality loss:
+
+```text
+70-billion-parameter model:
+  16-bit  → ~140 GB of GPU memory just for weights
+   8-bit  → ~70 GB
+   4-bit  → ~35 GB   (fits on far cheaper hardware)
+```
 
 ---
 
 ## 15. Foundation Models
 
-A foundation model is a large, general-purpose model trained on vast amounts of broad data that can be adapted to a wide range of downstream tasks. The term was coined in 2021 by researchers at Stanford to describe a specific phenomenon: models that are so capable and general that they serve as the foundation for many other specialized applications.
+A **foundation model** is a large, general-purpose model trained on very broad data, which can then be **adapted** to many different tasks. The term was coined by Stanford researchers in 2021.
 
-Before foundation models, the standard approach to machine learning was task-specific. If you wanted a model to classify spam emails, you collected spam email data, trained a model specifically for that task, and used it only for that task. If you then wanted a model to summarize news articles, that was a completely separate project: collect summarization training data, train a new model, deploy separately. Every new task required starting over.
+**Before foundation models:** every task needed its own model. A spam filter was one project, with its own data and training. A news summarizer was a completely separate project. Every new task started from scratch.
 
-Foundation models change this completely. A foundation model is trained on an extremely broad dataset — typically a substantial fraction of all text available on the internet, plus books, code, scientific papers, and more — developing general language understanding that transfers to specific tasks. You can then take this foundation and adapt it to your specific use case with far less task-specific data and compute than would be required to build a specialized model from scratch. This adaptation process is called fine-tuning.
+**With foundation models:** one model is trained once on a huge, broad dataset (web text, books, code, scientific papers). It develops general skills: understanding language, following instructions, basic reasoning, and broad world knowledge. Then you **adapt** it to your task, in one of three main ways:
 
-The reason foundation models work so well is that general language understanding provides enormous leverage for specific tasks. A foundation model that truly understands language — can parse complex sentences, understands logical relationships, knows about the world — needs relatively little additional training to understand specific domains or formats. A medical AI doesn't need to learn what language is from scratch; it just needs to learn the specific terminology, formats, and reasoning patterns of medicine on top of the language understanding it already has.
+| Method | How it works | Effort | Covered in |
+|---|---|---|---|
+| **Prompting** | Describe the task, and maybe give examples | Lowest | This week |
+| **RAG** | Give the model your own documents at question time | Medium | Week 7 |
+| **Fine-tuning** | Continue training the model on your own examples | Highest | Week 14 |
 
-Foundation models also exhibit emergent capabilities — abilities that appear when models reach a certain scale that weren't present in smaller models and weren't explicitly trained for. Reasoning step-by-step, solving novel math problems, writing code in languages not explicitly represented in training, translating between languages never explicitly paired in training — these capabilities emerged at scale without being specifically designed.
+**Why it works:** general language understanding transfers. A medical assistant doesn't need to learn what language is from scratch. It only needs medical knowledge and conventions on top of what the foundation model already understands.
 
-The "foundation" metaphor is apt: foundation models are the base layer on which applications are built. GPT-4, Claude, Gemini, and Llama 3 are all foundation models. Applications like GitHub Copilot, customer service chatbots, and document analysis systems are built on top of them, either by fine-tuning or by carefully designing prompts that direct the foundation model's general capabilities toward specific tasks.
+**Emergent abilities.** As models get larger, some abilities appear that weren't explicitly trained, such as multi-step reasoning, writing code, or translating between language pairs rarely seen together. Researchers still debate exactly how sudden these jumps are, but the broad pattern, that scale unlocks new capabilities, is well established.
 
----
-
-## 16. Open-source vs Closed-source Models
-
-The distinction between open-source and closed-source large language models is one of the most consequential choices when building AI systems, with significant implications for cost, capability, privacy, control, and risk.
-
-**Closed-source models** (also called proprietary models) are developed and maintained by companies that don't release the model weights or training code publicly. GPT-4 from OpenAI, Claude from Anthropic, and Gemini from Google are all closed-source. You can access their capabilities only through APIs or approved interfaces. The companies control who can use them, under what terms, at what prices, and can change or discontinue access at any time.
-
-The advantages of closed-source models are significant. These companies have invested billions of dollars and assembled teams of hundreds of researchers, enabling them to train models at scales that produce capabilities that still exceed what open-source alternatives can match at the frontier. The infrastructure for training, safety evaluation, and deployment is mature. Usage is simple — you call an API and get responses without managing any infrastructure. Updates and improvements happen automatically. Safety research and alignment work is deeply integrated into the model development process.
-
-The disadvantages are also significant. You're dependent on a third party. Pricing is set by the provider and can change. Your data (prompts and responses) passes through the provider's infrastructure, which creates privacy concerns for sensitive applications. You can't modify the model's behavior beyond what the API allows. Service can be discontinued or terms of service can change. And there are limits on how much you can customize or fine-tune the model.
-
-**Open-source models** (more accurately called open-weight models, since training code and data aren't always included) are models where the trained weights are publicly released, allowing anyone to download and run them. Llama 3 from Meta, Mistral from Mistral AI, Falcon from TII, and Phi from Microsoft are prominent examples. You can run these models on your own hardware, modify them, fine-tune them on your own data, and integrate them however you want without ongoing per-token costs.
-
-The advantages of open-source models are substantial for the right use cases. Complete privacy — your data never leaves your infrastructure. No ongoing API costs — once you have the hardware, running the model is essentially free. Full customization — you can fine-tune the model on your own data to specialize it for your use case. No dependency on a third party for availability. The ability to run air-gapped (completely offline), which is essential for sensitive industries like defense and healthcare.
-
-The disadvantages are real. Running large open-source models requires significant infrastructure — high-end GPUs with large amounts of GPU memory. The operational burden of managing model serving, scaling, and reliability falls on you. Current frontier open-source models still lag behind the very best closed-source models on many capability benchmarks, though the gap has been narrowing. Safety evaluation is your responsibility — open-source models don't have the same guardrails built in by default.
-
-The right choice depends entirely on your situation. For rapid prototyping and applications where capability is paramount and privacy isn't a concern, closed-source APIs are fast and powerful. For production applications with sensitive data, cost sensitivity at scale, deep customization requirements, or regulatory constraints on data leaving your infrastructure, open-source models are often the better path. Many mature AI teams use both — closed-source for tasks where frontier capability matters, open-source for tasks where privacy, cost, or customization are more important than maximum capability.
+GPT, Claude, Gemini, Llama, Mistral, Qwen, and DeepSeek are all foundation models. Products like coding assistants, customer service bots, and document analyzers are built **on top** of them.
 
 ---
 
-The connecting thread through all of them is this: generative AI represents not just a new type of software but a genuinely new paradigm for how machines interact with human knowledge and language. The Transformer architecture and attention mechanism gave machines a new way to process sequential information at scale. Tokenization and embeddings gave machines a way to represent language as mathematics. Training and inference separate the learning phase from the application phase. Temperature and sampling give us control over the balance between reliability and creativity. And understanding the limitations — hallucinations, context window constraints, the open vs closed tradeoffs — is what separates engineers who build reliable AI systems from engineers who build impressive demos that break in production.
+## 16. Open-weight vs Closed Models
+
+One of the biggest choices when building with LLMs is whether to use a **closed (proprietary)** model through an API, or an **open-weight** model you run yourself.
+
+**Closed models** (for example, OpenAI's GPT models, Anthropic's Claude, Google's Gemini): the company keeps the model weights private. You use the model **only through their API** or apps, under their terms and prices.
+
+**Open-weight models** (for example, Meta's Llama, Mistral, Alibaba's Qwen, DeepSeek, Google's Gemma, OpenAI's gpt-oss): the trained **weights are published**, so anyone can download and run them. They're often called "open-source," but "**open-weight**" is more accurate. Usually the weights are released, but not the full training data or code. And **licenses vary**: some are very permissive, while others restrict certain commercial uses. Always read the license.
+
+| | **Closed (API)** | **Open-weight (self-hosted)** |
+|---|---|---|
+| **Capability** | Usually the strongest at the frontier | Close behind, and the gap has narrowed a lot |
+| **Getting started** | Very easy: get an API key and call it | You need GPUs and serving software |
+| **Data privacy** | Your data goes to the provider (under their data policies) | Data never leaves your infrastructure |
+| **Cost model** | Pay per token | Pay for hardware; no per-token fee |
+| **Customization** | Limited to what the API offers | Full control, including fine-tuning |
+| **Offline / air-gapped** | ❌ | ✅ Essential for some defense, health, and government uses |
+| **Operations** | The provider handles scaling and uptime | You handle scaling, uptime, and upgrades |
+| **Safety controls** | Built in by the provider | Your responsibility to add guardrails |
+
+**How to choose:**
+
+- **Prototyping, or when you need top capability** → closed APIs are fast and powerful.
+- **Sensitive data, strict regulations, very high volume, or deep customization** → open-weight models are often the better fit.
+- **Many mature teams use both:** closed models where frontier capability matters, and open-weight models where privacy, cost, or control matter more.
+
+You'll call both kinds on the next page: closed models through provider APIs, and open-weight models locally with Ollama or at scale with vLLM. Week 13 goes deeper into serving open-weight models on GPUs.
+
+---
+
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **AI → ML → DL → GenAI** | From hand-written rules, to learned rules, to learned features, to creating content |
+| **Transformer** | Processes all tokens at once, and scales extremely well |
+| **Attention** | Each token decides which other tokens matter most to it |
+| **Tokens** | The chunks models read, and the unit of cost and limits (about ¾ of a word) |
+| **Embeddings** | Numbers that capture meaning, where similar meanings are close together |
+| **Positional encoding** | Tells the model the order of tokens |
+| **Context window** | The model's working memory; bigger isn't automatically better |
+| **Prompt completion** | Everything is "predict the next token" |
+| **Generation** | One token at a time; prefill then decode |
+| **Temperature / top-k / top-p** | Control the balance between consistent and creative |
+| **Hallucinations** | Confident but wrong; reduce them with grounding and verification |
+| **Training vs inference** | Learn once (very expensive), use constantly (cheap per request) |
+| **Foundation models** | One general model, adapted by prompting, RAG, or fine-tuning |
+| **Open-weight vs closed** | Control and privacy vs. convenience and top capability |
+
+The key idea: **an LLM is a very capable next-token predictor.** Understanding that one fact explains most of its strengths (fluent, flexible, broadly knowledgeable) and most of its weaknesses (it can't check facts, can't go back, and only knows what's in its training or its prompt).
+
+Next, in **LLM APIs**, we'll put this into practice: calling models from OpenAI, Anthropic, Google, and others from your own code, running open-weight models locally, and managing tokens, streaming, rate limits, and cost.

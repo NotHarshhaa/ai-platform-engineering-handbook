@@ -5,336 +5,635 @@ weight: 30
 toc: true
 ---
 
+## The Big Picture First
+
+The first two pages this week covered how an ML platform fits together and how to release changes safely. This page covers how to **protect** it.
+
+ML platforms are attractive targets. They hold sensitive **training data**, valuable **models**, powerful **cloud credentials**, and **pipelines** that can deploy straight to production. A single leaked key or compromised dependency can expose all of it.
+
+A helpful analogy is securing a building:
+
+| Building security | Platform security | Section |
+|---|---|---|
+| Security built into the design, not added after construction | **DevSecOps** | 1 |
+| Checking deliveries before they come in | **Secure CI/CD, image scanning, supply chain** | 2, 10, 11 |
+| Sturdy rooms with minimal access | **Container and Kubernetes hardening** | 3, 4 |
+| Badges that open only certain doors | **RBAC, network policies, access control** | 5, 6, 14 |
+| A safe for keys, with a log of who opened it | **Secrets management, Vault** | 7, 8 |
+| Written rules that are enforced automatically | **Policy as code** | 9 |
+| A list of everything in the building | **SBOM** | 12 |
+| CCTV and visitor logs | **Audit logging and compliance** | 13 |
+| Checking every badge at every door, every time | **Zero Trust** | 15 |
+
+You've already met some of these ideas: container security, defense in depth, and SBOMs in Week 1, and policy and secrets tools alongside Terraform and IDPs in Week 4. This page brings them together for an ML platform.
+
+---
+
 ## 1. DevSecOps Principles
 
-Let's start with how security used to work, because understanding the old way makes the new way make sense.
+**The old way:** security was a **final phase**. Developers built for months, then a separate security team reviewed everything just before release, found problems, and sent it back. It was slow and expensive, and created friction: developers saw security as a blocker, and security saw developers as careless. Fixing problems that late is also far more expensive than catching them early.
 
-In traditional software development, security was treated as a phase that happened at the end. Developers would build a feature or an entire product over months, and then right before release, a separate security team would review it, find vulnerabilities, and send it back to be fixed. This was slow, expensive, and adversarial. Developers resented security teams for blocking releases. Security teams resented developers for building insecure systems and throwing them over the wall at the last minute. And because fixing security issues late in development is vastly more expensive than catching them early, this approach produced a lot of insecure software shipped to production.
+**DevSecOps** puts **"Sec" into DevOps**: security becomes a **continuous practice built into every step**, from writing code to running it in production, and it's **everyone's** responsibility.
 
-DevSecOps is the philosophy that security is not a phase at the end — it is a continuous practice woven into every step of development and operations, from the moment someone writes a line of code to the moment it runs in production.
+```text
+Old:     Plan → Code → Build → Test → [SECURITY REVIEW] → Release   (late, slow, painful)
 
-The "Sec" in DevSecOps is literally inserted into DevOps, which is intentional. Security becomes everyone's responsibility, not just a dedicated security team's problem. Developers write secure code because they have tools and guardrails that catch insecure patterns as they code. CI/CD pipelines automatically scan for vulnerabilities before anything gets deployed. Infrastructure is configured securely by default. Operations teams monitor for security events in production the same way they monitor for performance problems.
+DevSecOps:
+         Plan → Code → Build → Test → Release → Operate
+          🔒     🔒      🔒      🔒       🔒        🔒      (checks at every step)
+```
 
-The principles that guide DevSecOps in practice:
+The core principles:
 
-**Shift left** means moving security checks as early in the development process as possible. "Left" refers to the left side of the development timeline. Catching a SQL injection vulnerability in a developer's IDE as they type costs almost nothing to fix. Catching it in a security audit after deployment costs enormous time and reputational risk. Tools like static analysis scanners (SAST), dependency vulnerability checkers, and pre-commit hooks that enforce secure coding patterns shift security all the way left to the developer's laptop.
+| Principle | Meaning | Example |
+|---|---|---|
+| **Shift left** | Catch problems as **early** as possible ("left" on the timeline) | Secret scanning in a pre-commit hook; security linting in the IDE |
+| **Security as code** | Policies and controls live in version-controlled code | Firewall rules, access policies, and compliance checks in Git |
+| **Automation over manual gates** | Checks run automatically in pipelines | Block a deployment if an image has critical vulnerabilities |
+| **Continuous monitoring** | Security doesn't stop at deployment | Watch production for suspicious access and newly found vulnerabilities |
 
-**Security as code** means security policies, configurations, and controls are written as code in version-controlled repositories, not maintained as manual processes or tribal knowledge. Network firewall rules are code. Access control policies are code. Audit requirements are code. This means they can be reviewed, tested, versioned, and deployed the same way application code is.
+Why "shift left" matters: fixing a SQL injection bug while you're typing costs seconds. Fixing it after an attacker has used it costs incident response, customer trust, and possibly fines.
 
-**Automation over manual gates** means security checks happen automatically in pipelines, not through manual review processes that create bottlenecks. A pipeline that automatically scans container images for known vulnerabilities and blocks deployment if critical ones are found is faster and more reliable than a security team manually reviewing images on a schedule.
+**For ML systems, there's more to protect:**
 
-**Continuous monitoring** means security doesn't stop at deployment. Production systems are continuously monitored for suspicious behavior, anomalous access patterns, and new vulnerabilities in deployed dependencies.
+- **Training data** is often sensitive (personal or financial data), so it needs access control and audit trails.
+- **Models** are valuable intellectual property, and can be stolen or tampered with.
+- **Inference APIs** are an attack surface, open to abuse, data extraction, or malicious inputs.
+- **Data pipelines** move sensitive data, which needs encryption and access control throughout.
 
-For ML systems, DevSecOps has unique dimensions. Your training data is a sensitive asset that needs access controls and audit trails. Your models themselves can be intellectual property that needs protection. Your inference APIs are attack surfaces. Your data pipelines move sensitive data that needs encryption and access control throughout. Security isn't an add-on — it's built into every layer from the start.
+(Week 12 covers AI-specific attacks, such as prompt injection, data poisoning, and model theft, in depth.)
 
 ---
 
 ## 2. Secure CI/CD Pipelines
 
-Your CI/CD pipeline is the automated highway that takes code from a developer's laptop to production. Because it has broad access — it can deploy to production, access secrets, modify infrastructure — it is also one of the highest-value attack targets in your entire system. A compromised CI/CD pipeline means an attacker can deploy anything they want to your production environment.
+Your CI/CD pipeline is the automated highway from a developer's laptop to production. It can deploy code, read secrets, and change infrastructure, which makes it one of the **most valuable targets** in the whole system. **Whoever controls the pipeline can deploy anything to production.**
 
-Understanding how to secure the pipeline means understanding each stage and what can go wrong.
+Here's what to secure at each stage:
 
-**Source code security** is the first stage. When a developer pushes code, the pipeline starts. At this point you need to verify: is this code coming from an authorized person? Is it going through the proper review process? Are there secrets accidentally committed in the code — API keys, passwords, tokens embedded in source files? Tools like GitGuardian or truffleHog scan every commit for accidentally committed secrets. Required code reviews and branch protection rules prevent anyone from pushing directly to the main branch and bypassing review.
+```text
+Commit ─► Dependencies ─► Code scan ─► Build image ─► Scan image ─► Sign ─► Deploy
+  │            │              │                          │           │        │
+secrets     known CVEs      SAST                       CVEs       proof of  minimal
+scanning    & malicious                                           origin    credentials
+            packages
+```
 
-**Dependency security** is often overlooked but critically important. Your application depends on dozens or hundreds of open-source libraries. Any of those libraries could have known vulnerabilities, or could be a malicious package designed to look like a legitimate one (a supply chain attack). Your pipeline should automatically run dependency scanning tools — Snyk, OWASP Dependency-Check, Dependabot — that check every dependency against databases of known vulnerabilities (CVEs) and block the pipeline if high-severity issues are found.
+| Stage | What to check | Example tools |
+|---|---|---|
+| **Source code** | Only reviewed code reaches `main`; no secrets committed | Branch protection, required reviews, Gitleaks, TruffleHog, GitHub secret scanning |
+| **Dependencies** | Libraries with known vulnerabilities (CVEs), or malicious packages | Dependabot, Snyk, OWASP Dependency-Check, `pip-audit` |
+| **Static analysis (SAST)** | Risky code patterns: SQL injection, unsafe deserialization, hardcoded credentials | Semgrep, CodeQL, Bandit (Python) |
+| **Container images** | Vulnerable OS packages and libraries inside the image | Trivy, Grype, Snyk Container |
+| **Artifact signing** | Prove the artifact came from your pipeline, and wasn't altered | Sigstore / Cosign |
 
-**Static Application Security Testing (SAST)** analyzes your code without running it, looking for security vulnerabilities like SQL injection patterns, insecure deserialization, hardcoded credentials, use of deprecated cryptographic algorithms. This runs automatically in the pipeline and fails the build if critical issues are found.
+**Pipeline credentials are the crown jewels:**
 
-**Container image security** — after building your Docker image, scan it for vulnerabilities before pushing to your registry. Tools like Trivy, Snyk Container, or Clair scan every layer of the image for known vulnerable packages. A clean application might be running on a base image with 47 known vulnerabilities. The pipeline catches this before the image ever runs in production.
+- **Never** put credentials in pipeline config files or repositories. Store them in a secrets manager, or the CI system's encrypted secrets.
+- **Prefer short-lived credentials.** Many CI systems can use **OIDC federation**: the pipeline proves its identity to the cloud provider and gets a temporary token, so there's no long-lived key to leak.
+- **Least privilege per job:** the job that runs unit tests doesn't need production deployment rights.
 
-**Pipeline credentials and secrets** are the most sensitive aspect of pipeline security. Your pipeline needs credentials to deploy to Kubernetes, push to registries, access cloud resources. These credentials must never be stored in the pipeline configuration files themselves or in code repositories. They must be stored in a dedicated secrets management system (Vault, AWS Secrets Manager, GitHub Encrypted Secrets) and injected into the pipeline at runtime. Pipeline jobs should run with the minimum credentials necessary for their specific task — the job that runs tests doesn't need production deployment credentials.
+**Pipeline isolation:** run each job in a **fresh, temporary (ephemeral) runner** that's destroyed afterwards. On shared, long-lived runners, one job can interfere with another, or read leftover credentials.
 
-**Pipeline isolation** means each pipeline job runs in an isolated, ephemeral environment. Not a shared server where jobs from different pipelines run simultaneously and might interfere with each other or access each other's credentials. Ephemeral runners that spin up fresh for each job and terminate after ensure no state bleeds between jobs.
+Here's what a security stage might look like in a GitHub Actions workflow:
 
-**Artifact signing** means after you build a container image or package, you cryptographically sign it. Downstream steps in the pipeline and your deployment infrastructure verify the signature before using the artifact. This ensures that an artifact built by your pipeline hasn't been tampered with between build and deployment.
+```yaml
+- name: Scan image for vulnerabilities
+  uses: aquasecurity/trivy-action@master   # in real pipelines, pin a specific version
+  with:
+    image-ref: registry.example.com/fraud-model:${{ github.sha }}
+    severity: CRITICAL,HIGH
+    exit-code: "1"        # fail the pipeline if critical/high vulnerabilities are found
+```
 
 ---
 
 ## 3. Container Security Hardening
 
-Containers are the fundamental unit of deployment in modern ML systems. Every model server, every data pipeline component, every API runs in a container. By default, containers are more secure than running software directly on a shared server, but "more secure by default" is not the same as "secure." Hardening means taking deliberate steps to reduce the attack surface of your containers.
+Almost every part of a modern ML system runs in a **container**. Containers give some isolation by default, but **"isolated by default" is not "secure."** Hardening means deliberately shrinking what an attacker could do if they got in.
 
-**Run as non-root** is the single most important container security practice. By default, many Docker containers run as the root user inside the container. If an attacker exploits a vulnerability in your application and gets code execution inside the container, running as root gives them much more capability — they can read any file, modify system configuration, and potentially escape the container entirely. Running as a non-privileged user limits what an attacker can do even if they achieve code execution.
+**Run as non-root.** This is the single most important practice. Many images run as **root** by default. If an attacker exploits your app and runs code inside the container, root makes it far easier to do damage, or even escape to the host.
 
-In practice this means your Dockerfile explicitly creates and switches to a non-root user: `RUN adduser --disabled-password appuser && USER appuser`. And your Kubernetes pod spec enforces this: `securityContext: runAsNonRoot: true`.
+```dockerfile
+FROM python:3.12-slim
+RUN useradd --create-home --uid 10001 appuser
+WORKDIR /app
+COPY --chown=appuser:appuser . .
+RUN pip install --no-cache-dir -r requirements.txt
+USER appuser                 # everything after this runs as a non-root user
+CMD ["python", "serve.py"]
+```
 
-**Read-only filesystem** means the container's filesystem is mounted as read-only. Your application can only write to specific volumes explicitly mounted for that purpose. If malware gets into your container and tries to write malicious files or modify system binaries, it can't. The constraint also forces good application design — if your application needs to write files, you have to explicitly decide where and mount a volume, rather than having it write files in random places implicitly.
+And enforce it in Kubernetes, together with the other hardening settings below:
 
-**Drop capabilities** — Linux capabilities are a fine-grained system of root privileges. Rather than "root can do everything," capabilities let you grant specific abilities: `CAP_NET_BIND_SERVICE` allows binding to privileged ports, `CAP_SYS_ADMIN` allows various administrative operations, etc. By default, containers get a set of capabilities they almost certainly don't need. You should drop all capabilities and add back only what's specifically required. Most application containers need zero Linux capabilities.
+```yaml
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+```
 
-**Minimal base images** mean starting from the smallest possible base image, not a full Ubuntu or CentOS with hundreds of installed packages. Distroless images contain only your application and its runtime dependencies — no shell, no package manager, no debugging tools. Less software means fewer potential vulnerabilities. If there's no bash shell in the container, an attacker who gains code execution can't easily run shell commands. Google's Distroless images and Alpine Linux are popular choices for minimal base images.
+What each setting does:
 
-**No privileged containers** — a privileged container has essentially all the capabilities of the host machine. Never run privileged containers in production. There is almost never a legitimate reason for a model serving container or data pipeline to need privileged mode.
+| Practice | Why it matters |
+|---|---|
+| **Non-root user** | Limits what an attacker can do after breaking in |
+| **Read-only root filesystem** | Malware can't write files or modify binaries; the app writes only to specific mounted volumes |
+| **Drop all Linux capabilities** | Capabilities are fine-grained pieces of root's power; most apps need **none** of them |
+| **No privilege escalation** | Processes can't gain more privileges than they started with |
+| **Never run privileged containers** | A privileged container has almost full control of the host machine |
+| **Minimal base images** | Less software means fewer vulnerabilities. **Distroless** images have no shell or package manager at all, so an attacker can't easily run commands |
+| **Resource limits** | One runaway container can't starve the whole node |
+| **Trusted images, pinned by digest** | Pull only from your own vetted registry. Use digests (`image@sha256:...`), which never change, instead of tags like `:latest`, which can be moved to a different image |
 
-**Resource limits** — always set CPU and memory limits on containers. Without limits, a single misbehaving container can consume all resources on a node, starving other containers. With limits, Kubernetes kills and restarts containers that exceed their memory allocation and throttles CPU-greedy containers, maintaining predictable behavior across the cluster.
-
-**Image provenance** — only run images from trusted registries that you control or have vetted. Never pull images directly from public Docker Hub in production without first scanning them and promoting them through your own private registry. Use image digests (immutable SHA256 references) rather than tags (mutable — someone can push a new image with the same tag) to ensure you're running exactly the image you built and tested.
+**For ML images specifically:** they're often huge (CUDA, PyTorch, and many dependencies), which means more packages that might be vulnerable. Use **multi-stage builds** so build tools don't end up in the final image, and scan them regularly.
 
 ---
 
 ## 4. Kubernetes Security Best Practices
 
-Kubernetes is powerful and flexible, which means it has many places where security can go wrong if you're not deliberately careful. Kubernetes security is about configuring the platform correctly so that the defaults protect you rather than expose you.
+Kubernetes is powerful and flexible, which means there are many places for security to go wrong. Kubernetes security means **configuring the platform so its defaults protect you**.
 
-**API server security** — the Kubernetes API server is the control plane, the master switch for everything in your cluster. It must be protected aggressively. Access to the API server should require strong authentication (certificates or OIDC tokens, not basic passwords). The API server should not be exposed to the public internet — it should only be accessible from your private network or through a VPN. Every action against the API server is audited.
+| Area | Best practice |
+|---|---|
+| **API server** | The control center for the whole cluster. Require strong authentication (certificates or OIDC via your identity provider), keep it **off the public internet**, and enable **audit logging** |
+| **RBAC** | Grant each user and service exactly the permissions it needs, and nothing more (Section 5) |
+| **Network policies** | By default, **every pod can talk to every other pod**. Restrict this (Section 6) |
+| **Pod Security Admission** | Enforce the built-in `baseline` or `restricted` profiles per namespace, blocking root, privileged containers, and similar. (It replaced the older, removed PodSecurityPolicy.) |
+| **Secrets** | Kubernetes Secrets are only **base64-encoded, not encrypted** by default. Enable encryption at rest, or use an external secrets manager (Section 7) |
+| **Nodes** | Use minimal, hardened node operating systems (e.g. Bottlerocket, Flatcar, Talos), keep them patched, and secure the kubelet API |
+| **Namespaces** | Separate teams, environments, and sensitivity levels. Combined with RBAC and network policies, namespaces become real security boundaries |
 
-**RBAC (Role-Based Access Control)** — who is allowed to do what in your Kubernetes cluster? By default, service accounts have broad permissions they don't need. RBAC lets you define exactly what each user, service, and pipeline job is allowed to do — this pod can only list and get pods in namespace X, it cannot create, delete, or access other namespaces. Apply the principle of least privilege: every entity gets exactly the permissions it needs and nothing more. We'll cover RBAC design in depth in the next section.
+Enforcing Pod Security Standards on a namespace takes just a label:
 
-**Network policies** — by default, every pod in a Kubernetes cluster can talk to every other pod across all namespaces. This is terrible from a security perspective. Network policies are rules that restrict which pods can communicate with which other pods. Your model serving pods should only accept traffic from the API gateway. Your training pods should only reach the feature store, not production databases. We'll cover this in detail in the Network Policies section.
-
-**Pod security** — Kubernetes allows you to enforce security standards on pods at the cluster level. Pod Security Admission (the modern replacement for PodSecurityPolicy) lets you define baseline or restricted profiles that pods must comply with — enforcing non-root execution, read-only filesystems, no privileged containers — automatically across namespaces.
-
-**Secrets management** — Kubernetes has a built-in Secret resource, but by default Secrets are stored in etcd (Kubernetes' data store) as base64-encoded text, which is not encryption. Anyone who can read etcd can read your secrets. You need to enable encryption at rest for Secrets in etcd, or better, use an external secrets management system like Vault and only pull secrets into pods at runtime without ever storing them in Kubernetes Secrets at all.
-
-**Node security** — the nodes (the actual machines) running your Kubernetes workloads also need hardening. Each node runs a kubelet (the node agent) that also has an API — this should require authentication and authorization. Nodes should run minimal operating systems (like Bottlerocket or Flatcar) that have a much smaller attack surface than general-purpose Linux distributions. Node auto-repair and auto-upgrade ensure that OS-level vulnerabilities are patched promptly.
-
-**Namespace isolation** — use Kubernetes namespaces to logically separate workloads. Different teams, different environments (dev/staging/prod), and different security domains get different namespaces. Combined with RBAC and network policies, namespaces create meaningful security boundaries within a single cluster.
+```yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ml-serving
+  labels:
+    pod-security.kubernetes.io/enforce: restricted   # reject pods that break the rules
+```
 
 ---
 
 ## 5. RBAC Design Patterns
 
-RBAC stands for Role-Based Access Control. Rather than assigning permissions directly to individual users (which doesn't scale and is impossible to audit), you define roles that represent a set of permissions, and then assign users or services to roles. The user inherits the permissions of their role.
+**RBAC (Role-Based Access Control)** means you don't give permissions to people one by one. You define **roles** (sets of permissions), then **assign** people and services to roles. It's like job titles: everyone with the "nurse" role can open the medicine cabinet, without each nurse being added individually.
 
-In Kubernetes, RBAC has four key objects. A **Role** or **ClusterRole** defines a set of permissions — what actions (get, list, create, delete, patch) are allowed on what resources (pods, deployments, secrets, configmaps). A **RoleBinding** or **ClusterRoleBinding** assigns a role to a user, group, or service account, granting them those permissions.
+Kubernetes RBAC has four objects:
 
-The distinction between Role and ClusterRole: a Role is scoped to a specific namespace — it only grants permissions within that namespace. A ClusterRole applies cluster-wide, across all namespaces. Use namespace-scoped roles wherever possible and reserve cluster-wide roles for genuinely cluster-wide operations.
+| Object | Scope | Purpose |
+|---|---|---|
+| **Role** | One namespace | Defines permissions **within** that namespace |
+| **ClusterRole** | Whole cluster | Defines permissions **across** all namespaces |
+| **RoleBinding** | One namespace | Gives a Role (or ClusterRole) to a user, group, or service account in that namespace |
+| **ClusterRoleBinding** | Whole cluster | Gives a ClusterRole cluster-wide |
 
-Now let's talk about practical design patterns because the technical primitives are simple, but designing RBAC well is nuanced.
+Example: let a CI pipeline deploy model servers in one namespace, and nothing else:
 
-**Least privilege by default** — every user, service account, and pipeline job starts with zero permissions and gets only what they specifically need. Never start with broad permissions and try to narrow them down — you'll always miss something. The question to ask for every permission: can this entity do its job without this permission? If yes, don't grant it.
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: ml-serving
+  name: model-deployer
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  namespace: ml-serving
+  name: ci-can-deploy
+subjects:
+  - kind: ServiceAccount
+    name: ci-deployer
+    namespace: ml-serving
+roleRef:
+  kind: Role
+  name: model-deployer
+  apiGroup: rbac.authorization.k8s.io
+```
 
-**Separate roles for separate concerns** — rather than one "developer" role that can do everything, create distinct roles for distinct responsibilities. A role for viewing pod logs (read-only, useful for debugging). A separate role for deploying to a specific namespace. A separate role for managing secrets. Users who need multiple capabilities get multiple role bindings. This way, compromising any single credential only exposes the specific permissions of that role.
+**Design patterns that work:**
 
-**Service account roles should be minimal** — the service accounts that your application pods use to talk to the Kubernetes API should have the most minimal permissions of all. A model serving pod almost certainly doesn't need any Kubernetes API access at all — it shouldn't have a service account with any permissions. A deployment controller needs to manage deployments in its namespace — nothing else. Creating overly permissive service accounts is a common mistake that creates serious risk if a pod is compromised.
-
-**Avoid cluster-admin** — the cluster-admin ClusterRole gives complete, unrestricted access to everything in the cluster. In production, essentially nobody should have this role as their regular working role. Even cluster administrators should use it only for specific administrative tasks, with their regular working role being much more restricted.
-
-**Groups over individual bindings** — rather than binding roles to individual users by name, bind them to groups. "All members of the ML-engineers group get the model-deployer role." When someone joins the team, add them to the group. When someone leaves, remove them from the group. You don't have to update dozens of individual role bindings.
-
-**Regular auditing** — periodically review all role bindings and ask: does this person or service still need this permission? Has their role changed? Is there a service account that was created for a one-time task that still has broad permissions? RBAC permissions accumulate over time if not actively managed.
+- **Least privilege by default.** Start from **zero** and add only what's needed. For every permission, ask: "Can it do its job without this?" If yes, don't grant it.
+- **Prefer namespace-scoped roles.** Use cluster-wide roles only for truly cluster-wide tasks.
+- **Separate roles for separate jobs:** a read-only "view logs" role, a "deploy to namespace X" role, a "manage secrets" role. A stolen credential then only exposes one narrow set of permissions.
+- **Minimal service accounts.** A model-serving pod almost never needs to call the Kubernetes API at all. Give it **no** permissions, and disable token mounting (`automountServiceAccountToken: false`).
+- **Avoid `cluster-admin`** for everyday work. Even administrators should use it only for specific tasks.
+- **Bind to groups, not individuals.** "All members of `ml-engineers` get `model-deployer`." When people join or leave, update the group in your identity provider, not dozens of bindings.
+- **Audit regularly.** Permissions pile up over time. Review who still needs what, especially old service accounts created "just for a one-off task."
 
 ---
 
 ## 6. Network Policies
 
-Imagine you're a company with several departments in an office building. Marketing, engineering, finance, HR. By default, anyone in the building can walk into any room and talk to anyone. From a security perspective this is terrible — a visitor who gets into the building can roam everywhere. You want locked doors: marketing can access common areas and the kitchen, engineering can access their floor and the server room, nobody except finance staff can enter the finance department.
+Imagine an office building where **anyone can walk into any room**. A visitor who gets past reception can wander into finance, HR, and the server room. You'd want **locked doors**, with badges that only open the rooms each person needs.
 
-Network policies in Kubernetes are those locked doors. They define which pods are allowed to send network traffic to which other pods and on which ports. Without network policies, any pod in your cluster can send TCP traffic to any other pod on any port. With network policies, you explicitly allow only the communication paths that are necessary.
+By default, a Kubernetes cluster is that open building: **any pod can send traffic to any other pod**, on any port. **Network policies** are the locked doors. They define which pods may talk to which, on which ports.
 
-Here's a concrete ML system example. Your model serving pods need to receive traffic from the API gateway, and they need to call the feature store to get input features. That's it. They should not be able to initiate connections to your training database, your user database, your secrets vault, or any arbitrary internet endpoint. A network policy for model serving pods would say: allow inbound traffic from API gateway pods on port 8080, allow outbound traffic to feature store pods on port 6379, deny everything else.
+**Example:** a model-serving pod should accept traffic only from the API gateway, and call only the feature store:
 
-Network policies are defined as Kubernetes YAML resources that use label selectors to identify the pods they apply to. The policy selects pods with label `app: model-server` and defines ingress rules (who can send to them) and egress rules (where they can send to).
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: model-server-policy
+  namespace: ml-serving
+spec:
+  podSelector:
+    matchLabels: {app: model-server}
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: api-gateway}}
+      ports: [{protocol: TCP, port: 8080}]
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: feature-store}}
+      ports: [{protocol: TCP, port: 6379}]
+    # (in practice, also allow DNS on port 53, or name lookups will fail)
+```
 
-This matters for security because even if an attacker compromises your model serving pod — exploits a vulnerability in your model server code and gains code execution — network policies limit what they can do with that access. They can't reach your training database, they can't exfiltrate data to external servers (if you block arbitrary egress), they can't communicate with other compromised pods to coordinate an attack. The blast radius of a compromised pod is contained.
+**Why it matters:** if an attacker compromises the model server, the policy **limits the blast radius**. They can't reach the training database or the secrets manager, and if you block general internet egress, they can't easily send stolen data out either.
 
-Important note: network policies require a Container Network Interface (CNI) plugin that supports them. Not all CNI plugins do. Calico, Cilium, and Weave all support network policies. The default networking that comes with some Kubernetes distributions does not.
+**Start with "default deny."** In each namespace, add a policy that blocks all traffic, then explicitly allow only the paths you need. New pods start **isolated**, and someone has to consciously decide what they may reach.
 
-**Default deny** is the recommended starting posture. You add network policies to each namespace that deny all ingress and all egress by default, then explicitly add allow policies for the communication paths you actually need. This ensures that any new pod you deploy starts isolated and you have to consciously decide what it's allowed to reach.
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: ml-serving
+spec:
+  podSelector: {}               # applies to every pod in the namespace
+  policyTypes: ["Ingress", "Egress"]
+```
+
+**Important:** network policies only work if your cluster's network plugin (**CNI**) enforces them. **Calico** and **Cilium** do. Some basic setups don't, and there the policies are silently ignored. Check before relying on them.
 
 ---
 
 ## 7. Secret Management Strategies
 
-Every production system has secrets — passwords, API keys, database credentials, TLS certificates, tokens for external services. Managing these secrets is one of the most important and most often mishandled aspects of production security.
+Every production system has **secrets**: passwords, API keys, database credentials, TLS certificates, and tokens. Mishandling them is one of the most common causes of breaches.
 
-The single rule that everything else flows from: secrets must never be stored in source code, in container images, in plain text configuration files, or anywhere that's version-controlled. The moment a secret enters version control, it's potentially exposed forever, even if you delete it later — Git history preserves everything.
+**The golden rule:** secrets must **never** be in source code, container images, plain-text config files, or anything version-controlled. Once a secret enters Git, assume it's exposed **forever**. Deleting it later doesn't remove it from Git history, so it must be **rotated** (replaced).
 
-Let's talk about the spectrum of secret management approaches, from bad to good.
+From worst to best:
 
-**Hardcoded secrets** — the worst approach. Database password written directly in the application code. This gets committed to version control, shared with every developer, and potentially exposed in logs. Never do this.
+| Approach | Verdict | Why |
+|---|---|---|
+| **Hardcoded in code** | ❌ Never | Committed to Git, shared with everyone who can read the code, may appear in logs |
+| **Plain values in Dockerfiles or Kubernetes YAML** | ❌ Wrong | They end up in your GitOps repo; anyone with read access sees them |
+| **Kubernetes Secrets (default)** | ⚠️ Weak | Only **base64-encoded**, which anyone can decode. Anyone with etcd access or broad API access can read them |
+| **Kubernetes Secrets + encryption at rest (KMS)** | ✅ Reasonable | Encrypted in etcd with a cloud KMS key; fine for many teams |
+| **External secrets manager** | ✅✅ Best | One central, audited store, with rotation and fine-grained access |
 
-**Environment variables in plain Dockerfiles or Kubernetes manifests** — slightly better but still wrong. Secrets in your Kubernetes deployment YAML get committed to your GitOps repo. Anyone with read access to that repo has your production database password.
+To see why base64 isn't protection:
 
-**Kubernetes native Secrets** — Kubernetes has a Secret resource. You create a secret in Kubernetes, and pods can mount it as an environment variable or a file. This keeps secrets out of application code and out of deployment manifests. The problem: Kubernetes Secrets are stored in etcd as base64-encoded values (NOT encrypted by default). They're not really secret — anyone with etcd access or broad Kubernetes API access can read them. Without encryption at rest enabled, Kubernetes Secrets are basically just slightly obfuscated environment variables.
+```bash
+$ echo "cGFzc3dvcmQxMjM=" | base64 --decode
+password123
+```
 
-**Kubernetes Secrets with encryption at rest** — significantly better. You configure Kubernetes to encrypt Secrets in etcd using a KMS provider (AWS KMS, Google Cloud KMS). Now secrets in etcd are actually encrypted and only decryptable with the KMS key. This is a reasonable approach for many organizations.
+**External secrets managers** include HashiCorp Vault (next section), AWS Secrets Manager, Google Secret Manager, and Azure Key Vault. Applications **authenticate** to the manager and fetch only the secrets they're allowed to read. The benefits:
 
-**External secrets management** — the gold standard. You use a dedicated secrets manager (Vault, AWS Secrets Manager, Google Secret Manager, Azure Key Vault) as the authoritative store for all secrets. Applications are not configured with secrets directly — instead, they authenticate to the secrets manager at startup and dynamically retrieve the secrets they need. The secrets are never stored anywhere except the secrets manager.
+- **Rotate in one place**, and every application picks up the new value.
+- **Audit:** see exactly who accessed which secret, and when.
+- **Control access** independently of deployments.
 
-The advantage is centralized control: you can rotate secrets in one place and all applications pick up the new values. You can audit exactly who accessed which secret and when. You can grant and revoke access to secrets independently of application deployments.
+**Bridging to Kubernetes:** the **External Secrets Operator** syncs secrets from an external manager into Kubernetes Secrets automatically. Secrets live in Vault (or a cloud manager), but pods consume them the normal Kubernetes way. It also works well with GitOps, because Git only holds a **reference** to the secret, never the secret itself.
 
-For Kubernetes, the External Secrets Operator can sync secrets from external managers into Kubernetes Secrets automatically, giving you the best of both — your secrets live in Vault but pods can consume them as normal Kubernetes Secrets.
-
-**Secret rotation** — secrets that never change become very dangerous over time. If a leaked database password was never rotated, it's still valid indefinitely. Automated secret rotation means your secrets management system periodically generates new credentials, updates the authoritative store, and updates dependent applications. AWS RDS has native support for automated password rotation through Secrets Manager.
+**Rotation:** a secret that never changes becomes more dangerous every day. If it ever leaked, it stays valid forever. **Automated rotation** generates new credentials on a schedule, and updates everything that uses them. (For example, AWS Secrets Manager can rotate Amazon RDS database passwords automatically.)
 
 ---
 
 ## 8. Vault Concepts
 
-HashiCorp Vault is the most widely used dedicated secrets management system in cloud-native environments. Understanding how Vault works conceptually gives you a foundation for understanding any secrets management system.
+**HashiCorp Vault** is one of the most widely used dedicated secrets managers in cloud-native environments. Understanding it gives you the concepts behind almost any secrets system. (Since HashiCorp changed Vault's license in 2023, there's also **OpenBao**, a community-maintained open-source fork with the same core ideas.)
 
-Vault is fundamentally a system for securely storing, accessing, and managing secrets. But what makes it more than just a fancy encrypted database is its sophisticated authentication, authorization, lease, and audit systems.
+Vault is more than an encrypted database. Its power comes from **authentication, policies, dynamic secrets, leases, and auditing**.
 
-**Authentication methods** — before Vault gives you any secret, it must know who you are. Vault supports many authentication methods appropriate for different contexts. In Kubernetes, pods authenticate using their Kubernetes service account JWT token — the pod presents its token, Vault verifies it with the Kubernetes API server, and if the service account is recognized, Vault returns an access token. Applications can also authenticate using cloud IAM roles (AWS IAM, GCP service accounts), TLS client certificates, LDAP, or GitHub tokens. The key insight: the application never has a hardcoded long-lived credential — it authenticates using an identity that already exists in the environment (the pod's service account, the cloud instance's IAM role) and gets a short-lived Vault token in return.
+**1. Authentication: "who are you?"** Before giving out any secret, Vault verifies identity, ideally using an identity the app **already has**, so there's no long-lived password to hide:
 
-**Policies** — after authentication, Vault checks what the authenticated identity is allowed to access. Vault policies are written in HCL (or JSON) and define which paths (secret storage locations in Vault) can be accessed and with which operations (read, write, list, delete). The training service's policy might grant read access to `secret/data/database/training-db`. It cannot access `secret/data/database/production-db` or any other secret. Policies implement least privilege at the secrets layer.
+```text
+Pod ──"here's my Kubernetes service account token"──► Vault
+Vault ──checks the token with the Kubernetes API──► ✅ valid
+Vault ──short-lived Vault token──► Pod
+```
 
-**Secret engines** — Vault has multiple secret engines for different types of secrets, and this is what makes Vault genuinely powerful beyond just being a key-value store.
+Other methods include cloud IAM roles, TLS certificates, OIDC/SSO, and LDAP.
 
-The **KV (key-value) secret engine** stores static secrets — you put a value in and read it out. Simple and useful for passwords and API keys that you manage manually.
+**2. Policies: "what may you access?"** Written in HCL, policies grant specific operations on specific **paths**:
 
-The **Database secret engine** is transformative. Instead of storing database credentials that you then distribute to applications, Vault generates dynamic credentials on demand. When your application starts and needs a database connection, it requests credentials from Vault. Vault connects to your database and creates a new, unique username and password with appropriate permissions, with a time-limited lease (say, 1 hour). It returns these credentials to your application. When the lease expires, Vault automatically revokes those credentials. Your application never has long-lived database credentials — it gets fresh ones on demand that expire automatically. Even if those credentials are somehow leaked, they expire in an hour.
+```hcl
+# training-service policy
+path "secret/data/database/training-db" {
+  capabilities = ["read"]
+}
+# no rule for secret/data/database/production-db → access denied
+```
 
-The **PKI secret engine** is a certificate authority built into Vault. Instead of managing TLS certificates manually, Vault issues short-lived certificates on demand. Services authenticate to Vault, request a certificate, use it for TLS, and it expires after hours or days. Short-lived certificates are far more secure than long-lived certificates because compromised certificates expire quickly.
+**3. Secret engines: different kinds of secrets.**
 
-**Leases and renewal** — all dynamic secrets Vault generates have a lease — a time-to-live. Applications must renew their leases (prove they're still running legitimately) or the secret gets revoked. If an application is compromised and the attacker tries to keep using the credentials, they'll eventually expire. If you detect a compromise, you can revoke all secrets immediately rather than changing passwords everywhere.
+| Engine | What it does |
+|---|---|
+| **KV (key-value)** | Stores static secrets you put in, like an API key |
+| **Database** | Creates a **brand-new database username and password on demand**, valid for a limited time (e.g. 1 hour), then deletes it automatically |
+| **PKI** | Acts as a certificate authority, issuing **short-lived TLS certificates** on demand |
+| **Cloud (AWS, GCP, Azure)** | Issues temporary cloud credentials |
 
-**Audit logging** — every single operation against Vault is logged: who authenticated, which secrets were accessed, when, from what IP. This creates a complete audit trail for security investigation and compliance purposes.
+**Dynamic database secrets** are the standout idea. Instead of one shared password used by every app for years:
+
+```text
+App starts → asks Vault for DB credentials
+Vault → creates user "v-train-8f2a" with a 1-hour lease → returns it
+App uses it...
+Lease expires → Vault deletes "v-train-8f2a" automatically
+```
+
+Even if those credentials leak, they stop working within the hour.
+
+**4. Leases and revocation.** Dynamic secrets come with a **lease** (time-to-live). Apps must renew it, or it expires. If you suspect a compromise, you can **revoke** all affected secrets immediately, instead of hunting for passwords to change everywhere.
+
+**5. Audit logging.** Every operation is logged: who authenticated, which secret was accessed, when, and from where. This is invaluable for investigations and compliance.
 
 ---
 
 ## 9. Policy as Code (OPA Concepts)
 
-Your organization has many security and compliance requirements. Access control rules, data handling requirements, infrastructure configuration standards, naming conventions. Traditionally, these policies lived in documents, in people's heads, or in manual review checklists. The problem: they were inconsistently applied, easy to bypass accidentally, and impossible to verify automatically.
+Every organization has rules: "production containers must not run as root," "every resource must have an owner label," "no public storage buckets." Traditionally, these lived in documents and people's heads, and were checked by hand. They were applied inconsistently, and easy to miss.
 
-Policy as Code means encoding these organizational rules as machine-readable code that can be automatically evaluated and enforced. If your policy says "all production containers must run as non-root," that rule should be evaluated automatically on every deployment attempt, not checked by a human reviewer who might miss it.
+**Policy as code** turns these rules into **code that's evaluated and enforced automatically**, every time.
 
-Open Policy Agent (OPA) is the most widely adopted policy engine in the cloud-native ecosystem. It provides a general-purpose policy engine and a declarative policy language called Rego.
+**Open Policy Agent (OPA)** is the most widely adopted general-purpose policy engine in the cloud-native world. Policies are written in a language called **Rego**. The model is simple:
 
-The OPA model is straightforward. You write policies in Rego that express rules about data. OPA receives a query with context (a request to do something, along with information about what that something is), evaluates it against your policies, and returns a decision: allow or deny, with an explanation.
+```text
+Request (e.g. "create this pod") ──► OPA evaluates it against policies ──► allow / deny + reason
+```
 
-Let's make this concrete. You have a policy: "No container in production may run as root, expose privileged access, or mount the host filesystem." You write this in Rego as a set of rules. When a developer tries to deploy a pod to your Kubernetes cluster, OPA (running as a webhook admission controller in Kubernetes) intercepts the request. It evaluates the pod specification against your Rego policies. If the pod tries to run as root, OPA returns a denial with a message explaining why. Kubernetes rejects the deployment. The developer sees a clear error explaining what they need to fix.
+**Example:** block containers that don't explicitly run as non-root:
 
-This means the policy is enforced automatically, consistently, on every deployment, with no possibility of human error or intentional bypass. The policy is in version control like code. You can test it with unit tests. You can see the history of policy changes. Everyone can read the policy and understand exactly what's allowed.
+```rego
+package kubernetes.admission
 
-In Kubernetes specifically, OPA Gatekeeper is a popular implementation. You define ConstraintTemplates (which define the structure of a policy type) and Constraints (specific instances of policies). For example: a ConstraintTemplate defines "required labels" policies, and a Constraint says "all pods in the production namespace must have labels: `team`, `app`, and `version`." Every pod creation is checked against this.
+deny contains msg if {
+  input.request.kind.kind == "Pod"
+  some container in input.request.object.spec.containers
+  not container.securityContext.runAsNonRoot
+  msg := sprintf("Container '%s' must set runAsNonRoot: true", [container.name])
+}
+```
 
-Beyond Kubernetes admission control, OPA is used for API authorization (can this user with these roles perform this action?), infrastructure validation (does this Terraform plan violate our cloud configuration standards?), data access control (can this user query this data?), and CI/CD gate checks (does this deployment satisfy our security requirements?).
+When someone tries to deploy a non-compliant pod, OPA (running as a Kubernetes **admission webhook**) rejects it, and the developer sees a clear message explaining what to fix.
 
-The transformative benefit is that organizational policies become a first-class technical artifact — testable, versionable, auditable, and automatically enforced — rather than a document that people try their best to follow.
+**In Kubernetes,** the common ways to enforce policies are:
+
+- **OPA Gatekeeper:** you define **ConstraintTemplates** (a type of rule, e.g. "required labels") and **Constraints** (specific uses, e.g. "pods in `production` must have `team`, `app`, and `version` labels").
+- **Kyverno:** an alternative where policies are written in **YAML** instead of Rego, which many teams find easier to start with.
+
+**Beyond Kubernetes,** OPA is used for:
+
+- **API authorization:** may this user do this action?
+- **Infrastructure checks:** does this Terraform plan break our cloud standards? (Week 4)
+- **CI/CD gates:** does this release meet our security requirements?
+
+**The benefits:** policies become **testable** (with unit tests), **versioned** (in Git), **reviewable**, and **consistently enforced**. Rules stop being a document people try their best to follow, and become a guardrail that's always on.
 
 ---
 
 ## 10. Image Scanning & Vulnerability Management
 
-Every container image you build and run contains software — your application code, language runtimes, system libraries, base OS utilities. Any of these components might have known security vulnerabilities. Image scanning is the automated process of checking every layer of your container image against databases of known vulnerabilities (CVEs — Common Vulnerabilities and Exposures) and reporting what's found.
+Every container image contains software: your code, a language runtime, system libraries, and OS utilities. Any of these might have **known vulnerabilities**. **Image scanning** checks every package in an image against public vulnerability databases.
 
-The CVE database is maintained by security researchers and organizations who discover, document, and publish information about vulnerabilities in software packages. When a vulnerability is discovered in OpenSSL, for example, it gets assigned a CVE number with a severity score, affected versions, and remediation information. Image scanning tools check every package in your image against this database.
+Each publicly known vulnerability gets a **CVE** (Common Vulnerabilities and Exposures) ID, such as `CVE-2021-44228`, with a severity score, the affected versions, and fix information. Scanners like **Trivy**, **Grype**, **Snyk**, and registry-built-in scanners (e.g. in Amazon ECR) list the packages in each image layer, and look each one up:
 
-Image scanners like Trivy, Snyk, Clair, Grype, and AWS ECR image scanning work by extracting the list of installed packages and their versions from every layer of your container image, then looking up each package-version combination against CVE databases. They produce a report: you have 47 vulnerabilities — 2 critical, 8 high, 15 medium, 22 low.
+```text
+$ trivy image fraud-model:1.4.2
+Total: 47 (CRITICAL: 2, HIGH: 8, MEDIUM: 15, LOW: 22)
 
-But just having a list of vulnerabilities is not enough. Vulnerability management is the process of deciding what to do about them and ensuring they're addressed systematically.
+openssl   CVE-2024-xxxx   CRITICAL   fixed in 3.0.15
+...
+```
 
-**Severity triage** — not all vulnerabilities are equally urgent. Critical vulnerabilities with available exploits that affect a key system component need immediate remediation. A low-severity vulnerability in a library you don't actually use is much lower priority. You need a process for triaging and prioritizing.
+But a list isn't enough. **Vulnerability management** is the process of deciding what to do about it:
 
-**Remediation** — the primary fix is usually updating the affected package. This means updating your base image (switching from `python:3.9-slim` to the latest version that has patched packages), updating dependency versions in your requirements.txt or package.json, or switching to a more minimal base image that doesn't include the vulnerable package at all.
+| Step | What it means |
+|---|---|
+| **Triage** | Not all vulnerabilities are equally urgent. A critical, actively exploited bug in a network-facing library is urgent. A low-severity bug in a tool your app never uses can wait |
+| **Remediate** | Usually: update the package or base image (e.g. to the latest patched `python:3.12-slim`), update dependency versions, or switch to a smaller base image that doesn't include the package at all |
+| **Enforce** | Make it automatic: **critical** vulnerabilities block deployment; **high** ones block unless there's a documented, time-limited exception |
+| **Scan continuously** | New CVEs are published every day. An image that was clean six months ago may have critical issues today. Re-scan images already in your registry and in production |
 
-**Policy enforcement** — your CI/CD pipeline should fail if an image has critical vulnerabilities. You define the threshold: critical vulnerabilities block deployment always. High vulnerabilities block deployment unless explicitly acknowledged with a documented exception. This is automated and non-negotiable, not a suggestion.
-
-**Continuous scanning** — scanning images only at build time is insufficient because new vulnerabilities are discovered constantly. An image you scanned six months ago as clean might have three new critical vulnerabilities today in packages that weren't known to be vulnerable then. Your container registry should continuously re-scan stored images and alert when new vulnerabilities are discovered in images already in production.
-
-**Vulnerable dependency tracking for ML** — ML systems often depend on scientific Python packages (numpy, scipy, pandas, PyTorch, TensorFlow) that have complex dependency trees. A vulnerability in a transitive dependency (a dependency of a dependency) is easy to miss. Dedicated tools for Python like `pip-audit` or `safety` scan your Python environment specifically and are valuable additions to general container scanning.
+**ML-specific note:** ML images depend on big scientific stacks (NumPy, pandas, PyTorch, TensorFlow) with deep chains of **transitive dependencies** (dependencies of dependencies). Python-focused tools like `pip-audit` complement container scanning nicely.
 
 ---
 
 ## 11. Supply Chain Security
 
-In 2020, SolarWinds was compromised in one of the most sophisticated cyberattacks in history. The attackers didn't break into SolarWinds' customers directly. They compromised SolarWinds' own build process and inserted malicious code into SolarWinds' legitimate software update, which then got distributed to 18,000 organizations that trusted SolarWinds. This is a supply chain attack — instead of attacking the target directly, you attack the chain of trust that the target depends on.
+In 2020, attackers compromised **SolarWinds**' build system and slipped malicious code into a legitimate software update. Around 18,000 customers installed it, trusting it because it came from SolarWinds. This is a **supply chain attack**: instead of attacking the target directly, the attacker compromises **something the target trusts**.
 
-Software supply chain security is about ensuring that every component of your software system — the code you write, the open-source libraries you use, the build tools that compile your code, the CI/CD pipeline that deploys it, the container images you run — is exactly what it's supposed to be and hasn't been tampered with.
+**Software supply chain security** means making sure every component of your system is exactly what it claims to be, and hasn't been tampered with.
 
-The software supply chain for your ML system is long. Your training code depends on Python packages from PyPI. Your container is based on a public base image from Docker Hub. Your CI/CD pipeline uses open-source actions from GitHub Actions marketplace. Your infrastructure is provisioned with Terraform modules from public registries. Each of these is a trust relationship — you're trusting that the thing you're pulling down is legitimate and uncompromised.
+An ML system's supply chain is long:
 
-**Dependency integrity** — when you install a Python package, you're trusting that the package on PyPI is the legitimate version from the legitimate maintainer, not a malicious package with the same name or a compromised version. Pinning exact versions with hashes (in requirements.txt with `--hash` flags or in package-lock.json) ensures you get exactly the same bytes every time and can detect if a package has been modified.
+```text
+PyPI packages ─┐
+Base images ───┤
+GitHub Actions ┼──► your build pipeline ──► your images and models ──► production
+Terraform modules ┤
+Pre-trained models ┘   (each arrow is a trust relationship)
+```
 
-**Typosquatting** is a supply chain attack where an attacker publishes a malicious package with a name very similar to a popular legitimate package — `requets` instead of `requests`, `pytorch-lightning-bolts` instead of `pytorch-lightning`. Developers make typos or copy commands from malicious tutorials and install the wrong package. Scanning for known typosquatting attempts and having clear approved package lists helps mitigate this.
+The key defenses:
 
-**Private registries** — rather than pulling public images and packages directly from the internet during every build and deployment, pull from your own private registry (or a local mirror) that you control. This means: you explicitly approve and promote packages into your private registry after scanning them, production deployments never go to the public internet for dependencies, and you have an audit trail of exactly what was used.
+| Defense | What it means |
+|---|---|
+| **Pin dependencies with hashes** | Lock exact versions **and** checksums (`pip install --require-hashes`, lock files), so you get exactly the same bytes every time |
+| **Watch for typosquatting** | Attackers publish look-alike packages: `requets` instead of `requests`, `colourama` instead of `colorama`. Use approved package lists and scanners that flag suspicious names |
+| **Private registries and mirrors** | Pull dependencies and images through your **own** registry, where they're scanned and approved first. Production never downloads straight from the internet |
+| **Sign artifacts** | Sign images, packages, and model files (e.g. with **Sigstore/Cosign**), and verify signatures before deploying |
+| **Build provenance (SLSA)** | **SLSA** ("salsa," Supply-chain Levels for Software Artifacts) is a framework for proving **how** something was built. The pipeline produces a signed **attestation**: which source commit, built by which pipeline, with which tools, produced which artifact |
+| **Pin CI actions** | Reference third-party GitHub Actions by commit SHA, not just a tag that can be moved |
 
-**Artifact signing and verification** — every artifact produced by your build process (container images, Python packages, Terraform modules, model artifacts) should be cryptographically signed using tools like Sigstore/Cosign. Downstream consumers (your deployment infrastructure, other teams using your model) can verify the signature before using the artifact, ensuring it came from your legitimate build process and hasn't been modified.
-
-**Build provenance** — SLSA (Supply chain Levels for Software Artifacts, pronounced "salsa") is a framework for describing and verifying how software was built. You generate an attestation — a signed document that describes exactly which source code, at which commit, was built by which pipeline, at which time, using which tools, to produce which artifact. Anyone can verify this attestation and confirm the artifact's origin.
+**ML-specific supply chain risks:** pre-trained models downloaded from public hubs are part of your supply chain too. Some model file formats (notably Python **pickle**) can **execute code when loaded**. Prefer safe formats like **safetensors**, download from trusted sources, and verify checksums. (Week 12 covers model supply chain attacks in depth.)
 
 ---
 
 ## 12. SBOM in Production Systems
 
-SBOM stands for Software Bill of Materials. The analogy is to a physical product's bill of materials — the complete list of every component and raw material that goes into a manufactured product. If there's a recall because a specific bolt type is defective, a manufacturer with a complete bill of materials can immediately identify every product that contains that bolt. Without it, they have to inspect every product individually.
+You met **SBOMs** in Week 1. Here's why they matter so much in production.
 
-An SBOM is the equivalent for software — a complete, machine-readable inventory of every component in your software: every library, every package, every module, their versions, their licenses, their known vulnerabilities, and their relationships to each other.
+An **SBOM (Software Bill of Materials)** is like the **ingredients list** on food packaging, or the parts list for a car. If a specific bolt turns out to be faulty, a manufacturer with good parts lists can immediately find every car that contains it.
 
-Why does this matter in production? When a new critical vulnerability is discovered — like the Log4Shell vulnerability in 2021 that affected almost every Java application — organizations without SBOMs had to manually search through their codebases trying to figure out if they used Log4j and where. Organizations with SBOMs could run a query against their inventory and immediately answer: "We have Log4j 2.14.0 in the following 14 production services, all of which need to be patched." The difference was hours of detective work versus minutes of automated search.
+An SBOM is a machine-readable list of **every component** in your software: each library and package, its version, where it came from, its license, and how components depend on each other.
 
-SBOMs are generated as part of your CI/CD pipeline using tools like Syft, Anchore, or Trivy. When you build a container image or application package, the tool scans it and produces an SBOM in a standard format — CycloneDX or SPDX are the dominant standards. These SBOM documents are stored alongside your artifacts and indexed for querying.
+**Why it matters: Log4Shell.** In December 2021, a critical vulnerability was found in **Log4j**, a logging library used in a huge number of Java applications.
 
-**What an SBOM contains** — the name and version of every package, the package manager it came from (pip, npm, apt, etc.), its license, its known vulnerabilities at time of generation, the hash of the package for integrity verification, and parent-child relationships (which package depends on which).
+- Organizations **without** SBOMs spent days searching codebases and servers asking: "Do we use Log4j? Where? Which version?"
+- Organizations **with** SBOMs ran a query: "Log4j 2.14.x appears in these 14 production services." Then they started patching.
 
-**License compliance** — this is an underappreciated SBOM use case. Different open-source licenses have different requirements. Using a GPL-licensed library in certain ways requires you to open-source your own code. Using an AGPL library has implications for web services. An SBOM lets you automatically audit the licenses of every dependency and catch licensing conflicts before they become legal problems.
+**How SBOMs are produced:** your pipeline generates one for each build, with tools like **Syft** or **Trivy**, in one of two standard formats, **CycloneDX** or **SPDX**:
 
-**For ML systems specifically**, your models themselves should have SBOMs of a sort — model cards that document what training data was used, what preprocessing was applied, what framework and version trained the model, what the evaluation metrics are. This is model provenance documentation, and it's becoming increasingly important for compliance and governance as AI regulation evolves.
+```bash
+syft fraud-model:1.4.2 -o cyclonedx-json > sbom.json
+```
+
+Store SBOMs alongside your artifacts (they can even be attached to images and signed), and index them, so you can search across everything you run.
+
+**Other uses:**
+
+- **License compliance.** Open-source licenses have different conditions. For example, GPL licenses can require you to release your own source code if you distribute software that includes GPL code, and AGPL extends this to software offered as a network service. An SBOM lets you check every dependency's license automatically.
+- **Faster vulnerability response.** New CVEs can be matched against existing SBOMs, without rebuilding anything.
+
+**For ML:** models need similar documentation. **Model cards** (and emerging **AI-BOMs**) record the training data, preprocessing, framework versions, evaluation results, and known limitations. This provenance is increasingly expected by AI regulations, which you'll study in Week 12's governance page.
 
 ---
 
 ## 13. Compliance & Audit Logging
 
-Compliance means adhering to regulatory requirements and industry standards that govern how you handle data, operate systems, and protect user privacy. GDPR, HIPAA, SOC 2, PCI-DSS, ISO 27001 — these regulations and standards impose specific requirements on your systems and processes. Audit logging is the technical foundation that proves compliance and supports investigation when things go wrong.
+**Compliance** means following the laws and standards that apply to your data and systems, for example **GDPR** (privacy in the EU), **HIPAA** (US health data), **SOC 2** (service organization controls), **PCI DSS** (payment cards), and **ISO 27001** (information security management). **Audit logs** are the technical evidence that you're following them, and your main tool for investigating when something goes wrong.
 
-An audit log is a chronological record of events in your system — who did what, to what, when, and from where. Every API call, every database query, every secret access, every configuration change, every deployment, every login — all recorded with sufficient detail to answer: who made this change and why?
+An **audit log** is a chronological record of **who did what, to what, when, from where, and whether it worked**.
 
-**What to log** — for a compliant ML system, you need audit logs at multiple layers. At the infrastructure layer: who logged into which server, who accessed the Kubernetes API and what did they do, who modified network policies or security groups. At the application layer: who called the model API, what inputs did they send, what predictions were returned. At the data layer: who queried training data, who exported data, what transformations were applied. At the secrets layer: which service accessed which secret and when.
+**What to log, by layer:**
 
-**What a good audit log entry contains** — the timestamp (in UTC, to millisecond precision), the identity of who performed the action (username, service account, IP address), the action that was performed, the resource it was performed on, whether it succeeded or failed, and a session or request ID that lets you correlate related events.
+| Layer | Examples |
+|---|---|
+| **Infrastructure** | Logins to servers; Kubernetes API actions; changes to network policies or security groups |
+| **Application** | Who called the model API, with which inputs, and what was returned |
+| **Data** | Who queried or exported training data; which transformations ran |
+| **Secrets** | Which service accessed which secret, and when |
 
-**Log integrity** — audit logs are only useful if they can be trusted. If an attacker can modify or delete log entries after compromising a system, they can cover their tracks. Audit logs must be written to an append-only, tamper-evident system. They should be shipped to a separate, highly secured logging system immediately — never stored only on the machine that generated them. Some compliance regimes require cryptographic signing of log entries to detect modification.
+**A good audit log entry:**
 
-**Retention** — regulations specify how long you must retain audit logs. HIPAA requires 6 years. PCI-DSS requires at least 1 year with 3 months immediately available. You need to store logs long enough to satisfy your regulatory requirements, with appropriate access controls so only authorized people can access them.
+```json
+{
+  "timestamp": "2026-03-14T09:21:07.412Z",
+  "actor": "svc-account:ci-deployer",
+  "source_ip": "10.4.2.17",
+  "action": "deployments.update",
+  "resource": "ml-serving/fraud-model",
+  "result": "success",
+  "request_id": "7f3c9a2e-41b8-4c1d-9e0a-6d2f1b8c5a77"
+}
+```
 
-**Centralized log aggregation** — in a microservices system with many containers running across many nodes, logs from thousands of sources need to be collected and correlated in a central system. The ELK stack (Elasticsearch, Logstash, Kibana), Splunk, and Datadog are common platforms. They provide search, alerting, and visualization across all your audit logs in one place.
+UTC timestamps, a clear actor, the action, the resource, the result, and a **request ID** to link related events together.
 
-**Audit log alerting** — audit logs aren't just for after-the-fact investigation. Real-time analysis of audit logs can detect attacks in progress. Multiple failed login attempts — possible brute force. A service account suddenly accessing secrets it never accessed before — possible credential theft. A user downloading an unusually large amount of data — possible exfiltration. SIEM (Security Information and Event Management) systems like Splunk or cloud-native solutions like AWS Security Hub analyze audit logs in real time and alert on anomalous patterns.
+**Key requirements:**
 
-**For ML systems specifically** — if your model makes predictions that influence credit decisions, healthcare recommendations, or other consequential outcomes, regulators may require you to log every prediction with the inputs that drove it, the model version that made it, and the confidence score. This creates an audit trail for model decisions that can be reviewed if a user disputes an outcome.
+- **Integrity.** If an attacker can edit or delete logs, they can cover their tracks. Ship logs **immediately** to a separate, locked-down system, ideally append-only or tamper-evident, never only on the machine that produced them.
+- **Retention.** Regulations set how long records must be kept. For example, **PCI DSS** requires at least **one year** of audit log history, with the last **three months** immediately available. **HIPAA** requires certain compliance documentation to be kept for **six years**. Check the exact rules that apply to you.
+- **Centralization.** With thousands of containers, collect all logs in one searchable place (e.g. Elastic/ELK, Splunk, Datadog, or your cloud's logging service).
+- **Real-time alerting.** Audit logs can catch attacks **while they happen**: many failed logins (brute force), a service account suddenly reading secrets it never used before (stolen credentials), or one user downloading unusual amounts of data (exfiltration). **SIEM** tools (Security Information and Event Management, such as Splunk, Microsoft Sentinel, or Google Security Operations) analyze logs for these patterns.
+
+**For ML:** if a model influences consequential decisions (credit, hiring, healthcare), you may need to log **every prediction** with its inputs, the model version, and its confidence score. If someone disputes a decision, you can show exactly how it was made.
 
 ---
 
 ## 14. Access Control & Identity Management
 
-Every person, service, and system that interacts with your ML platform has an identity, and that identity should determine exactly what they're allowed to do. Access control is the system of rules that makes these decisions. Identity management is the system that manages those identities and their lifecycles.
+Every person and every service that touches your platform has an **identity**, and that identity should decide exactly what they're allowed to do.
 
-**Authentication vs Authorization** — these are frequently confused but critically distinct. Authentication is proving who you are — presenting credentials (password, certificate, token) and having them verified. Authorization is determining what you're allowed to do given who you are — your authenticated identity is checked against access control policies. You must authenticate before authorization can happen, but authentication alone doesn't grant any access.
+**Authentication vs. authorization.** These are often confused:
 
-**Identity management** covers the full lifecycle of identities in your organization. Provisioning (creating an account when someone joins), managing (updating permissions as roles change), and deprovisioning (revoking access completely and immediately when someone leaves). A common security failure is failing to revoke access promptly — an ex-employee or departed contractor still having valid credentials weeks after leaving.
+| | Question | Example |
+|---|---|---|
+| **Authentication (AuthN)** | "**Who** are you?" | Logging in with SSO and MFA |
+| **Authorization (AuthZ)** | "What are you **allowed** to do?" | Can this person deploy to production? |
 
-**SSO (Single Sign-On)** — rather than having separate usernames and passwords for Kubernetes, your model registry, your data platform, your CI/CD system, and every other tool, SSO means your organization has one central identity provider (Okta, Azure AD, Google Workspace) and all systems delegate authentication to it. You log in once to your identity provider, and that authentication is accepted everywhere. When someone leaves the organization and their account is disabled in the identity provider, their access to every connected system is simultaneously revoked.
+Authentication always comes first, but on its own it grants **no** access.
 
-**Service identities** — humans aren't the only entities that need identities. Every service in your system needs an identity so other services can verify who they're talking to. In Kubernetes, service accounts provide identity for pods. In cloud environments, IAM roles provide identity for cloud resources. The principle is the same: services should authenticate to each other using cryptographically verifiable identities, not shared passwords or tokens.
+**Key practices:**
 
-**Privileged Access Management (PAM)** — some users need elevated, privileged access occasionally — system administrators, security engineers, on-call responders. This privileged access is high-risk and should be tightly controlled. PAM systems provide just-in-time access: you request elevated access for a specific task, it's granted temporarily (with full audit logging), and it expires automatically after a defined period. Nobody has persistent privileged access — they request it when needed and it goes away when the need passes.
+- **Identity lifecycle.** Create accounts when people join, adjust access when roles change, and **remove access immediately** when they leave. Forgotten accounts of former employees and contractors are a classic weakness.
+- **Single Sign-On (SSO).** One central identity provider (e.g. Okta, Microsoft Entra ID, Google Workspace) for Kubernetes, the model registry, CI/CD, dashboards, and everything else. Disable someone once, and they lose access everywhere.
+- **Multi-factor authentication (MFA).** A password alone isn't enough for production. Require a second factor, ideally **phishing-resistant** ones like hardware security keys or passkeys. MFA should be mandatory for all human access to production.
+- **Service identities.** Services need identities too: Kubernetes service accounts, cloud IAM roles, and workload identity. Services should prove who they are with **cryptographic identities**, never shared passwords.
+- **Just-in-time privileged access.** Admin rights shouldn't be permanent. With **Privileged Access Management (PAM)**, you request elevated access for a specific task, it's granted temporarily (and logged), and it expires automatically.
 
-**Multi-Factor Authentication (MFA)** — passwords alone are insufficient for any serious production system. A stolen password gives complete access. MFA requires a second factor — typically a time-based one-time password from an authenticator app, a hardware security key, or a biometric. Even if a password is phished or leaked, the attacker can't log in without the second factor. MFA should be mandatory for all human access to production systems.
+**RBAC vs. ABAC:**
 
-**Attribute-Based Access Control (ABAC)** — more sophisticated than pure RBAC, ABAC makes access decisions based on multiple attributes simultaneously. Not just "is this user in the ML-engineers group" but "is this user in the ML-engineers group AND accessing from a corporate IP AND during business hours AND requesting access to non-production data." ABAC enables fine-grained policies that RBAC can't express.
+| | RBAC | ABAC (Attribute-Based Access Control) |
+|---|---|---|
+| **Decides by** | Role | Many attributes: role, data sensitivity, device, location, time, environment |
+| **Example rule** | "ML engineers may deploy models" | "ML engineers may access **non-production** data from a **managed device** during **working hours**" |
+| **Trade-off** | Simple, easy to audit | Fine-grained, but more complex |
+
+Many organizations use RBAC as the base, and add attribute-based rules where finer control is needed.
 
 ---
 
 ## 15. Zero Trust Architecture Concepts
 
-Zero Trust is a security model and philosophy whose core principle is: never trust, always verify. Traditional network security was built on the concept of a perimeter — everything inside the corporate network is trusted, everything outside is untrusted. You put up a strong firewall, and within the firewall, systems trust each other implicitly. The problem with this model has become starkly apparent: once an attacker gets inside the perimeter — through a phishing attack, a compromised VPN credential, a malicious insider — they can move freely everywhere. The perimeter model creates a hard shell with a soft interior.
+**The old model: a castle with a moat.** A strong firewall around the corporate network, and everything **inside** is trusted. The problem: once an attacker gets inside (a phishing email, a stolen VPN password, a malicious insider), they can move around freely. It's a hard shell with a soft center.
 
-Zero Trust eliminates the concept of a trusted perimeter entirely. The assumption is that the network is already compromised. There is no such thing as a trusted network location. Traffic from inside your data center is no more trusted than traffic from the public internet. Every request, from every source, must be authenticated, authorized, and validated. Every time. No exceptions.
+**Zero Trust** throws out the idea of a trusted inside. Its core principle is **"never trust, always verify."**
 
-Let's break down what this means in practice.
+- Assume the network is **already compromised**.
+- Traffic from inside the data center is treated like traffic from the internet.
+- **Every** request must be authenticated, authorized, and checked, every time.
 
-**Identity is the new perimeter** — instead of "this traffic is coming from inside our network, therefore it's trusted," the question is "this traffic is coming from an authenticated identity with these verified attributes, is this request authorized given those attributes?" The answer is evaluated for every single request, not just at the network boundary.
+```text
+Castle model:   [firewall] ── inside: everything trusts everything
+Zero Trust:     every request ─► verify identity ─► check policy ─► allow just enough
+                (pod to pod, user to app, pipeline to cluster: all the same)
+```
 
-**Microsegmentation** — instead of one big trusted internal network, you segment your network into very small zones where communication between zones requires explicit authorization. Your model serving service can only communicate with specific services it's explicitly allowed to reach. If the model server is compromised, the attacker is isolated in a tiny segment and cannot move to the database, the training system, or the secrets manager.
+The core ideas:
 
-**Continuous verification** — in a traditional model, once you're authenticated (you log in at 9am), you're trusted until you log out. Zero Trust continuously re-evaluates trust. Is this user still in a normal location? Is their access pattern normal for their role? Has their device's security posture changed? If something looks anomalous mid-session, trust is reassessed and potentially revoked.
+| Principle | What it means |
+|---|---|
+| **Identity is the new perimeter** | Decisions are based on **who** (verified identity and attributes), not **where** (network location) |
+| **Microsegmentation** | Many small zones instead of one big trusted network; a compromised model server can't reach the database or secrets manager |
+| **Least privilege** | Just enough access, just in time, and it expires |
+| **Continuous verification** | Trust is re-checked during a session, not only at login. Unusual location or behavior triggers re-evaluation |
+| **Device trust** | Is the device managed, patched, and protected? The same user on an unmanaged laptop gets less access |
+| **Assume breach** | Design to **limit damage** and **detect** attackers, assuming they'll get in somewhere |
 
-**Least privilege access** — a fundamental principle of Zero Trust is that every identity (human or machine) has access to only the minimum resources required to do their job, and that access expires. No persistent broad access. Just-in-time, just-enough access.
+**Zero Trust for an ML platform in practice:**
 
-**Assume breach** — Zero Trust design starts from the assumption that your system will be breached, and designs to limit the damage. Every system boundary enforces authentication and authorization. Blast radius is minimized through microsegmentation. Detection and response capabilities are built in because you assume you need them.
+- Every service-to-service call uses **mTLS** with verified identities (service mesh, from this week's first page).
+- No service is trusted just because it's in the same cluster.
+- Every request to the model API is authenticated and authorized.
+- Access to training data and model artifacts requires a verified identity, explicit permission, and is logged.
+- CI/CD gets **short-lived, minimal** credentials, not permanent admin keys.
 
-**Device trust** — in Zero Trust, it's not enough to verify who the user is. You also verify the device they're using. Is it a managed corporate device? Is the OS patched? Is endpoint protection running? An authenticated user on a compromised personal laptop is a very different risk profile than the same user on a managed, patched corporate device. Device posture affects what level of access is granted.
+Notice that **this page's techniques are the building blocks of Zero Trust**: a service mesh for mTLS, OPA for policy decisions, Vault for short-lived credentials, SSO and MFA for people, network policies for microsegmentation, and audit logging for continuous monitoring.
 
-**For ML systems in practice**, Zero Trust means: every service-to-service call uses mutual TLS with verified certificates. No service trusts another service just because they're in the same Kubernetes cluster. Every API request to your model serving layer requires authentication and authorization regardless of origin. Access to training data and model artifacts requires authenticated identity and explicit authorization, logged for audit. Your CI/CD pipeline's access to production is just-in-time and just-enough, not persistent broad credentials.
-
-The practical implementation of Zero Trust in cloud-native environments combines several of the concepts we've already covered: service mesh for mutual TLS between services, OPA for policy evaluation on every request, Vault for dynamic short-lived credentials, strong IAM with MFA for human access, network policies for microsegmentation, and comprehensive audit logging for continuous monitoring.
-
-Zero Trust is not a product you buy or a configuration you switch on. It's a design philosophy that you implement progressively, layer by layer, across your entire system. Most organizations start with the highest-risk areas — production access, sensitive data access, administrative privileges — and progressively extend Zero Trust principles to the rest of their infrastructure over time.
+**Zero Trust isn't a product you buy, or a switch you flip.** It's a design approach you adopt **step by step**, usually starting with the highest-risk areas (production access, sensitive data, admin privileges) and expanding from there.
 
 ---
 
-The single idea that connects all of them is this: security is not a feature you add at the end. It's a set of constraints and practices woven into every design decision, every deployment, every access request, and every line of infrastructure configuration. Every concept here — from container hardening to Zero Trust — is a specific answer to a specific question: what happens when an attacker gets in, and how do we limit the damage they can do?
+## Putting It All Together
+
+| Area | Key idea |
+|---|---|
+| **DevSecOps** | Security at every step, as early as possible, automated |
+| **Secure CI/CD** | Protect the pipeline: scan, sign, short-lived credentials, ephemeral runners |
+| **Container hardening** | Non-root, read-only, no capabilities, minimal images, pinned digests |
+| **Kubernetes security** | Locked-down API server, Pod Security Admission, encrypted secrets, hardened nodes |
+| **RBAC** | Least privilege, namespace-scoped roles, groups, regular audits |
+| **Network policies** | Default deny; allow only the paths you need |
+| **Secrets** | Never in Git; external managers, rotation |
+| **Vault** | Identity-based auth, policies, dynamic short-lived secrets, audit |
+| **Policy as code** | Rules as tested, versioned, automatically enforced code (OPA, Kyverno) |
+| **Image scanning** | Scan, triage, fix, enforce, and keep re-scanning |
+| **Supply chain** | Pin, mirror, sign, prove provenance; beware unsafe model formats |
+| **SBOM** | Know exactly what's inside, so you can answer "are we affected?" in minutes |
+| **Audit logging** | Who did what, when; tamper-proof, retained, and alerted on |
+| **Identity and access** | SSO, MFA, service identities, just-in-time admin access |
+| **Zero Trust** | Never trust, always verify, built from all of the above |
+
+The key idea: **security isn't a feature added at the end. It's built into every design decision.** Every technique here answers the same question: *"When an attacker gets in somewhere, how do we stop them going further, and how do we find out quickly?"*
+
+Next, in **Career Positioning & Branding**, we'll switch from building platforms to **presenting your skills**: resumes, GitHub portfolios, LinkedIn, project stories, and salary negotiation for AI infrastructure roles.
