@@ -7,164 +7,230 @@ toc: true
 
 ## The Big Picture First
 
-The previous explanation covered how AI systems work with static images. This one extends that same multimodal idea into two more dimensions: sound and time. Audio adds a new kind of data, a continuous waveform rather than a fixed grid of pixels. Video combines images and time together. It is essentially a sequence of images changing over time, often paired with audio too.
+The previous explanation covered how AI works with still images. This one extends the same multimodal ideas into two new dimensions: **sound** and **time**.
 
-Together, these capabilities let AI systems listen, speak, watch, and understand the kind of rich, dynamic content that makes up so much of real human communication: phone calls, meetings, videos, and podcasts. They are no longer limited to text and still images alone.
+- **Audio** is a new kind of data: a continuous sound wave, rather than a fixed grid of pixels.
+- **Video** combines images with time. It's essentially a sequence of images (called **frames**) changing over time, usually with an audio track as well.
+
+Together, these capabilities let AI systems **listen, speak, and watch**. That opens up the rich, dynamic content that makes up so much of real human communication: phone calls, meetings, videos, and podcasts.
 
 ---
 
 ## 1. Speech-to-Text
 
-Speech-to-text is the foundational capability of converting spoken audio into written text. You may recognize it as the audio equivalent of the OCR concept from the previous explanation. Both are about converting one kind of raw signal (sound waves, or pixels) into usable text that a language model can work with.
+Speech-to-text (also called **automatic speech recognition**, or **ASR**) converts spoken audio into written text. You can think of it as the audio version of OCR from the previous explanation. Both turn a raw signal (sound waves, or pixels) into text that a language model can work with.
 
-Here is the underlying process. An audio recording is a continuous waveform, a signal representing air pressure changing over time. A speech-to-text system breaks this waveform into small time segments. It learns to recognize the acoustic patterns that correspond to particular sounds, words, and phrases. It draws on the same kind of transformer architecture covered in the Vision Transformers section of the previous explanation, applied to audio segments instead of image patches.
+Here's roughly how it works:
 
-Speech-to-text matters enormously for AI engineering, because it is the essential first step that lets an AI system work with anything spoken. For example, a voice-based customer support system (connecting to the customer support agents category from the Week 16 enterprise applications material) needs speech-to-text as its very first step, converting a caller's spoken words into text the language model can process. Modern speech-to-text systems also have to handle practical challenges: background noise, different accents, overlapping speakers, and poor audio quality. Their accuracy in these harder, real-world conditions matters enormously for how reliably useful the whole downstream application ends up being.
+1. **Start with the sound wave.** An audio recording is a signal showing how air pressure changes over time, sampled thousands of times per second.
+2. **Turn it into a picture of sound.** The audio is usually converted into a **spectrogram**: an image-like chart showing which pitches are present at each moment in time.
+3. **Split it into small time slices.** The spectrogram is cut into short segments, much like a vision transformer cuts an image into patches.
+4. **Recognize the speech.** A transformer model (the same kind of architecture covered in the previous explanation) learns which sound patterns correspond to which words and phrases, and writes out the text.
+
+Speech-to-text matters a lot in AI engineering, because it is the first step for **anything spoken**. A voice-based customer support system, for example, must turn the caller's words into text before the language model can understand them. (You'll see customer support agents as an application category in Week 16.)
+
+Real-world speech-to-text has to handle hard conditions: background noise, different accents, people talking over each other, and poor-quality phone lines. How well it copes with these conditions largely decides how useful the whole application ends up being. If the transcription is wrong, everything built on top of it will be wrong too.
 
 ---
 
 ## 2. Text-to-Speech
 
-Text-to-speech is the reverse of what we just covered. It converts written text into natural-sounding spoken audio.
+Text-to-speech (**TTS**) is the reverse: it converts written text into natural-sounding spoken audio.
 
-Here is the core underlying challenge. It's not enough to produce audio that is merely intelligible. Good text-to-speech needs to sound natural, with proper intonation, appropriate pauses, and emotional expressiveness that matches the content. A sentence ending in a question mark needs to rise in pitch the way a human voice naturally would. An exciting sentence needs to carry some real energy. Modern text-to-speech systems have become remarkably good at this, to the point where telling AI-generated speech from a real human voice is much harder than it used to be.
+The real challenge isn't just producing audio that can be understood. Good TTS has to sound **natural**:
 
-This capability powers many applications already touched on in this course:
+- **Intonation:** a question should rise in pitch at the end, the way a human voice does.
+- **Pauses:** in the right places, such as at commas and between sentences.
+- **Expression:** an exciting sentence should sound lively, and a sad one should sound subdued.
 
-- Voice assistants.
-- Accessibility tools for people with visual impairments (connecting back to the image captioning discussion in the previous explanation, which serves a similar accessibility purpose for images).
-- Increasingly, real-time voice interfaces for AI agents and copilots (connecting to the AI copilots category from the Week 16 enterprise applications material).
+Modern TTS has become remarkably good. It's now often hard to tell AI-generated speech from a real person.
 
-Text-to-speech quality is now good enough that it raises real concerns worth being aware of, which connects directly into the voice cloning topic covered below.
+TTS powers many applications:
+
+- **Voice assistants** that talk back to you.
+- **Accessibility tools,** such as screen readers for people with visual impairments, serving a similar purpose for text that image captioning serves for images.
+- **Real-time voice interfaces** for AI agents and assistants, increasingly common in the copilots and assistants you'll meet in Week 16.
+
+The fact that TTS can now sound so human also raises serious concerns, which leads straight into voice cloning below.
 
 ---
 
 ## 3. Speaker Recognition
 
-Speaker recognition is the capability of identifying *who* is speaking in a piece of audio. It is distinct from speech-to-text, which is concerned with *what* was said.
+Speaker recognition identifies **who** is speaking in a piece of audio. That's different from speech-to-text, which is about **what** was said.
 
-Here is why this distinction matters in practice. Imagine a recorded business meeting with several different people speaking. Speech-to-text alone gives you a complete transcript of everything said, but no way of knowing which parts were spoken by which person. Speaker recognition solves this by analyzing the unique acoustic characteristics of each person's voice, much like a vocal fingerprint. It uses these to separate and label a transcript by speaker, or to verify that a voice belongs to a specific, known individual.
+Here's why the difference matters. Imagine a recorded business meeting with five people. Speech-to-text alone gives you a full transcript, but no idea who said which part. Speaker recognition fixes this by analyzing the unique characteristics of each person's voice, such as pitch, tone, and speaking style, which act a bit like a **vocal fingerprint**.
 
-This capability serves two different purposes:
+It serves two different purposes:
 
-- **Speaker diarization** means separating a multi-person recording into distinct segments attributed to each speaker. It is valuable for accurately transcribing meetings or customer support calls.
-- **Speaker verification** means confirming whether a voice belongs to a specific claimed individual. Connecting back to the authentication concepts from the Week 5 security material, this is used in some voice-based security and identity-verification systems. It's worth knowing that voice-based verification has become less reliable as voice cloning (covered next) has improved, so it is best used alongside other verification methods rather than alone.
+- **Speaker diarization** answers "who spoke when?" It splits a multi-person recording into segments labeled by speaker. For example:
+  ```
+  Speaker A: Let's review the Q3 numbers.
+  Speaker B: Revenue was up 8%.
+  Speaker A: Great, what about costs?
+  ```
+  This is very useful for meeting notes and customer support call transcripts.
+- **Speaker verification** answers "is this really the person they claim to be?" It is used in some voice-based security systems, such as banks that recognize customers by their voice on the phone.
+
+An important warning: voice verification has become **less trustworthy** as voice cloning (next section) has improved. It's best used alongside other verification methods, such as a one-time code, rather than on its own.
 
 ---
 
 ## 4. Voice Cloning
 
-Voice cloning is the more sensitive capability of training a text-to-speech system to reproduce one particular individual's voice, typically using only a comparatively small sample of that person's real recorded speech.
+Voice cloning means making a text-to-speech system reproduce **one specific person's voice**, often from only a short sample of their real recorded speech.
 
-Here is why this capability needs to be handled with deliberate care. Connecting back to the AI ethics concepts from the Week 12 governance material, voice cloning raises serious concerns around consent and potential misuse. A voice is deeply tied to an individual's identity. Creating a convincing synthetic version of someone's voice without their informed consent can enable serious harms, including:
+This capability needs careful handling. A voice is deeply tied to a person's identity, and the Week 12 governance material's ethics discussion applies directly here. Creating a convincing copy of someone's voice without their informed consent can enable serious harm:
 
-- **Fraud,** such as impersonating someone to deceive others.
-- **Reputational harm,** such as putting fabricated words into someone's mouth that they never said.
+- **Fraud:** for example, a scammer calling a company's finance team while sounding exactly like the CEO, asking for an urgent money transfer.
+- **Reputational harm:** putting words in someone's mouth that they never said.
 
-Legitimate, well-governed uses of voice cloning do exist and are valuable. Connecting back to the accessibility purpose mentioned in the text-to-speech section, voice cloning can help someone who has lost their natural voice, due to a medical condition, keep communicating in a voice that still sounds like their own. Responsible providers of this technology generally build in real safeguards, connecting back to the AI guardrails concepts from the Week 10 safety and guardrails material. They typically require verified consent from the person whose voice is being cloned, and often embed a detectable watermark in generated audio, to help distinguish it from genuine human speech later on.
+There are also legitimate, valuable uses. For example, someone who is losing their voice to a medical condition can record samples while they still can, and keep communicating afterwards in a voice that still sounds like their own.
+
+Responsible providers build in safeguards, similar to the guardrails from the Week 10 safety material:
+
+- **Verified consent** from the person whose voice is being cloned.
+- **Watermarks:** hidden, detectable signals embedded in generated audio, so it can later be identified as AI-generated.
 
 ---
 
 ## 5. Audio Embeddings
 
-We covered vector embeddings in depth in our RAG Foundations explanation, and their image-specific version in the previous explanation. Audio embeddings apply the same underlying concept directly to sound. They convert a piece of audio into a list of numbers, positioned so that similar-sounding audio ends up with similar numbers.
+Embeddings were covered for text in Week 7, and for images in the previous explanation. **Audio embeddings** apply the same idea to sound. A clip of audio becomes a list of numbers, placed so that **similar-sounding audio ends up with similar numbers**.
 
-This capability enables a range of practical applications:
+This enables practical applications such as:
 
-- **Semantic search over audio.** Connecting back to the semantic search concept from RAG Foundations, you can search a large audio collection by similarity. For example, you could find similar-sounding music tracks, or similar spoken phrases across a large collection of recorded customer calls.
-- **Audio classification.** Connecting back to the image classification concept from the previous explanation, you can detect whether an audio clip contains music or speech, or detect specific sounds of interest, like an alarm or a safety-related event.
+- **Searching audio by similarity.** Using the semantic search idea from Week 7, you can find similar-sounding music tracks, or find every customer call where a particular kind of complaint came up.
+- **Audio classification.** Similar to image classification in the previous explanation, a system can label audio clips: is this music or speech? Is that a smoke alarm, breaking glass, or a dog barking?
 
-Audio embeddings are stored and searched using the same vector database technology covered in our vector databases explanations. Connecting back to the multi-modal RAG concept from the Advanced RAG explanation, a sophisticated multimodal system can combine text, image, and audio embeddings together within that same shared vector database infrastructure.
+Audio embeddings are stored and searched in the same vector databases covered in Week 7. A multimodal system can keep text, image, and audio embeddings side by side in the same vector database infrastructure, which is the foundation of the multimodal RAG idea from the Week 7 Advanced RAG material.
 
 ---
 
 ## 6. Video Understanding
 
-Video understanding is the broader capability of analyzing and comprehending what is happening within a video. It combines the image understanding concepts from the previous explanation with an additional dimension: time, and how things change and unfold across it.
+Video understanding means analyzing and making sense of what happens in a video. It combines the image understanding from the previous explanation with a new dimension: **time**, and how things change across it.
 
-Here is why video understanding is meaningfully harder than simply applying image understanding to each frame of a video, one at a time. A video isn't just a sequence of unrelated images. The meaning very often lives in the motion and the sequence itself. Consider the difference between a person raising their hand and lowering it. A single, isolated video frame can't distinguish between these two quite different actions. You need to observe the sequence of frames together, over time, to understand what is happening.
+Why can't we simply run image understanding on each frame separately? Because in video, **the meaning often lives in the motion**. Think about a person raising their hand versus lowering it. A single frame of a hand halfway up looks identical in both cases. Only by looking at a sequence of frames, in order, can you tell which action is happening.
 
-Video understanding systems also have to balance a practical tradeoff. Processing every single frame of a long video would be enormously expensive computationally (connecting back to the GPU computing material from Week 13). So practical systems often sample frames at some reasonable interval, rather than processing every frame. This capability powers many practical applications:
+There's also a practical trade-off. Video typically has 24 to 60 frames **per second**, so a one-hour video can contain over 100,000 frames. Processing every one would be enormously expensive (the GPU computing material from Week 13). So practical systems usually **sample frames** at intervals, for example one or two frames per second, and focus more detailed processing on the moments that matter.
 
-- Moderating video content for safety concerns (connecting back to the content moderation concepts from the Week 10 safety and guardrails material).
-- Analyzing security footage.
-- Enabling AI agents to watch and understand a screen recording as part of a larger task.
+Video understanding powers applications such as:
+
+- **Content moderation** for video platforms (the Week 10 safety and guardrails material).
+- **Analyzing security footage.**
+- **Letting AI agents watch a screen recording** to understand how a task was done.
 
 ---
 
 ## 7. Video Captioning
 
-Video captioning is generating a natural-language text description of what is happening within a video. It directly extends the image captioning capability from the previous explanation, but now needs to describe action and change over time, not just a single, static scene.
+Video captioning means generating a text description of what **happens** in a video. It extends image captioning from the previous explanation, but has to describe **actions and changes over time**, not just one still scene.
 
-Here is what makes this capability distinctive. A good video caption doesn't just describe what a video generally looks like. It describes what is actually happening: "a person walks into the kitchen, opens the refrigerator, and takes out a carton of milk," rather than a static description such as "a kitchen with a person and a refrigerator." This means a video captioning system needs to combine the video understanding capability above with the same underlying language-generation capability discussed throughout this course.
+Compare these two descriptions of the same clip:
 
-This capability powers many practical applications. Connecting back to the accessibility purpose discussed for image captioning, video captioning helps make video content accessible to people who are blind or visually impaired. It also powers video search and video summarization. Connecting back to the semantic search concepts from this course, generating captions for a large video library makes that library searchable using plain, natural-language text queries.
+- **Static description:** "A kitchen with a person and a refrigerator."
+- **Good video caption:** "A person walks into the kitchen, opens the refrigerator, and takes out a carton of milk."
+
+The second one describes what actually happens. To produce it, a video captioning system combines video understanding (above) with the same text-generation abilities used throughout this course.
+
+(Note that "captioning" here means **describing** the video. That's different from **subtitles**, which transcribe the spoken words, a job for speech-to-text.)
+
+Video captioning has practical uses including:
+
+- **Accessibility:** describing video content for people who are blind or have low vision.
+- **Video search:** once a large video library has text descriptions, people can search it using plain-language queries (the semantic search ideas from Week 7).
+- **Video summarization:** producing a short written summary of a long recording.
 
 ---
 
 ## 8. Video Generation
 
-Video generation is the cutting-edge capability of creating brand new video content, typically from a text description. It connects back to the image generation and diffusion models concepts from the previous explanation. Video generation extends that same underlying diffusion approach across the additional dimension of time.
+Video generation means creating new video content, usually from a text description. It builds on image generation and diffusion models from the previous explanation, extending the same denoising approach across **time**.
 
-Here is why video generation is meaningfully harder than image generation. An image generation model needs to produce one coherent, visually consistent image. A video generation model needs to produce many individual frames, all of which stay visually consistent with each other over time. A person's face, an object's shape, and a scene's lighting all need to stay coherent as the video progresses, rather than subtly shifting or flickering from one frame to the next.
+Why is it so much harder than image generation? An image model needs to produce **one** coherent picture. A video model needs to produce **many frames that stay consistent with each other**. A person's face, an object's shape, and the scene's lighting must all stay the same as the video plays, instead of subtly shifting or flickering from frame to frame. Movement also has to look physically believable: a ball thrown in the air needs to come back down.
 
-Video generation is one of the most computationally demanding areas of AI work today, connecting back to the GPU computing and infrastructure material from Week 13. It also raises every one of the ethical considerations discussed for image generation in the previous explanation, plus some new ones. Convincingly fabricated video content, often called "deepfakes," is a real, serious, and still-evolving societal challenge. It connects back to the misinformation risk on the OWASP Top 10 list from the Week 12 security material, and it's worth being thoughtfully aware of.
+Video generation is one of the most computationally demanding areas of AI today (the GPU and infrastructure material from Week 13).
+
+It also raises all the ethical concerns of image generation, plus some new ones. Convincing fake videos, often called **deepfakes**, can show real people doing or saying things they never did. This is a serious and still-evolving problem for society, and it connects to the **misinformation** risk on the OWASP Top 10 list for LLM applications, covered in the Week 12 security material.
 
 ---
 
 ## 9. Real-Time Streaming AI
 
-We covered the general streaming responses concept in the Week 6 LLM APIs explanation, in the context of text. Real-time streaming AI extends that same philosophy to audio and video. It processes and responds to a continuous, live stream of audio or video, instead of waiting for an entire recording to finish before processing it at all.
+The idea of **streaming** responses (showing text as it's generated) was covered for text in the Week 6 LLM APIs material. Real-time streaming AI applies the same idea to audio and video. It processes a **live, continuous stream** as it arrives, instead of waiting for a whole recording to finish first.
 
-Here is why this capability matters so much for many practical applications. Imagine a live voice conversation with an AI assistant. Connecting back to the AI UX principles from the Week 16 product development material, a user expects a natural, responsive conversation. They don't expect an awkward, long pause while an entire spoken sentence is fully recorded, transcribed, processed, and only then responded to. Real-time streaming AI processes audio (or video) incrementally, as it arrives. That lets a system begin responding much sooner, and feel more natural and responsive.
+Why does this matter? Imagine talking to a voice assistant that waits until you've completely finished speaking, then transcribes everything, then thinks, then generates its full reply, and only then starts talking. You'd face an awkward silence of several seconds after every sentence. Real-time streaming systems instead process your speech **while you're still talking**, so they can start replying almost as soon as you stop. That makes the conversation feel natural. (Good AI UX, covered in Week 16, depends heavily on this kind of responsiveness.)
 
-This capability combines several concepts covered earlier in this course:
+Real-time streaming draws on several earlier topics:
 
-- Connecting back to the `asyncio` and `async`/`await` concepts from Week 2, real-time streaming systems need to efficiently handle continuous, ongoing data while doing useful work with it at the same time.
-- Connecting back to the latency optimization concepts from the Week 10 LLMOps material, every millisecond of added delay matters much more in a live, real-time conversation than in a more traditional, asynchronous text-based interaction.
+- **Asynchronous programming** (`asyncio` and `async`/`await` from Week 2). Streaming systems must handle data constantly arriving, while also doing useful work on what has already arrived.
+- **Latency.** Every fraction of a second matters much more in a live conversation than in a text chat. The latency monitoring ideas from Week 10 become critical here. For a natural-feeling voice conversation, the whole round trip of listening, thinking, and starting to speak usually needs to stay under about a second.
 
 ---
 
 ## 10. Multimodal APIs
 
-We covered vision APIs in the previous explanation. Multimodal APIs refers to the broader pattern of accessing an AI provider's combined text, image, audio, and video capabilities, all through the same familiar API pattern covered throughout this course.
+Vision APIs were covered in the previous explanation. **Multimodal APIs** are the broader pattern: accessing a provider's text, image, audio, and video capabilities through the same familiar API style used throughout this course.
 
-Here is the important, current trend to be aware of. Increasingly, modern AI providers (connecting back to the ones covered in the Week 6 LLM APIs explanation) are building models that can accept and produce several modalities within a single, unified underlying model. This replaces the older approach, where a developer separately stitched together several specialized models by hand: one for speech-to-text, another for image understanding, and another for text generation.
+There's an important trend here. **Older approach:** developers stitched several specialized models together by hand. For example, a voice assistant might use:
 
-This trend matters enormously for AI engineering, because it considerably simplifies building the rich, multimodal applications covered in this explanation. It connects to the AI SaaS architecture and AI microservices material from the Week 16 enterprise applications explanation. A developer can build a sophisticated voice assistant that sees a shared screen, hears a spoken question, and responds with natural spoken audio, all through a much simpler, more unified API integration. They don't need to manage several separate, disconnected systems working awkwardly together.
+1. A speech-to-text model to transcribe the user.
+2. A language model to think of a reply.
+3. A text-to-speech model to speak the reply.
+
+**Newer approach:** AI providers (see the Week 6 LLM APIs material) increasingly offer **single models that accept and produce several modalities directly**. One model can hear the user's voice, look at an image they've shared, and reply in spoken audio.
+
+This makes multimodal applications much simpler to build. Fewer separate systems need to be connected, and less information is lost when passing results from one model to the next. (For example, a transcript loses the speaker's tone of voice, but a model that hears the audio directly doesn't.) A developer can build a voice assistant that sees a shared screen, hears a spoken question, and answers out loud, all through one integration. You'll see how such capabilities fit into larger application architectures in Week 16.
 
 ---
 
 ## 11. Audio Processing Pipelines
 
-We covered the general concept of a training pipeline in the Week 3 ML material, and the general ML data pipeline concept in Week 2. Audio processing pipelines apply that same pipeline philosophy to handling audio data reliably, from its raw initial input all the way through to its final, useful output.
+Data pipelines were covered in Week 2 (ML data pipelines) and Week 3 (ML training and CI/CD pipelines). An **audio processing pipeline** applies the same idea, a reliable series of steps, to audio data, from raw input to useful output.
 
-A well-built audio processing pipeline typically combines several steps in a clear, well-defined sequence:
+A typical audio pipeline looks like this:
 
-1. **Capture or receive** the raw audio input.
-2. **Preprocess** it. This means reducing background noise, normalizing volume levels, and segmenting a long recording into more manageable chunks.
-3. **Run the core processing step.** This might be speech-to-text, speaker recognition, or whatever other capability the application requires.
-4. **Format and deliver** the final result, connecting back to the structured outputs concept from the Week 9 tool calling material.
+1. **Capture or receive** the raw audio, for example a recorded phone call.
+2. **Preprocess** it: reduce background noise, even out volume levels, convert it to a standard format, and split long recordings into manageable chunks.
+3. **Run the core processing:** speech-to-text, speaker recognition, or whatever the application needs.
+4. **Format and deliver** the result, often as structured data (the structured outputs ideas from Week 2 and Week 9). For example: a transcript with speaker labels, a summary, and a list of action items.
 
-Building this kind of pipeline properly and reliably connects back to the CI/CD for ML concepts from Week 3 and the reliability practices from the Week 10 material. The goal is to make sure the sequence of steps happens consistently and handles real edge cases gracefully, such as corrupted audio files or unsupported audio formats. The pipeline shouldn't crash unexpectedly the moment it meets something it wasn't specifically designed to handle.
+Building this pipeline reliably uses the CI/CD for ML practices from Week 3 and the production reliability practices from Week 10. The goal is a pipeline that runs **consistently** and handles awkward real-world cases gracefully, such as corrupted files, unsupported formats, or silent recordings, rather than crashing the moment it meets something unexpected.
 
 ---
 
 ## 12. Video Processing Pipelines
 
-Video processing pipelines apply that same pipeline philosophy to video data. It's worth understanding this as combining essentially everything covered in this explanation, since video combines both visual and audio dimensions at once.
+Video processing pipelines apply the same pipeline approach to video. Because video combines both pictures and sound, these pipelines draw on almost everything in this explanation.
 
-A well-built video processing pipeline typically needs to handle several data streams together:
+A typical video pipeline handles two streams of data together:
 
-- The visual frames themselves (connecting back to the video understanding and video captioning concepts above).
-- The accompanying audio track (connecting back to the speech-to-text and speaker recognition concepts above).
+- **The visual frames,** processed with video understanding and video captioning (above).
+- **The audio track,** processed with speech-to-text and speaker recognition (above).
 
-It often needs to keep these two streams synchronized with each other throughout the entire process.
+It also has to keep the two **in sync**, so that what was said lines up with what was shown at that moment. For example, it should know that a speaker said "as you can see on this chart" exactly when the chart appeared on screen.
 
-A particularly important practical consideration connects back to the infrastructure and cost optimization material from Week 13. Video data is much larger and more computationally expensive to process than plain text, or even plain audio. A well-designed video processing pipeline makes deliberate decisions about how much of a video really needs full, detailed processing (connecting back to the frame-sampling tradeoff in the video understanding section). It avoids naively processing every frame of a lengthy video at the highest possible level of detail, regardless of whether that is necessary for the task at hand.
+The biggest practical concern is **cost**, which connects to the infrastructure and cost material from Week 13. Video is far larger and more expensive to process than text, or even audio. A well-designed video pipeline makes deliberate choices about how much of a video really needs detailed processing. Using the frame-sampling idea from the video understanding section, it might analyze one frame every few seconds most of the time, and only look more closely when something significant changes, such as a new slide appearing in a recorded presentation. It avoids processing every single frame at full detail when the task doesn't need it.
 
 ---
 
 ## Putting It All Together
 
-Taken together, this explanation extends the multimodal AI picture that this Week 15 material has been building. Text, images, audio, and video can all be represented through the same underlying embedding and transformer foundations discussed throughout this course. All can be combined within a single, unified AI application. The practical engineering discipline stays essentially the same as for every other topic in this course: careful pipelines, careful cost management, careful evaluation, and careful attention to ethical considerations.
+Here's a quick summary of the audio and video capabilities in this explanation:
+
+| Capability | What it does |
+|---|---|
+| Speech-to-text | Turns spoken words into text |
+| Text-to-speech | Turns text into natural spoken audio |
+| Speaker recognition | Works out who is speaking (diarization) or verifies a speaker's identity |
+| Voice cloning | Reproduces a specific person's voice (needs consent and safeguards) |
+| Audio embeddings | Makes audio searchable and classifiable |
+| Video understanding | Makes sense of actions and changes over time |
+| Video captioning | Describes what happens in a video |
+| Video generation | Creates new video from text |
+| Real-time streaming | Processes live audio and video as it arrives |
+| Multimodal APIs | One model or API handling several modalities |
+| Audio and video pipelines | Reliable, cost-aware processing from raw input to useful output |
+
+The big idea is the same as in the previous explanation. Text, images, audio, and video can all be represented with the same underlying foundations (embeddings and transformers), so they can be combined in one application. And the engineering discipline stays the same too: careful pipelines, careful cost management, careful evaluation, and careful attention to ethics. The next explanation shows how all of these capabilities come together in real production systems.

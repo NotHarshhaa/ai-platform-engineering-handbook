@@ -7,169 +7,235 @@ toc: true
 
 ## The Big Picture First
 
-Most of this course has focused on text: language models reading and generating words. But a huge amount of the world's useful information isn't text at all. It is photographs, scanned documents, charts, diagrams, medical scans, and product images. Multimodal AI is the broad field concerned with building AI systems that can work with these other kinds of information, not just text.
+Most of this course has focused on text: language models that read and write words. But a huge amount of the world's useful information isn't text at all. It's photographs, scanned documents, charts, diagrams, medical scans, and product images. **Multimodal AI** is the field of building AI systems that can work with these other kinds of information too.
 
-This explanation focuses on the visual side of that picture: how AI systems learn to see, understand, and even generate images. It's worth understanding this as building on the same underlying foundations covered throughout this course (neural networks, embeddings, transformers), applied to a different, visual kind of data.
+This week covers multimodal AI in three explanations:
+
+1. **Computer vision & image models** (this explanation): how AI sees, understands, and generates images.
+2. **Audio & video AI:** how AI listens, speaks, and understands video.
+3. **Production multimodal systems:** how these pieces are combined into real products.
+
+The good news is that you already know most of the foundations. Images are handled using the same core ideas covered throughout this course (embeddings, transformers, and APIs), just applied to a different kind of data.
 
 ---
 
 ## 1. Multimodal AI Fundamentals
 
-Multimodal AI refers to AI systems that can work with more than one kind of information at once. "Modality" here just means a type or format of data, like text, images, audio, or video. A multimodal system can understand, combine, or generate across several of these modalities together, rather than being limited to one kind of data.
+Multimodal AI refers to AI systems that can work with more than one kind of information. A **modality** is simply a type of data, such as text, images, audio, or video. A multimodal system can understand, combine, or generate several of these, instead of being limited to just one.
 
-Here is why this capability matters so much. Recall that a language model works by processing tokens, connecting back to the tokenization discussion in the Week 6 Foundations of Generative AI material. The clever insight that makes multimodal AI possible is that images, and other non-text data, can also be converted into a similar kind of numerical representation that a model can work with, using the same mathematical machinery originally built for processing text. Instead of needing an entirely separate, unrelated kind of AI system just to handle images, modern multimodal systems find ways to represent visual information in a form that fits naturally alongside text, within the same underlying model architecture.
+What makes this possible? Recall from the Week 6 Foundations of Generative AI material that a language model works by turning text into **tokens**, and then into numbers it can process. The key insight behind multimodal AI is that **images and other data can also be turned into numbers in a similar way**. Once an image is represented as numbers that look a lot like text tokens to the model, the same machinery built for text can process it. So instead of needing a completely separate kind of AI for images, modern systems can handle pictures and words side by side, inside the same model.
 
-An important distinction is between two kinds of capability:
+There are two broad kinds of multimodal capability:
 
-- Systems that **understand** multiple modalities, like looking at an image and answering a question about it.
-- Systems that **generate** content in a different modality than their input, like taking a text description and producing a brand new image from it.
+- **Understanding** across modalities: for example, looking at an image and answering a question about it ("How many people are in this photo?").
+- **Generating** in a different modality from the input: for example, taking a text description and producing a brand-new image from it.
 
-Both matter, and we'll cover examples of each throughout this explanation.
+We'll see examples of both in this explanation.
 
 ---
 
 ## 2. Vision Transformers (ViT)
 
-We've covered the transformer architecture throughout many parts of this course, particularly in how language models process text. Vision Transformers, often shortened to ViT, apply the same transformer architecture directly to images, rather than to text.
+You've seen the **transformer** architecture throughout this course, as the engine behind language models. **Vision Transformers**, usually shortened to **ViT**, apply the same transformer architecture to images instead of text.
 
-Here is the core insight behind how this works. A transformer processes a sequence of tokens, paying attention to how different tokens relate to each other. But an image isn't naturally a sequence at all. It is a two-dimensional grid of pixels. The clever trick behind Vision Transformers is to cut an image into a grid of small, fixed-size patches. Think of literally chopping a photograph into small square tiles. Each patch is then treated somewhat like a token, connecting back to the tokenization concepts from Week 6. The model applies the same attention mechanism across these image patches, learning which patches relate to which others, in order to understand the overall image as a coherent whole.
+Here's the challenge. A transformer processes a **sequence** of tokens, paying attention to how they relate to each other. But an image isn't a sequence. It's a two-dimensional grid of pixels.
 
-The practical payoff is that the same fundamental architecture that revolutionized language modeling also achieves excellent results on vision tasks. It has become the foundational building block underlying many of the modern vision capabilities covered in the rest of this explanation. It's also a good, concrete example of a recurring theme in AI research: a powerful idea, originally developed for one kind of problem, turns out to generalize remarkably well to a different kind of problem.
+The clever trick is to **cut the image into small square patches**, like chopping a photo into a grid of tiles. For example, a 224×224-pixel image might be cut into 196 patches of 16×16 pixels each. Each patch is then turned into a list of numbers and treated much like a word token (the tokenization idea from Week 6). The transformer then uses its attention mechanism across these patches, learning which parts of the image relate to which other parts. For example, it can learn that a patch showing an ear and a patch showing a whisker both belong to the same cat.
+
+The payoff is that the architecture that transformed language modeling also works extremely well for vision. ViT has become a foundational building block for many of the modern vision capabilities in the rest of this explanation. It's also a good example of a recurring pattern in AI research: a powerful idea developed for one problem often turns out to work surprisingly well for a very different one.
 
 ---
 
 ## 3. CLIP
 
-CLIP (short for Contrastive Language-Image Pretraining) is an influential model, originally developed by OpenAI. It is designed to learn a shared understanding between images and text together, connecting back to the vector embeddings concept from our earlier RAG Foundations explanation.
+**CLIP** (short for Contrastive Language-Image Pre-training) is an influential model originally developed by OpenAI. It learns a **shared understanding of images and text together**, building on the embeddings idea from the Week 7 RAG Foundations material.
 
-Here is the core idea behind how CLIP works. Recall from the RAG explanations that an embedding converts a piece of content into a list of numbers, positioned so that similar content ends up with similar numbers. CLIP extends this idea across two modalities at once. It is trained on an enormous number of paired images and their text captions. It learns to place an image's embedding and its matching caption's embedding close together in the same shared numerical space, while placing mismatched image-text pairs much further apart.
+Recall that an **embedding** turns a piece of content into a list of numbers, placed so that similar content ends up with similar numbers. CLIP extends this idea across two modalities at once:
 
-The practical payoff is that it lets you search for images using plain, natural-language text queries, and vice versa. This connects back to the semantic search concept from RAG Foundations, extended across two modalities. You could search a large collection of images with the text query "a dog playing in the snow." CLIP would help find the images whose content matches that description well, even if none of them ever had that exact phrase attached as a caption. This capability underlies many of the multimodal search and multimodal RAG capabilities touched on in the Advanced RAG explanation.
+- It is trained on an enormous number of images paired with their text captions.
+- It learns to place an image's embedding and its matching caption's embedding **close together** in the same shared "space."
+- It learns to push mismatched image–caption pairs **far apart**.
+
+Picture a huge map where every image and every phrase has a location. On that map, a photo of a dog in the snow ends up right next to the phrase "a dog playing in the snow," and far away from "a bowl of soup."
+
+The practical payoff is that you can **search images using plain text**, and the other way around. This is the semantic search idea from Week 7, extended across two modalities. Search a photo collection for "a dog playing in the snow," and CLIP can help find matching images even if none of them ever had that phrase attached as a caption. This capability underpins the multimodal search and multimodal RAG ideas mentioned in the Week 7 Advanced RAG material.
 
 ---
 
 ## 4. OCR Fundamentals
 
-OCR (Optical Character Recognition) is the foundational technology designed to detect and extract readable text from within an image. It connects forward to the document understanding topic covered below, since OCR is very often the essential first step that makes document understanding possible.
+**OCR** (Optical Character Recognition) is the technology that finds and extracts readable text from an image.
 
-Here is the problem OCR solves. A scanned document, or a photograph containing text (like a street sign, or a screenshot of a document), is just a grid of pixels from a computer's perspective. It has no inherent understanding that certain groups of pixels represent the letter "A," or the word "invoice." OCR bridges this gap. It detects where text appears within an image, and converts those visual patterns into usable, machine-readable text that the rest of an AI system can work with directly, like any other text.
+Here's the problem it solves. To a computer, a scanned document or a photo of a street sign is just a grid of colored pixels. It has no idea that a particular cluster of dark pixels is the letter "A," or that a group of letters spells "invoice." OCR bridges that gap. It finds where text appears in an image and converts it into ordinary, machine-readable text that the rest of an AI system can use like any other text.
 
-Modern OCR systems have to handle many practical challenges:
+Real-world OCR has to cope with plenty of practical challenges:
 
-- Varied fonts.
-- Poor image quality.
-- Skewed or rotated text.
-- Complex layouts with multiple columns or embedded tables.
+- Many different fonts, including handwriting.
+- Poor image quality, such as blurry photos or faded scans.
+- Text that is tilted or rotated.
+- Complex layouts, with multiple columns or tables.
 
-Modern, sophisticated OCR increasingly uses the same vision transformer techniques covered above, rather than relying only on older, more traditional pattern-matching approaches. This has considerably improved its accuracy, particularly on messy, real-world documents. It connects back to the data cleaning concepts from Week 2, since OCR is very often one of the first, essential steps in turning messy, scanned documents into clean, usable data.
+Modern OCR increasingly uses vision transformer techniques (described above) rather than older pattern-matching methods, which has greatly improved its accuracy on messy, real-world documents. OCR is very often the first step in turning piles of scanned paper into clean, usable data, building on the data cleaning skills from Week 2. It's also the foundation for document understanding, covered later in this explanation.
 
 ---
 
 ## 5. Image Captioning
 
-Image captioning is the capability of generating a natural-language text description of what an image depicts. It connects back to the multi-modal RAG concept from the Advanced RAG explanation, since image captioning is often one of the practical building blocks that makes multi-modal RAG possible.
+Image captioning means generating a plain-language text description of what an image shows. For example, given a photo, it might produce: "A golden retriever catching a frisbee in a park."
 
-Here is the underlying process. A well-built image captioning system typically combines two capabilities:
+A captioning system combines two capabilities:
 
-1. **Visual understanding.** Connecting back to the Vision Transformer concept above, it first processes the image to understand its visual content.
-2. **Language generation.** Connecting back to how language models generate text, it then produces a fluent, natural-language description of what it observed.
+1. **Visual understanding:** processing the image to work out what's in it, typically using a vision transformer.
+2. **Language generation:** producing a fluent, natural-language description of what it found, the same way language models generate text.
 
-This capability has many practical applications:
+Image captioning has many practical uses:
 
-- It helps make visual content accessible to people who are blind or visually impaired, by providing a spoken or written description of what an image shows.
-- It helps make a large collection of images searchable, connecting back to the CLIP discussion above, by providing text descriptions that a traditional, text-based search system can work with directly.
-- It serves as a building block within larger multimodal systems. For example, an agent (connecting back to our Week 8 explanations) that has been given a screenshot as part of a larger task might use image captioning internally to understand what is on the screen, before deciding what action to take next.
+- **Accessibility:** describing images for people who are blind or have low vision, for example through a screen reader.
+- **Searchability:** giving images text descriptions, so that an ordinary text search can find them.
+- **A building block inside larger systems.** For example, an agent (Week 8) that's been given a screenshot as part of a task can use a description of the screen to decide what to do next.
+
+Captioning is also one practical way to make multimodal RAG work (Week 7 Advanced RAG): by describing images in text, you can search them alongside ordinary documents.
 
 ---
 
 ## 6. Object Detection
 
-Object detection is the computer vision capability of identifying not just *what* objects are present in an image, but also *where* each object is located. The location is typically shown by drawing a rectangular "bounding box" tightly around each detected object.
+Object detection identifies **what** objects are in an image and **where** each one is. The location is usually shown by drawing a rectangle, called a **bounding box**, around each object.
 
-Here is the important distinction between object detection and the image classification concept covered next:
+It helps to compare it with image classification, covered in the next section:
 
-- **Image classification** answers the simpler, more general question "what is this image, overall, primarily of?" For example, it might classify an entire image as "a photo of a cat."
-- **Object detection** answers the more detailed question "what objects are present in this image, and where exactly is each one?" For example, it might identify that an image contains three separate people, a car, and a dog, each with its own specific location marked in the image.
+- **Image classification** answers: *what is this whole image mainly of?* For example: "a photo of a cat."
+- **Object detection** answers: *which objects are in this image, and where is each one?* For example: "three people at these positions, one car here, and one dog there."
 
-Object detection has many important practical applications. It is foundational to self-driving vehicle systems, which need to detect where other vehicles, pedestrians, and road signs are, in real time. It is foundational to retail and inventory systems, which need to detect which products are on a store shelf, and where. It is also foundational to security and surveillance systems. Connecting back to the ethical considerations from the Week 12 governance material, object detection carries real privacy and ethical considerations worth being thoughtfully aware of, particularly when it is applied to detecting and tracking real people.
+Object detection has many important uses:
+
+- **Self-driving cars,** which must spot other vehicles, pedestrians, and road signs in real time.
+- **Retail,** for example checking which products are on a shop shelf, and where gaps need restocking.
+- **Manufacturing,** for example spotting defects on a production line.
+- **Security cameras.**
+
+When object detection is used to detect and track **people**, it raises real privacy and ethical concerns, covered in the Week 12 governance material. Those concerns deserve careful thought before such a system is deployed.
 
 ---
 
 ## 7. Image Classification
 
-Image classification is the foundational computer vision capability of assigning an image to one, or sometimes several, predefined categories. It connects back to the general classification concept from the Week 2 Python for Data & ML material, applied here to image data.
+Image classification means assigning an image to one (or sometimes several) **predefined categories**. It's the same classification idea from the Week 2 Python for Data & ML material, applied to images.
 
-Here is a concrete way to understand what this involves. Imagine a large collection of medical scan images, where you want a system to classify each scan as either "showing signs of a particular condition" or "not showing signs of that condition." Image classification is exactly this kind of task. It takes a whole image as input, and produces one (or sometimes several) category labels as output.
+For example, imagine a collection of medical scans, where you want a system to label each one as either "shows signs of a particular condition" or "doesn't show signs." That's image classification: a whole image goes in, and one or more category labels come out.
 
-Image classification is one of the earliest and most well-established computer vision capabilities, and it remains foundational to many practical applications:
+It's one of the oldest and most established computer vision tasks, and it still powers many practical applications:
 
-- Automatically sorting a large collection of photos.
-- Flagging potentially inappropriate content for content moderation (connecting back to the content moderation concepts from the Week 10 safety and guardrails material).
-- Assisting medical professionals by flagging scans that warrant closer human review.
+- Automatically sorting large photo collections (for example, "beach," "city," "mountains").
+- Flagging possibly inappropriate images for content moderation (Week 10 safety and guardrails).
+- Helping doctors by flagging scans that deserve a closer human look.
 
-Connecting back to the bias and fairness concepts from the Week 12 governance material, image classification systems need careful evaluation to make sure they perform fairly and reliably across diverse populations and conditions. Otherwise, they may perform well only for the narrow subset of images that happened to be well represented in their training data.
+An important warning, from the bias and fairness ideas in the Week 12 governance material: an image classifier can only be as good as its training data. If certain groups, skin tones, lighting conditions, or camera types were rare in the training images, the classifier may work well for some people and situations and badly for others. Image classifiers need careful testing across the full range of real conditions they'll face.
 
 ---
 
 ## 8. Image Embeddings
 
-We covered vector embeddings in depth in our RAG Foundations explanation, in the context of text. Image embeddings apply the same underlying concept to images. Connecting back to the CLIP discussion above, an image is converted into a list of numbers, positioned so that similar images end up with similar numbers.
+Vector embeddings were covered in the Week 7 RAG Foundations material, for text. **Image embeddings** apply the same idea to pictures: an image becomes a list of numbers, placed so that **similar images end up with similar numbers**. CLIP, described above, is one way to produce them.
 
-Here is why this capability matters, connecting back to the vector database material covered earlier. Just as text embeddings let you do semantic search across a large collection of text documents, image embeddings let you do the same kind of semantic search across a large collection of images. Examples include:
+Just as text embeddings allow semantic search across documents, image embeddings allow semantic search across images. For example:
 
 - Finding visually similar images.
-- Detecting duplicate or near-duplicate images within a large collection.
-- Powering "find similar products" features in an e-commerce application.
+- Detecting duplicate or near-duplicate images in a large collection.
+- Powering "find similar products" features in online shops: for example, a shopper photographs a chair they like and gets shown similar chairs for sale.
 
-Image embeddings are stored and searched using the same vector database technology covered in our dedicated vector databases explanation, connecting back to the vector storage optimization and ANN search concepts from that explanation. This technical overlap is exactly why multi-modal RAG (covered in the Advanced RAG explanation) works so naturally in practice. The same vector database infrastructure that already handles a system's text embeddings can handle its image embeddings too, all within one shared, unified system.
+Image embeddings are stored and searched using the same vector database technology from the Week 7 Vector Databases material, including its approximate nearest neighbor (ANN) search and storage optimization ideas. This overlap is exactly why multimodal RAG works so naturally: the same vector database that already holds a system's text embeddings can hold its image embeddings too.
 
 ---
 
 ## 9. Document Understanding
 
-Document understanding is the broader, more comprehensive capability of extracting meaningful, structured information from complex documents. It connects back to the OCR discussion above, but goes considerably further than plain text extraction, to understand a document's structure and layout as well.
+Document understanding means extracting meaningful, **structured** information from complex documents. It builds on OCR, but goes much further.
 
-Here is the important distinction. Simple OCR just extracts text. But a real-world document, like an invoice, a contract, or a medical form, has meaningful structure that plain text extraction loses entirely. An invoice has a specific total amount, a specific date, a specific vendor name, and an itemized list of purchased items, all arranged in a particular, meaningful layout. Document understanding goes beyond text extraction to understand this structure. It recognizes that a particular number in a particular location represents the "total amount," rather than being some arbitrary, isolated piece of extracted text.
+Here's the difference. OCR just pulls out the text. But real documents, such as invoices, contracts, and medical forms, have meaningful structure, and plain text extraction loses it. An invoice has a vendor name, a date, a list of items, and a total amount, all arranged in a meaningful layout. Document understanding recognizes that structure. It knows that a particular number in a particular place is **the total amount**, not just a random number somewhere on the page.
 
-This capability connects back to the structured outputs concept from the Week 9 tool calling material. A well-built document understanding system converts a messy, real-world document (like a scanned invoice) into a clean, structured format that the rest of an AI application can reliably work with. An example is a Pydantic model, connecting back to our Week 2 material. Document understanding powers many practical enterprise AI applications, connecting to the RAG applications and workflow automation categories from the Week 16 enterprise applications material. It automates the tedious, manual data-entry work that would otherwise require an employee to read and re-type information from a large volume of scanned paper documents.
+For example, a scanned invoice might be turned into structured data like this:
+
+```json
+{
+  "vendor": "Acme Office Supplies",
+  "invoice_date": "2026-03-14",
+  "total_amount": 482.50,
+  "items": [
+    {"description": "Printer paper (10 boxes)", "price": 320.00},
+    {"description": "Ink cartridges (5)", "price": 162.50}
+  ]
+}
+```
+
+This uses the **structured outputs** idea from the Week 2 Python for GenAI Applications material (often defined with Pydantic models) and the Week 9 tool calling material. Once a messy scanned invoice becomes clean, structured data like this, the rest of an application can reliably work with it.
+
+Document understanding powers many enterprise applications, saving people from the tedious work of reading paper documents and re-typing their contents. You'll see it again in Week 16, in the RAG application and workflow automation categories.
 
 ---
 
 ## 10. Image Generation
 
-Image generation is the distinctive capability of creating brand new images from scratch, typically based on a text description. It connects back to the earliest distinction drawn in the Multimodal AI Fundamentals section at the start of this explanation, between systems that only *understand* images and systems that can *generate* new ones.
+Image generation means creating **brand-new images**, usually from a text description. It's the "generating" side of the understanding/generating distinction from the start of this explanation.
 
-Here is a concrete way to understand what makes this capability so different from everything else in this explanation. Every other topic so far has involved taking an existing image and extracting information from it. Image generation works in the opposite direction. It starts with nothing but a text description (like "a photorealistic image of a red bicycle leaning against a brick wall") and produces an entirely new, original image that never existed before, designed to match that description as faithfully as possible.
+Everything else in this explanation so far starts with an existing image and extracts information from it. Image generation works in the opposite direction. It starts with nothing but a description, such as "a photorealistic red bicycle leaning against a brick wall," and produces an original image that never existed before, designed to match that description as closely as possible.
 
-Modern image generation is predominantly powered by an approach called diffusion models, which are covered as their own topic next. Image generation also raises important considerations touched on elsewhere in this course. Connecting back to the AI ethics concepts from the Week 12 governance material, it raises real, still actively debated questions around:
+Most modern image generation is powered by **diffusion models**, covered in the next section.
 
-- Artistic ownership.
-- Consent.
-- Training-data copyright.
-- Potential misuse, such as creating convincing but entirely fake images of real people or real events.
+Image generation also raises important ethical questions, covered in the Week 12 governance material, which are still being actively debated:
+
+- **Artistic ownership:** who owns an AI-generated image, and what about the artists whose work was used in training?
+- **Consent:** should a person's likeness be generated without their permission?
+- **Copyright of training data.**
+- **Misuse:** for example, creating convincing fake images of real people or events.
 
 ---
 
 ## 11. Diffusion Models
 
-Diffusion models are the technical approach that powers most of today's leading image generation systems. The core idea behind how they work is worth taking real time over, since it is a clever, if somewhat counterintuitive, approach.
+Diffusion models power most of today's leading image generation systems. The idea behind them is clever and a little counterintuitive, so let's take it slowly.
 
-Here is the core idea, explained as intuitively as possible. During training, these models learn by being shown real images that have had random visual "noise" gradually added, step by step, until the original image has become nothing but pure random static. Think of it as gradually turning up the "grain" on a photograph, step by step, until the original image is completely unrecognizable. The model learns to reverse this process. It learns how to gradually remove the noise, step by step, recovering a clean, recognizable image from what started as pure static.
+**Training: learning to remove noise.** The model is shown real images that have had random visual "noise" added to them, a little at a time, step by step, until nothing is left but random static, like an old TV with no signal. The model's job is to learn the **reverse**: given a noisy image, predict what it looked like with a little less noise. After seeing millions of examples, it becomes very good at this "denoising."
 
-Once a model has learned this "denoising" capability well, generating a brand new image works like this. It starts with pure random noise, and applies the learned denoising process repeatedly, step by step, gradually "sculpting" the noise into a coherent, recognizable image. Critically, this step-by-step denoising is guided by a provided text description (connecting back to the CLIP-style shared text-image understanding covered above), so the final image ends up matching that description well. This happens across a great many small, gradual denoising steps. That is why generating an image can take a meaningful amount of computational time and effort, connecting back to the GPU computing material from Week 13.
+**Generating: sculpting an image out of noise.** To create a new image, the model starts with **pure random noise** and applies its denoising skill over and over, perhaps 20 to 50 times. With each step, the static becomes a little more like a real picture, until a clear image emerges. It's a bit like a sculptor gradually revealing a statue from a rough block of stone.
+
+**Steering with text.** On its own, this process would produce some random realistic-looking image. To get the image you **asked for**, each denoising step is guided by your text description, using a CLIP-style shared understanding of text and images (described above). That's how "a red bicycle against a brick wall" ends up as exactly that, and not a picture of a cat.
+
+Because generation takes many steps, each requiring a lot of computation, producing an image takes real time and GPU power. This connects to the GPU computing material from Week 13.
 
 ---
 
 ## 12. Vision APIs
 
-We covered the general concept of LLM APIs in depth in our dedicated Week 6 explanation. Vision APIs apply the same pattern, sending a request over the internet to an AI provider's servers and getting back a result, but now applied to image-related capabilities, rather than plain text alone.
+LLM APIs were covered in depth in Week 6. **Vision APIs** follow the same pattern (send a request to an AI provider's servers over the internet, get a result back), but with images included.
 
-In practical terms, most modern AI providers (connecting back to the ones covered in the Week 6 LLM APIs material) offer vision capabilities directly as part of their existing API. You can send both a piece of text and an image together, in the same request, and the underlying model processes both as one combined, unified input. This connects back to essentially every technique discussed in this explanation. The underlying model uses vision transformer techniques to process the image. It can then answer questions about it, extract text from it (connecting back to the OCR discussion), or describe it in detail (connecting back to the image captioning discussion), all through the same familiar API pattern covered throughout this course.
+In practice, most major AI providers (see the Week 6 LLM APIs material) now offer vision directly in their regular API. You can send text and an image **in the same request**, and the model treats them as one combined input. For example, you might send a photo of a restaurant receipt along with the question "What's the total, including tip?"
 
-Using a vision API well in practice draws on what we've covered about proper API usage:
+Behind the scenes, the model uses the techniques from this explanation: vision transformers to process the image, OCR-like abilities to read text in it, and captioning-like abilities to describe it, all through the same familiar API pattern you already know.
 
-- **Managing cost.** Image processing often costs meaningfully more than plain text processing, connecting back to the token usage concepts from Week 6.
-- **Handling errors and retries.** This connects back to the error handling patterns from the Week 2 GenAI application material.
-- **Considering latency.** Image processing can take meaningfully longer than plain text processing, connecting back to the latency optimization concepts from the Week 10 LLMOps material.
+Using a vision API well draws on good API habits from earlier weeks:
 
-This final integration brings the multimodal capabilities covered in this explanation into the same practical, everyday application-building toolkit built throughout this course. It lets a skilled AI engineer combine text and visual understanding seamlessly within one unified AI application.
+- **Manage cost.** Images are converted into many tokens, so they often cost noticeably more than plain text (the token ideas from Week 6). Resizing large images before sending them can save money.
+- **Handle errors and retries,** using the error handling patterns from the Week 2 Python for GenAI Applications material.
+- **Watch latency.** Image requests usually take longer than text-only ones, which matters for user experience (the latency ideas from the Week 10 observability and LLMOps material).
+
+---
+
+## Putting It All Together
+
+Here's a quick summary of the vision capabilities covered in this explanation:
+
+| Capability | What it does | Example |
+|---|---|---|
+| Vision Transformer (ViT) | Processes images as patches with a transformer | The backbone of modern vision models |
+| CLIP | Puts images and text in one shared embedding space | Search photos by typing a description |
+| OCR | Extracts text from images | Reading a scanned letter |
+| Image captioning | Describes an image in words | Alt-text for accessibility |
+| Object detection | Finds objects and their locations | Spotting pedestrians for a self-driving car |
+| Image classification | Assigns a whole image to a category | Flagging medical scans for review |
+| Image embeddings | Turns images into searchable vectors | "Find similar products" |
+| Document understanding | Extracts structured data from documents | Turning invoices into JSON |
+| Diffusion / image generation | Creates new images from text | Generating product mock-ups |
+| Vision APIs | Access all of this through a normal API call | Asking a question about a photo |
+
+The big lesson is that vision isn't a separate world from the rest of this course. It uses the same foundations (tokens, embeddings, transformers, and APIs) applied to a new kind of data. The next explanation extends the same ideas to sound and video.
