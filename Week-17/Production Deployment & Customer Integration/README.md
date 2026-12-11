@@ -2,157 +2,201 @@
 
 ## The Big Picture First
 
-The previous explanation covered rapid prototyping: getting something real and working in front of a customer quickly. This final explanation covers what happens after a prototype has proven itself. It is about turning the prototype into something that lives permanently inside a customer's real, live production environment, handling real business traffic, day after day, reliably.
+The previous explanation covered rapid prototyping: getting something real and working in front of a customer quickly. This explanation covers what happens **after** a prototype has proven itself: turning it into something that lives permanently inside the customer's real, live production environment, handling real business traffic reliably, day after day.
 
-This is a different kind of challenge than prototyping. A prototype only needs to work well enough to prove a point, in a controlled setting, for a limited time. A production deployment needs to keep working well, indefinitely, inside a customer's real infrastructure, under their real constraints. And a forward deployed engineer is often no longer sitting right there, watching over it constantly. Let's build up an understanding of everything involved in making that transition successfully.
+This is a different kind of challenge from prototyping:
+
+- A **prototype** only needs to work well enough to prove a point, in a controlled setting, for a limited time.
+- A **production deployment** needs to keep working well indefinitely, inside the customer's real infrastructure, under their real constraints, often without the forward deployed engineer there to watch over it.
+
+Think of the difference between a model bridge built for an engineering competition and a real bridge that thousands of cars cross every day. Both use the same basic design ideas. But the real bridge needs safety checks, inspections, maintenance plans, and a way to handle bad weather. Let's go through what it takes to make that transition well.
 
 ---
 
 ## 1. Production Readiness
 
-Production readiness is the process of carefully verifying that a solution is truly ready to handle real, live customer traffic reliably. It connects back to the production deployment material from Week 16, now viewed through the lens of a solution that will live inside a customer's environment, rather than purely inside your own company's infrastructure.
+Production readiness means carefully checking that a solution is truly ready to handle real, live customer traffic reliably. It builds on the production deployment material from Week 16, now applied to a solution that will run inside, or connect closely to, a customer's environment.
 
-Getting from a working prototype to something production-ready typically means closing a range of gaps that a prototype deliberately, and reasonably, left open. Connecting back to the rapid prototyping discussion in the previous explanation, a prototype often skips proper error handling, security hardening, and monitoring, specifically to move quickly. Production readiness means going back and thoroughly addressing every one of these gaps. This connects back to the secure development practices from the Week 12 AI security material, and to the production best practices from Week 16.
+Getting from a working prototype to a production-ready system usually means **closing the gaps the prototype deliberately left open**. As the previous explanation described, a prototype often skips thorough error handling, security hardening, and monitoring in order to move quickly. Production readiness means going back and properly addressing each of those gaps, using the secure development practices from Week 12 and the production best practices from Week 16.
 
-A useful practice is a formal "production readiness review." This is a structured checklist, deliberately walked through before a solution goes live for a real customer. It covers security, monitoring, disaster recovery, and every other concern discussed throughout this course. Skipping this kind of review, just to move faster, risks the customer's first real experience with a new solution being an unexpected failure. That can seriously damage the trust that the earlier discovery and prototyping process worked so hard to build.
+A useful practice is a formal **production readiness review**: a structured checklist that the team walks through before a solution goes live. A simplified version might ask:
+
+- Is every external call protected by error handling, timeouts, and retries?
+- Has the solution passed a security review?
+- Are monitoring and alerts in place, and does someone know who responds to them?
+- Is there a tested way to roll back to the previous version?
+- Is the data backed up, and has restoring it been tested?
+
+Skipping this review to save time risks the customer's very first real experience with the solution being an unexpected failure. That can badly damage the trust that the discovery and prototyping work spent so long building.
 
 ---
 
 ## 2. Cloud Deployment
 
-We covered a great deal of cloud and infrastructure material in this course: the Kubernetes and containerization work from Week 1, and the distributed infrastructure and AI serving material from Week 13. Cloud deployment, here, means the practical decisions involved in getting a solution running on real infrastructure that a customer can reliably access.
+This course has covered plenty of infrastructure: Kubernetes and containers in Week 1, and distributed infrastructure and AI serving in Week 13. Cloud deployment, here, means the practical decisions involved in getting a solution running somewhere the customer can reliably use it.
 
-A particularly important consideration in forward deployed engineering is deciding where a solution will actually run:
+One decision is especially important in forward deployed engineering: **where will the solution actually run?** There are three common options:
 
-- **On your own company's cloud infrastructure,** with the customer simply accessing it remotely.
-- **Entirely within the customer's own cloud environment.** This is sometimes called a "customer-hosted" or "on-premise" deployment. It is often required because of the customer's data residency or security requirements, connecting back to the enterprise AI policies from the Week 12 governance material.
+- **On your company's infrastructure.** The solution runs in your own cloud account, and the customer accesses it remotely. This is often called a "hosted" or SaaS deployment.
+- **In the customer's own cloud account.** The solution runs inside the customer's AWS, Azure, or Google Cloud environment. This is often called a "customer-hosted" deployment.
+- **On-premises.** The solution runs on servers in the customer's own data centers, not in a public cloud at all.
 
-This decision has meaningful downstream consequences. A solution deployed inside a customer's own cloud environment means the forward deployed engineer needs working familiarity with that customer's specific cloud provider and internal processes. It also often means less direct visibility and control over the running system once it is deployed, compared with a solution running on your own infrastructure. This connects directly into the troubleshooting customer environments topic later in this explanation.
+The second and third options are often required because of the customer's **data residency** rules (laws or policies about where data is allowed to be stored) or their security policies, which connects back to the enterprise AI policies from the Week 12 governance material.
+
+This choice has real consequences. When the solution runs in the customer's environment, the forward deployed engineer needs to know that customer's cloud provider and internal processes. They also usually have **less direct visibility and control** over the running system than they would on their own infrastructure. That challenge comes back later in this explanation, under troubleshooting customer environments.
 
 ---
 
 ## 3. Enterprise API Integration
 
-We covered connecting enterprise systems in the previous explanation, in the context of prototyping. Enterprise API integration, here, means hardening that same kind of integration work to production-grade reliability. It connects back to the API integration and error handling patterns from Week 2.
+The previous explanation covered connecting to enterprise systems during prototyping. Enterprise API integration, here, means hardening that same integration work until it is reliable enough for production. It builds on the API integration and error handling patterns from Week 2.
 
-The difference between a prototype-quality integration and a production-quality integration comes down to robustness. A production integration needs to handle every realistic failure mode an enterprise system might throw at it:
+The difference between a prototype integration and a production integration comes down to **robustness**. A production integration must handle every realistic way an enterprise system can misbehave:
 
-- Authentication token expiration.
-- Rate limiting.
-- Temporary outages.
-- Unexpected changes to an API's response format.
+- **Expired authentication tokens,** which need to be refreshed automatically.
+- **Rate limits,** which mean slowing down and retrying, rather than failing.
+- **Temporary outages,** which mean retrying with sensible waits in between.
+- **Unexpected changes to an API's response format,** which should be detected clearly, rather than silently producing wrong results.
 
-This connects back to the retry and error-recovery patterns from Week 2 and Week 9. A prototype can reasonably get away with simply failing when something unexpected happens. A production system needs to handle the same situation gracefully, without disrupting the customer's ongoing business operations.
+This uses the retry and error-recovery patterns from Week 2 and Week 9. A prototype can get away with simply failing when something unexpected happens. A production system has to handle the same situation gracefully, without disrupting the customer's business.
 
-An important practical skill is versioning and carefully managing these integrations over time, connecting back to the model registry and prompt versioning concepts from the Week 10 LLMOps material. Enterprise systems change over time. A well-maintained integration needs a deliberate process for detecting and gracefully handling those changes, rather than silently breaking the moment a customer's system updates something on their side.
+Another practical skill is **managing integrations over time**. Enterprise systems change: an API gets a new version, or a field gets renamed. Just as the Week 10 LLMOps material described versioning prompts and keeping a model registry, a well-maintained integration needs a deliberate way to track which version of each system it depends on and to notice changes early, so it doesn't silently break the moment the customer updates something on their side.
 
 ---
 
 ## 4. Authentication & Authorization
 
-It's worth distinguishing clearly between authentication and authorization here, since both matter enormously in a customer production deployment:
+These two words sound alike, but they mean different things, and both matter a great deal in a customer deployment:
 
-- **Authentication** means verifying who a user is.
-- **Authorization** means determining what that already-authenticated user is allowed to do or see.
+- **Authentication** answers: *who is this user?* (for example, logging in).
+- **Authorization** answers: *what is this user allowed to do or see?*
 
-We touched on both in the Week 16 product development material, and on enterprise access control in the Week 5 security material.
+A helpful analogy is a hotel. Showing your ID at the front desk is authentication: it proves who you are. The key card you then receive is authorization: it opens your room and the gym, but not other guests' rooms.
 
-This distinction matters enormously in enterprise customer deployments, connecting back to the enterprise AI policies and access control concepts from the Week 12 governance material. An enterprise customer typically has many employees, each needing different levels of access. A customer support employee might need access to a RAG system's customer service documentation, while a finance employee might need different, separate financial documentation. Neither should have access to the other's sensitive information.
+Week 16 covered authentication for AI products, and Week 5 covered role-based access control (RBAC), which is one common way of handling authorization.
 
-An important practical requirement is integrating with the customer's existing authentication systems, rather than building an entirely separate, isolated authentication system just for your solution. This connects back to standards like single sign-on from the Week 5 security material. These let a customer's existing employee accounts and permission structures extend naturally into your new solution, instead of requiring every employee to manage yet another set of login credentials.
+Authorization is especially important in enterprise deployments, connecting back to the access control ideas from the Week 12 governance material. An enterprise customer has many employees who need different levels of access. A customer support employee might need the RAG system to search customer service documentation, while a finance employee needs separate financial documentation. Neither should be able to see the other's sensitive information through the AI system. In a RAG system, that means permissions have to be respected **at retrieval time**: the system should only ever retrieve documents the current user is allowed to see.
+
+There is also a practical rule: **integrate with the customer's existing login system** instead of building a separate one just for your solution. Most enterprises use **single sign-on (SSO)**, which lets employees use one company login for many different applications. Plugging into SSO means employees don't need yet another username and password, and the customer's existing permission structure carries over naturally into your solution.
 
 ---
 
 ## 5. Data Security
 
-We've covered data security and privacy from several angles in this course, most notably in the Week 12 security material. In this production customer-integration context, it's worth understanding why it is important to maintain that same rigor consistently once a solution is handling a customer's real, live, sensitive data.
+Data security and privacy have been covered from several angles in this course, most notably in Week 12. In a production customer deployment, the same rigor has to be kept up every day, because the solution is now handling the customer's real, sensitive data.
 
-An important consideration is understanding exactly where a customer's data flows throughout your solution, connecting back to the AI attack surface concept from the Week 12 security fundamentals. A forward deployed engineer should be able to answer questions like:
+A key part of this is knowing **exactly where the customer's data flows** through your solution, which connects back to the AI attack surface idea from Week 12. A forward deployed engineer should be able to answer clearly:
 
-- Does the customer's sensitive data get sent to an external AI model provider?
-- Does it get stored in a vector database (connecting back to the Week 7 vector database material)?
-- Does it get logged anywhere (connecting back to the observability material covered below)?
+- Is the customer's sensitive data sent to an external AI model provider?
+- Is it stored in a vector database (the Week 7 vector database material)?
+- Is any of it written into logs (see the observability section below)?
 
-A skilled forward deployed engineer needs to clearly document and honestly communicate every one of these data flows to the customer, since many enterprise customers have strict requirements about where their sensitive data is allowed to go.
+Many enterprise customers have strict rules about where their data may go. So every one of these data flows should be clearly documented and honestly explained to the customer.
 
-This work also connects directly back to the AI compliance material from the Week 12 governance explanation. An enterprise customer, particularly one in a regulated industry, often requires formal documentation and assurances about how their data is being handled, before agreeing to deploy a new AI solution into their live production environment at all.
+This also connects to the AI compliance material from Week 12. A customer in a regulated industry, such as healthcare or banking, will often require formal documentation and guarantees about how their data is handled **before** they will allow a new AI solution into their production environment at all.
 
 ---
 
 ## 6. Observability
 
-We covered observability in depth in the dedicated Week 10 explanation. In this customer production-deployment context, it's worth understanding the extra wrinkle that comes from a solution running inside, or connected to, a customer's environment, rather than purely inside your own company's infrastructure.
+Observability was covered in depth in Week 10. In a customer deployment, there is an extra complication: the solution may run inside, or depend on, the customer's environment, rather than only on your company's infrastructure.
 
-An important practical challenge is maintaining visibility into a solution's actual behavior even when it runs partly or entirely within the customer's infrastructure. This connects back to the OpenTelemetry standard from Week 10. Using an open, vendor-neutral standard for collecting observability data helps here, because it lets a forward deployed engineer maintain visibility regardless of where a solution happens to be running.
+The practical challenge is **keeping visibility into how the solution is behaving** even when it runs partly or fully in the customer's infrastructure. The OpenTelemetry standard from Week 10 helps here. Because it is an open, vendor-neutral way of collecting logs, metrics, and traces, it works wherever the solution happens to run, and the data can be sent to whichever monitoring tools the customer or your team uses.
 
-A related consideration is balancing the team's need for visibility against the customer's data privacy requirements, connecting back to the data security discussion above. A forward deployed engineering team needs enough visibility to troubleshoot problems and maintain the solution well. But that visibility can't come at the cost of inappropriately exposing a customer's sensitive data. This often means being careful about exactly what information gets logged and collected in the first place.
+There is a balance to strike. Your team needs enough visibility to troubleshoot problems and maintain the solution. But that visibility must not come at the cost of exposing the customer's sensitive data, as covered in the data security section above. In practice, this means being careful about **what gets logged in the first place**. For example, you might log that a request took 2.3 seconds and retrieved 5 documents, without logging the full text of the user's question or the documents themselves.
 
 ---
 
 ## 7. Performance Optimization
 
-We've covered performance optimization from several angles in this course: the latency material from the Week 6 LLM APIs work, and the broader AI serving optimization material from Week 13. In this customer-facing production context, it's worth understanding how these concerns get shaped by a specific customer's real usage patterns and expectations.
+Performance has come up several times in this course, most directly in the Week 13 AI serving material. In a customer deployment, performance work is shaped by **this specific customer's real usage** and expectations.
 
-An important practical skill is understanding a specific customer's actual performance requirements, connecting back to the product requirements concepts from Week 16, instead of applying a generic, one-size-fits-all performance standard to every customer. A customer whose employees use a solution interactively, in real time, has different latency requirements than a customer whose use case involves processing a large batch of documents overnight. This connects back to the batching concepts from Week 13.
+The key skill is understanding the customer's actual performance needs, using the product requirements ideas from Week 16, instead of applying one generic standard to everyone. For example:
 
-Performance optimization in this context also often means working within a specific customer's infrastructure constraints, connecting back to the system constraints and tradeoffs concepts from the first Week 17 explanation. A customer's infrastructure might have real limitations that shape what performance is realistically achievable. A skilled forward deployed engineer works honestly within those limitations, rather than promising a level of performance that the customer's infrastructure can't support.
+- A customer whose employees use the solution **interactively**, while waiting at their screens, needs fast responses: every second of delay is noticeable.
+- A customer who processes a **large batch of documents overnight** cares much more about total throughput and cost than about the speed of any single request. This is where the batching ideas from Week 13 become useful.
+
+Performance work also has to fit within the customer's infrastructure, which connects back to the constraints and trade-offs discussion in the first Week 17 explanation. The customer's environment might have real limits, such as no GPUs available, or a network connection between systems that adds delay. A skilled forward deployed engineer works honestly within those limits, rather than promising performance the infrastructure can't support.
 
 ---
 
 ## 8. Reliability & Fault Tolerance
 
-We covered reliability and fault tolerance concepts in the Week 5 deployment material and the Week 16 production scaling material, including the horizontal scaling and disaster recovery topics covered there. In this customer-facing production context, it's worth understanding why this concern carries especially high stakes.
+Reliability and fault tolerance were covered in the Week 5 deployment material and the Week 16 production scaling material, including horizontal scaling and disaster recovery. In a customer-facing deployment, the stakes are especially high.
 
-Here is why reliability matters so much in a customer-facing forward deployed engineering context. A solution that fails or behaves unreliably isn't just a technical problem. It directly damages the trust relationship that the earlier discovery, scoping, and prototyping process worked so hard to build, connecting back to the customer feedback loops concepts from the previous explanation. A customer who has put real faith in a new AI solution, and then experiences unreliable behavior once it is live, often becomes more skeptical and more resistant to trusting future AI initiatives, well beyond this individual project.
+Here's why. An unreliable solution isn't just a technical problem. It **damages the trust** that the discovery, scoping, and prototyping work spent so long building. A customer who put real faith in a new AI solution, and then sees it fail once it goes live, often becomes skeptical of AI projects in general, not just this one.
 
-An important practical approach is designing for graceful degradation, connecting back to the graceful degradation concept from the production agentic system design material. A well-built production system doesn't fail completely the moment something goes slightly wrong. It tries to keep providing at least some reduced but still useful functionality wherever possible, instead of an all-or-nothing failure mode that takes the entire solution offline whenever a single component has a problem.
+A key approach is designing for **graceful degradation**, an idea from the Week 11 production-ready agentic system design material. A well-built production system doesn't collapse completely the moment one part goes wrong. Instead, it keeps offering reduced, but still useful, functionality. For example:
+
+- If the AI model provider is temporarily down, a support assistant could fall back to showing the most relevant help articles using plain search, instead of showing an error page.
+- If a slow re-ranking step times out, the system could still answer using the un-re-ranked search results.
+
+The goal is to avoid an all-or-nothing design, where one failing component takes the whole solution offline.
 
 ---
 
 ## 9. Troubleshooting Customer Environments
 
-Troubleshooting customer environments is the distinctive practical challenge of diagnosing and fixing problems in a solution running inside a customer's environment, often with limited direct access and visibility, compared with troubleshooting a problem in your own company's systems.
+Troubleshooting customer environments means diagnosing and fixing problems in a solution that runs inside a customer's environment, usually with **far less direct access** than you would have in your own company's systems.
 
-This challenge matters enormously in practice, and it's worth understanding why it's distinctive. Connecting back to the AI monitoring concepts from the Week 10 observability material, when a problem occurs inside your own infrastructure, you have direct, immediate access to investigate it. When a problem occurs inside a customer's environment, you often need to work through the customer's own team. You might ask them to run specific diagnostic commands or share specific log files, and piece together what happened far more indirectly than you could with direct access.
+This makes troubleshooting distinctly harder. When a problem happens in your own infrastructure, you can log in and investigate immediately, using the monitoring tools from Week 10. When it happens inside a customer's environment, you often have to work **through the customer's own team**: asking them to run specific diagnostic commands, share specific log files, or take screenshots, and then piecing together what happened indirectly. It is a bit like a doctor diagnosing a patient over the phone instead of in person.
 
-An important practical skill is building clear diagnostic tooling into a solution from the start, connecting back to the observability discussion above. A solution should be designed so that, when something goes wrong, the customer's team can easily gather the diagnostic information and share it with you quickly. Otherwise, the troubleshooting process can require extensive, time-consuming back-and-forth just to gather the basic information needed to begin investigating.
+The best defense is to **build diagnostic tools into the solution from the start**, connecting back to the observability section above. For example, a single "collect diagnostics" command that gathers recent errors, configuration settings, and version numbers into one file (with sensitive data removed) that the customer can easily send to you. Without something like this, even a simple problem can turn into days of back-and-forth just to gather the basic information needed to begin.
 
 ---
 
 ## 10. Incident Resolution
 
-We covered incident response and incident management in the Week 10 monitoring material and the Week 16 production deployment material. Incident resolution, here, means applying that same discipline in this customer-facing context, where clear communication with the customer becomes every bit as important as the underlying technical fix.
+Incident management was covered in Week 16. Incident resolution, here, means applying that same discipline in a customer-facing setting, where **clear communication with the customer** matters just as much as the technical fix.
 
-An important consideration specific to this context is communicating clearly and honestly with the customer throughout an incident, connecting back to the incident management concepts from Week 16. A customer experiencing a live problem wants to know:
+A customer experiencing a live problem wants to know three things:
 
-- What is happening.
-- Roughly how long it will take to fix.
-- What they should do in the meantime.
+- What is happening?
+- Roughly how long will it take to fix?
+- What should they do in the meantime?
 
-A skilled forward deployed engineer provides this kind of clear, honest, regular communication throughout an incident, rather than going quiet and leaving the customer anxiously wondering what is happening.
+A skilled forward deployed engineer gives clear, honest, regular updates throughout an incident, even when the update is simply "we're still investigating; next update in 30 minutes." Going quiet leaves the customer anxious and imagining the worst.
 
-The postmortem practice from Week 16 also carries particular importance in this customer-facing context. Sharing an honest, clear account of what happened, and what specific changes will be made to prevent something similar, helps rebuild and strengthen the trust relationship, connecting back to the reliability discussion above. Otherwise, the customer is left with a lingering sense of uncertainty about whether the underlying problem was ever properly addressed.
+The **postmortem** practice from Week 16 matters especially here. After the incident, sharing an honest, clear account of what happened, why it happened, and what specific changes will prevent it from happening again helps rebuild and even strengthen trust. Without one, the customer is left wondering whether the underlying problem was ever really fixed.
 
 ---
 
 ## 11. Deployment & Rollback Strategies
 
-We covered AI deployment strategies in depth in the Week 5 advanced deployment strategies material and the Week 16 production deployment material, including blue-green, canary, and rolling deployment approaches. In this customer-facing context, it's worth understanding the additional importance of having a reliable rollback plan ready.
+Deployment strategies such as blue-green, canary, and rolling deployments were covered in Week 5 and Week 16. In a customer-facing setting, it is especially important to have a **reliable rollback plan** ready at all times.
 
-Here is why rollback capability matters so much in a customer-facing context. Connecting back to the reliability discussion above, a problem in a customer's live production environment carries particularly high stakes. A skilled forward deployed engineer needs a fast, reliable way to revert a problematic change the moment a problem is detected. This connects back to the checkpointing and model registry concepts from Week 16. The idea is to keep a previous, known-working version of the solution readily available at all times, so it can be restored quickly, without scrambling to rebuild it from scratch in the middle of a live incident.
+A **rollback** means quickly returning to the previous, known-good version when a new release causes problems. Because a problem in a customer's live environment carries such high stakes, a forward deployed engineer needs a fast, dependable way to undo a bad change the moment it is spotted. That means always keeping the previous working version ready to restore. This should cover not just the application code, but also the exact model version (tracked in a model registry, from Week 10), the prompts, and the configuration. That way, nobody is scrambling to rebuild an old version in the middle of a live incident.
 
-An important practical habit is testing the rollback process itself, periodically, ahead of time, connecting back to the disaster recovery concepts from Week 16. A well-prepared team doesn't discover whether its rollback process works only during an actual live emergency. It verifies the process works well ahead of time, through regular, deliberate practice.
+An important habit is **testing the rollback process itself**, regularly and ahead of time, just like the disaster recovery testing from Week 16. A well-prepared team doesn't find out whether its rollback works during a real emergency. It checks, in advance, through deliberate practice. Think of it like a fire drill: you practice the evacuation route before there's a fire, not during one.
 
 ---
 
 ## 12. Production Support
 
-To close out this final Week 17 explanation, and this entire seventeen-week course: production support is the ongoing responsibility of keeping a deployed solution working well for a customer over an extended period of time, well beyond the initial launch.
+Production support is the ongoing responsibility of keeping a deployed solution working well for the customer over a long period, well beyond launch day.
 
-Here is the important reasoning worth closing on. Connecting back to the continuous improvement themes emphasized throughout this course, most recently in the Week 14 alignment material and the Week 16 production material, a successful production deployment was never a single, one-time event that a forward deployed engineer could consider "done" once a solution went live. Real, ongoing production support involves:
+Here is the key idea: **going live is not the finish line.** A successful production deployment is never a one-time event that can be marked "done." Real production support means continuously:
 
-- Continuously monitoring the solution's real-world behavior (connecting back to the observability discussion above).
-- Continuously gathering and acting on customer feedback (connecting back to the customer feedback loops discussion).
-- Continuously making the incremental improvements that keep a solution working well and reliably, as the customer's needs and usage patterns evolve over time.
+- **Monitoring** how the solution actually behaves in the real world (see the observability section above).
+- **Gathering and acting on customer feedback** (the customer feedback loops from the previous explanation).
+- **Making small, steady improvements** that keep the solution working well as the customer's needs, data, and usage patterns change over time.
 
-This is a fitting way to close out the entire course. Building a successful, real-world AI solution was never just about the technical brilliance of any individual model, architecture, or clever technique covered in this seventeen-week journey. It was about the ongoing discipline of understanding a real human problem well, building something useful to address it, deploying that solution reliably into a real, live environment, and then sustaining the care and attention needed to keep it working well, for real people, over time. That is the thread that has connected all seventeen weeks together, from the very first week of this course through to this final one. It is also the most important idea worth carrying forward from this entire course.
+This is the same continuous-improvement mindset that has appeared throughout this course, from the monitoring material in Week 10 to the alignment material in Week 14 and the production material in Week 16.
+
+---
+
+## Putting It All Together
+
+Production deployment is where a proven idea becomes something a customer's business can depend on. Here is the flow this explanation walked through:
+
+- **Check production readiness** and close the gaps the prototype left open.
+- **Decide where the solution runs,** and understand what that means for access and control.
+- **Harden integrations, authentication, and authorization** so they work with the customer's real systems and permissions.
+- **Protect the customer's data** and know exactly where it flows.
+- **Keep visibility** through observability, without exposing sensitive data.
+- **Tune performance** to this customer's actual usage.
+- **Design for reliability,** with graceful degradation and tested rollbacks.
+- **Handle problems well,** through good diagnostics, honest incident communication, and postmortems.
+- **Keep supporting and improving** the solution after launch.
+
+There is one more piece that holds all of this together: the human side. Even the best-built system only succeeds if the customer understands it, trusts it, and can keep it running. That is the subject of the final explanation of the course, Customer Engineering & Communication.

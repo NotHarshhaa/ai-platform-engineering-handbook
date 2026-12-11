@@ -2,138 +2,186 @@
 
 ## The Big Picture First
 
-This course has spent sixteen weeks building up deep technical skill: how models work, how to build RAG systems and agents, and how to secure, scale, and fine-tune AI systems. This final week shifts to something different, and something many technically skilled engineers underestimate. It is the work of figuring out what to build in the first place, for a real customer, with real constraints, real existing systems, and real business needs that don't always look like a clean, well-defined technical spec.
+For sixteen weeks, this course has built up deep technical skill: how models work, how to build RAG systems and agents, and how to secure, scale, and fine-tune AI systems. This final week shifts to something different, and something many technically strong engineers underestimate: working out **what to build in the first place**, for a real customer.
 
-Forward deployed engineering is a distinctive role that has emerged around AI products. It exists because AI systems are so deeply shaped by the specific data, workflows, and constraints of whoever is going to use them. That means a huge amount of the real work happens before any code gets written at all. Let's build up an understanding of what this involves.
+Real customers don't arrive with a clean, well-defined technical spec. They arrive with real constraints, real existing systems, and real business needs that are often only half-described. Somebody has to turn that messy starting point into a clear plan.
+
+That is the job of a **forward deployed engineer**, a role that has grown up around AI products. It exists because AI systems are so deeply shaped by the specific data, workflows, and constraints of whoever uses them. As a result, a huge amount of the real work happens before any code is written at all.
+
+Week 17 follows the journey of a customer project from start to finish, across four explanations:
+
+1. **Discovery & scoping** (this explanation): figuring out what to build.
+2. **Rapid prototyping:** quickly building something real to prove the idea works.
+3. **Production deployment:** turning the proven prototype into a reliable, live system.
+4. **Customer engineering & communication:** explaining, documenting, and building trust around all of it.
+
+Let's start at the beginning.
 
 ---
 
 ## 1. Forward Deployed Engineering Fundamentals
 
-Forward deployed engineering is a distinctive engineering role. Instead of sitting inside your own company building a general-purpose product for a broad, anonymous market, you are embedded directly with individual customers. You help them successfully deploy and adapt a technology to their own particular, real situation.
+Forward deployed engineering is an engineering role where, instead of sitting inside your own company building a general product for a broad, anonymous market, you work directly with individual customers. You help each one successfully adapt and deploy a technology to fit their own particular situation.
 
-The name is worth unpacking, since it comes from a military term. Being "forward deployed" originally meant being stationed at the front lines, rather than back at a distant, central headquarters. Applied to engineering, it captures the core idea well. A traditional engineer builds a product in relative isolation and hands it off to a separate sales or support team. A forward deployed engineer is out there directly with the customer, understanding their problems firsthand, and helping build the specific solution that fits their situation.
+The name comes from a military term. Being "forward deployed" originally meant being stationed out at the front lines, rather than back at a distant headquarters. Applied to engineering, it captures the idea well:
 
-This role has become especially important in AI engineering, for a specific reason. Recall from throughout this course how much a good AI system depends on its specific context: its RAG knowledge base, its tool integrations, and its fine-tuning data are all deeply specific to whoever will use it. A generic, one-size-fits-all AI product often can't deliver real value without careful adaptation to the customer's actual situation. Forward deployed engineering exists to do that adaptation work well, directly and hands-on, with the real customer.
+- A **traditional engineer** builds a product in relative isolation, then hands it off to separate sales or support teams.
+- A **forward deployed engineer** is out with the customer, understanding their problems firsthand, and helping build the specific solution that fits.
+
+This role matters especially in AI, for a specific reason. Think back over this course: a good AI system depends heavily on its context. Its RAG knowledge base, its tool integrations, and its fine-tuning data are all specific to whoever will use it. A generic, one-size-fits-all AI product often can't deliver real value without careful adaptation. Forward deployed engineering exists to do that adaptation work, hands-on, with the real customer.
+
+A simple way to picture it: a traditional product team is like a clothing company making shirts in standard sizes. A forward deployed engineer is more like a tailor, who takes that shirt and adjusts it until it fits one specific person well.
 
 ---
 
 ## 2. Customer Discovery
 
-Customer discovery is the process of understanding a customer well before you start building anything. That means understanding not just what they say they want, but what they actually need, and why.
+Customer discovery is the process of understanding a customer well **before** you start building anything. That means understanding not just what they say they want, but what they actually need, and why.
 
-Here is why this distinction matters. A customer will often come to you with a specific request already formed, such as "we want a chatbot," or "we want an AI that can summarize documents." But a skilled forward deployed engineer knows that this stated request is often the customer's best attempt at describing a deeper, underlying problem, using whatever vocabulary and mental model they have available. The real problem might be "our support team is overwhelmed and can't keep up with ticket volume." "A chatbot" is simply the solution shape the customer thought of first, and it isn't necessarily the best possible solution.
+This distinction matters a lot. A customer often comes to you with a request already formed, such as "we want a chatbot" or "we want an AI that summarizes documents." But that request is usually the customer's best attempt to describe a deeper problem, using whatever vocabulary they have.
 
-Good customer discovery involves asking a lot of open-ended questions and listening carefully to the answers. It reflects the same dig-deeper-before-you-build instinct that has run through this whole course. A skilled discovery process doesn't jump straight to proposing a technical solution the moment a customer describes their problem. Instead, it digs deeper before committing to any technical approach:
+For example, the real problem behind "we want a chatbot" might be "our support team is overwhelmed and can't keep up with ticket volume." A chatbot is simply the first solution the customer thought of. It might be the right answer, but it might not be. Perhaps a tool that drafts replies for human agents, or one that routes tickets to the right team automatically, would help more.
 
-- Why does the problem matter?
-- What has already been tried?
-- What would success concretely look like from the customer's perspective?
+Think of it like a good doctor. A patient might walk in saying "I need antibiotics." A good doctor doesn't just write the prescription. They ask about the symptoms first, because the patient is describing a solution, and the doctor needs to understand the actual problem.
+
+Good customer discovery means asking lots of open-ended questions and listening carefully to the answers, before proposing any technical solution:
+
+- Why does this problem matter to you?
+- What have you already tried, and why didn't it work?
+- What would success concretely look like from your point of view?
 
 ---
 
 ## 3. Understanding Business Problems
 
-We touched on the general idea of an underlying problem in the customer discovery section above. Understanding business problems means digging into the broader business context around a customer's stated technical request. It means understanding why the problem matters to that business, and what real consequences it has.
+Customer discovery uncovers the real problem. Understanding business problems goes one step further: it means understanding **why that problem matters to the business** and what real consequences it has.
 
-A skilled forward deployed engineer learns to ask business-oriented questions, not only narrowly technical ones:
+A skilled forward deployed engineer asks business questions, not only technical ones:
 
-- What is this problem costing the business right now, in concrete terms? That might be lost revenue, wasted employee time, or unhappy customers.
+- What is this problem costing the business right now, in concrete terms? That might be lost revenue, wasted employee hours, or unhappy customers.
 - Who experiences this problem most directly, and what does their day-to-day work look like?
 - What would change for the business if this problem were properly solved?
 
-These questions matter enormously, because the answers shape what an appropriate technical solution should look like. A problem costing a business a small amount of money warrants a more modest investment than a business-critical problem that threatens the company's survival.
+These answers matter because they shape what an appropriate solution looks like. A problem costing the business a small amount each month deserves a modest, inexpensive fix. A problem that threatens a major customer contract deserves a much bigger investment.
 
-This understanding also connects directly back to the product requirements concepts from the Week 16 AI product development material. A well-understood business problem translates naturally into clearer, more concrete quality thresholds and acceptable failure modes, because you know what real consequences a system's mistakes would have in the business context it will operate within.
+This understanding also connects back to the product requirements material from Week 16. Once you know what a system's mistakes would actually cost the business, it becomes much easier to set clear quality targets and decide which kinds of failures are acceptable and which are not.
 
 ---
 
 ## 4. Requirements Gathering
 
-Requirements gathering is the systematic, careful process of taking everything learned through customer discovery and through understanding the business problem, and turning it into a clear, concrete, actionable set of requirements. It connects directly back to the product requirements concepts from Week 16, but here it is done together with a real, external customer, rather than purely internally within your own company.
+Requirements gathering is the careful process of taking everything learned during discovery and turning it into a clear, concrete list of what the solution must do. It builds on the product requirements ideas from Week 16, but here you work them out together with an external customer, rather than inside your own company.
 
-An important skill is distinguishing between what a customer says they want and what they actually need, connecting back to the customer discovery discussion above. A customer might ask for "real-time responses," when what they actually need is "responses fast enough that our support agents don't feel like they're waiting." That is a meaningfully different requirement, and often a considerably easier and cheaper one to satisfy. Good requirements gathering carefully separates a customer's underlying needs from the specific solution they happened to have in mind when they first described the need.
+A key skill is separating **what a customer asks for** from **what they actually need**. Suppose a customer asks for "real-time responses." When you dig in, you find that what they really need is "responses fast enough that our support agents don't feel like they're waiting," which might mean anything under a couple of seconds. That is a very different requirement, and usually a much easier and cheaper one to meet.
 
-Good requirements gathering also involves prioritizing. Real customer requirements almost always exceed what can realistically be delivered within a reasonable timeframe and budget. A skilled forward deployed engineer helps the customer distinguish between what is truly essential and what is merely nice to have. They do this instead of trying to promise everything the customer asks for, all at once.
+Good requirements gathering also involves **prioritizing**. A customer's wish list almost always contains more than can realistically be delivered within the available time and budget. Rather than promising everything, a skilled forward deployed engineer helps the customer sort their list into two groups:
+
+- **Must-haves:** things the solution is useless without.
+- **Nice-to-haves:** things that would be good, but can wait for a later version.
 
 ---
 
 ## 5. Technical Scoping
 
-Technical scoping is defining the concrete boundaries of a project: exactly what will be built, and, importantly, exactly what won't be. It has to account for the real constraints of time, budget, and technical feasibility that any real project operates within.
+Technical scoping means drawing clear boundaries around a project: exactly what will be built, and, just as importantly, exactly what **won't** be. It has to fit within the real limits of time, budget, and technical feasibility.
 
-Here is why scoping matters so much, and why it is a distinct skill worth developing deliberately. Without clear, deliberate scoping, a project risks "scope creep." This is where a project's boundaries gradually expand, bit by bit, as a customer reasonably keeps asking for "just one more thing." Eventually the project becomes larger, more expensive, and more complicated than anything originally agreed upon. A well-scoped project has clear, explicit boundaries, agreed upon by both the customer and the engineering team. They define what success looks like, and what falls outside the project's boundaries.
+Scoping matters because, without it, projects suffer from **scope creep**. That is when a project's boundaries slowly expand, one reasonable-sounding request at a time ("could it also handle emails?", "could it also produce weekly reports?"), until the project is far larger, more expensive, and more complicated than anything originally agreed. A well-scoped project has explicit boundaries that both the customer and the engineering team have agreed on, including a clear definition of what success looks like.
 
-Good technical scoping also involves carefully sequencing work, connecting back to the AI product lifecycle concept from Week 16. Instead of attempting to build an entire, fully featured solution all at once, a skilled forward deployed engineer often proposes a staged approach:
+Good scoping also means sequencing the work sensibly, which connects back to the AI product lifecycle from Week 16. Rather than building a complete, fully featured solution all at once, a skilled forward deployed engineer often proposes a staged approach:
 
-1. Deliver a smaller, genuinely useful initial version first.
-2. Learn from real usage.
+1. Deliver a smaller, genuinely useful first version.
+2. Learn from how people actually use it.
 3. Expand from that solid, working foundation.
 
-This avoids risking a considerable amount of time and resources on a large, unproven, all-at-once approach.
+This avoids betting a large amount of time and money on a big, unproven, all-at-once plan.
 
 ---
 
 ## 6. Translating Business Requirements into Technical Solutions
 
-This topic is one of the most important skills in the entire forward deployed engineering role. It means taking the business-level understanding built up through customer discovery and converting it into the concrete technical decisions and architecture discussed throughout the rest of this course.
+This is one of the most important skills in the whole role. It means taking the business-level understanding from discovery and converting it into concrete technical decisions, using everything covered in this course.
 
-Here is a concrete way to understand what this translation looks like. Suppose the business requirement is "we need our support team to be able to answer customer questions faster, using our internal documentation." This translates into a series of specific technical decisions, connecting back to the RAG material from Weeks 6 and 7:
+Here is a concrete example. Suppose the business requirement is: *"Our support team needs to answer customer questions faster, using our internal documentation."* That one sentence turns into a series of specific technical decisions, drawing on the RAG material from Week 7:
 
-- What chunking strategy makes sense for this particular documentation?
-- What metadata fields need to be captured and indexed?
-- Is hybrid search needed, given the nature of the content?
-- What evaluation approach will verify the resulting system works well enough before it is deployed to real users?
+- What chunking strategy suits this particular documentation?
+- What metadata (such as product name, document date, or department) should be captured with each chunk?
+- Does the content need hybrid search, for example because users search for exact product codes as well as general topics?
+- How will we evaluate the system, so we know it works well enough before real support agents rely on it?
 
-A skilled forward deployed engineer needs fluency in both directions of this translation. They must be able to understand a business problem in the customer's own terms, and translate that understanding into the technical decisions covered throughout this course. They must also be able to translate technical constraints and tradeoffs back into business terms that a non-technical customer stakeholder can understand and make an informed decision about.
+A forward deployed engineer needs to be able to translate **in both directions**:
+
+- **Business → technical:** understand the problem in the customer's own terms, and turn it into technical decisions.
+- **Technical → business:** explain technical limits and trade-offs in business terms, so that a non-technical stakeholder can make an informed decision. For example, "adding a re-ranking step will make answers noticeably more accurate, but each answer will take about half a second longer."
 
 ---
 
 ## 7. System Constraints & Trade-offs
 
-System constraints and tradeoffs means understanding and navigating the practical limitations that any real-world technical solution has to work within. It connects back to the infrastructure, cost, and latency material covered throughout this course.
+Every real project has limits it must work within. Understanding those limits, and the trade-offs they force, is a core part of scoping. Customer projects usually involve balancing several competing concerns at once:
 
-Real customer projects almost always involve balancing several competing concerns:
+- **Cost.** The customer has a real budget, which connects back to the cost optimization material from Week 16.
+- **Time.** The customer often has a real deadline, which limits how ambitious the solution can be.
+- **Existing infrastructure.** The customer's current systems (explored in the next section) decide which technical approaches are even possible.
 
-- **Cost constraints.** A customer typically has a real budget they are willing and able to spend, connecting back to the cost optimization material from this course.
-- **Timeline constraints.** A customer often has a real deadline, which shapes how ambitious a proposed solution can realistically be.
-- **Existing infrastructure constraints.** A customer's existing systems (connecting back to the data and integration discovery topic covered next) shape and limit which technical approaches are viable at all.
+You can rarely maximize all of these at once. A useful way to picture it: building something fast, cheap, and of the highest quality is like pulling three ends of a rope. Pull harder on one, and at least one of the others usually gives way.
 
-A skilled forward deployed engineer needs to help a customer understand these tradeoffs honestly. They don't simply promise the customer everything they might initially want. They present the real tradeoffs involved, such as "we can build this faster, but it will cost more," or "we can make this considerably cheaper, but response quality will be somewhat lower." Then they let the customer make an informed decision with accurate information, rather than discovering these tradeoffs much later, after the project is well underway.
+A skilled forward deployed engineer is honest about these trade-offs. Rather than promising everything, they lay out the real options, such as "we can build this faster, but it will cost more," or "we can make this much cheaper, but answer quality will be somewhat lower." Then they let the customer choose with accurate information, instead of discovering these trade-offs months later when the project is well underway.
 
 ---
 
 ## 8. Data & Integration Discovery
 
-Data and integration discovery is the practical process of understanding exactly what data a customer already has available, and exactly what existing systems a new AI solution will need to connect with. It connects back to the API integration material from Week 2 and the MCP material from Week 9.
+Data and integration discovery is the hands-on process of finding out exactly what data the customer has, and exactly which existing systems the new AI solution will need to connect to. It draws on the API integration material from Week 2 and the MCP material from Week 9.
 
-This discovery work matters enormously, because a large portion of real AI project risk lives here:
+This step matters enormously, because a lot of real AI project risk hides here:
 
-- A customer might describe their documentation as "well organized." Careful, hands-on investigation might reveal that it is scattered across several disconnected systems, in inconsistent formats, with significant gaps and outdated sections.
-- A customer might describe their existing systems as "easy to integrate with." Careful technical investigation might reveal significant authentication complexity, rate limits, or data-quality problems that weren't apparent from the customer's high-level description.
+- A customer might describe their documentation as "well organized." A closer look might reveal it is scattered across several disconnected systems, in inconsistent formats, with gaps and outdated pages.
+- A customer might describe their systems as "easy to integrate with." A closer look might reveal complicated authentication, strict rate limits, or data-quality problems that were invisible from the high-level description.
 
-Good data and integration discovery involves directly examining a customer's actual data and actual systems yourself, rather than relying entirely on the customer's verbal description. This connects back to the data preparation and cleaning skills from Week 2. This hands-on verification often reveals surprises that meaningfully reshape a project's scope and technical approach. That is why it is such a critical, and often underappreciated, early step in the forward deployed engineering process.
+This isn't because customers are being misleading. They often simply don't see these details day to day.
+
+So the golden rule is: **look at the actual data and the actual systems yourself**, rather than relying only on the customer's verbal description. This uses the data cleaning and preparation skills from Week 2. Hands-on checking like this often uncovers surprises that change a project's scope and technical approach, which is why it is such a critical, and often underappreciated, early step.
 
 ---
 
 ## 9. Solution Architecture
 
-Solution architecture is designing the overall, complete technical approach that will address a customer's business problem. It connects back to essentially every major technical topic in this course, now deliberately combined into one coherent, working solution tailored to this particular customer's situation.
+Solution architecture is designing the complete technical approach that will solve the customer's business problem. It brings together nearly every technical topic in this course into one coherent design, tailored to this particular customer.
 
-A well-designed solution architecture draws on the whole toolbox built up in this course:
+A good solution architecture draws on the whole toolbox:
 
-- Deciding whether the solution needs RAG, agentic tool use, fine-tuning, or some combination of these.
-- Deciding what infrastructure approach makes sense given the customer's scale and budget (connecting back to the Week 13 infrastructure material).
-- Deciding what security and governance measures are appropriate given the sensitivity of the customer's data and use case (connecting back to the Week 12 security material).
+- Does the solution need RAG, agentic tool use, fine-tuning, or some combination?
+- What infrastructure makes sense for the customer's scale and budget (the Week 13 infrastructure material)?
+- What security and governance measures fit the sensitivity of the customer's data (the Week 12 security and governance material)?
 
-An important quality of good solution architecture in this customer-facing context is that it genuinely suits the customer's actual situation. It shouldn't simply reach for whatever approach is most impressive or most technically sophisticated. A skilled forward deployed engineer resists the temptation to over-engineer a solution just because a more sophisticated approach is more technically interesting. This connects back to the multi-agent caution from the Week 11 enterprise agents material. They design the simplest, most reliable solution that genuinely solves the customer's actual problem well.
+One quality matters above all in a customer-facing setting: the design should **fit the customer's actual situation**. It shouldn't simply use the most impressive or most technically interesting approach available. A skilled forward deployed engineer resists the temptation to over-engineer, echoing the caution about unnecessary multi-agent complexity from Week 11. The goal is the **simplest, most reliable design** that genuinely solves the problem well. If a well-built RAG system solves the problem, there is no need for a team of five cooperating agents.
 
 ---
 
 ## 10. Technical Feasibility Analysis
 
-Technical feasibility analysis is the careful, honest process of assessing whether a proposed solution can realistically be built at all, given the real constraints and the current state of available technology.
+Technical feasibility analysis is the honest process of checking whether a proposed solution can realistically be built at all, given the real constraints and what today's technology can actually do.
 
-This analysis matters enormously, because AI capabilities have real limits. A skilled forward deployed engineer needs to honestly assess whether a customer's desired outcome is achievable with today's technology. They shouldn't promise something that sounds appealing but turns out to be technically unrealistic once hands-on work begins. This honest, upfront assessment connects back to the hallucination detection and groundedness evaluation concepts from the Week 10 safety and guardrails material. A skilled forward deployed engineer needs to understand and clearly communicate the real limits of what an AI system can reliably deliver. This is especially important for high-stakes use cases, where a customer's business depends on the system working correctly and reliably.
+This matters because AI capabilities have real limits. A skilled forward deployed engineer needs to assess honestly whether the customer's desired outcome is achievable, rather than promising something that sounds great but falls apart once hands-on work begins. This connects back to the hallucination detection and groundedness ideas from the Week 10 safety and guardrails material: you need to understand, and clearly communicate, how reliably an AI system can perform. That honesty matters most for high-stakes uses, where the customer's business depends on the system being right.
 
-Good technical feasibility analysis often involves building a small, quick proof-of-concept or prototype (connecting back to the AI product lifecycle concept from Week 16). The purpose is to test whether a proposed approach works well enough on the customer's real data, before committing to a full, much larger build. This early, honest validation protects both the customer and the engineering team from investing considerable time and resources into a project that turns out, much later, to have been technically unrealistic from the start. That is why technical feasibility analysis is such a critical, foundational final piece of the customer problem discovery and technical scoping process this whole explanation has been building toward.
+Good feasibility analysis often involves building a **small, quick prototype**, sometimes called a proof of concept, and testing it on the customer's real data before committing to a full build. For example, before promising an AI that answers questions from 10,000 internal documents, you might load 200 of them into a quick RAG prototype and check how often it finds the right answer.
+
+This early, honest check protects both the customer and the engineering team from spending months on a project that turns out to have been unrealistic from the start. Building those quick prototypes well is exactly what the next explanation, Rapid Prototyping & AI Solution Development, is about.
+
+---
+
+## Putting It All Together
+
+Discovery and scoping are about making sure you build **the right thing**, before you spend time building it well. Here is the flow this explanation walked through:
+
+1. **Discover** the real problem behind the customer's request.
+2. **Understand** why it matters to the business.
+3. **Gather and prioritize** clear requirements.
+4. **Scope** the project with clear boundaries and a staged plan.
+5. **Translate** business needs into technical decisions, in both directions.
+6. **Weigh** the constraints and trade-offs honestly.
+7. **Check** the real data and systems yourself.
+8. **Design** the simplest architecture that solves the problem.
+9. **Test** feasibility early with a small prototype.
+
+Get these steps right, and everything that follows (prototyping, deployment, and long-term support) is built on solid ground.
