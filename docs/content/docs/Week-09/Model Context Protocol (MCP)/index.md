@@ -5,151 +5,294 @@ weight: 81
 toc: true
 ---
 
+## The Big Picture First
+
+The previous page gave agents memory. This page is about connecting agents to the **outside world**: files, databases, GitHub, Slack, company systems, and much more.
+
+Here's the problem. You want your AI app to use your company's ticketing system. You write custom code to connect them. Then you want it to use GitHub, so you write more custom code. Then another team builds a different AI app and wants the same connections, so they write it all again.
+
+With 5 AI apps and 10 tools, that's up to **5 × 10 = 50** separate custom integrations. This is often called the **M×N problem**.
+
+**MCP (Model Context Protocol)** fixes this with one standard way for AI apps and tools to talk to each other. Each tool builds **one** MCP server. Each AI app supports MCP **once**. Then any MCP app can use any MCP tool:
+
+```text
+Without MCP:  5 apps × 10 tools = 50 custom integrations
+With MCP:     5 apps + 10 tools = 15 standard pieces
+```
+
+The best everyday analogy is **USB-C**. Before it, every device had its own charger and cable. Now one standard port works with many devices from many makers. MCP aims to be that standard port for connecting AI apps to tools and data.
+
+A quick note on where MCP comes from: it was introduced by Anthropic in late 2024 as an open standard and quickly adopted across the industry. It's now developed in the open under the Linux Foundation's Agentic AI Foundation, and supported by many AI apps and tool vendors.
+
+> **A note on page order:** MCP is mostly a standard way to deliver **tools** to an AI app. The next page, **Tool Calling**, explains in depth how a model actually decides to use a tool. For this page, you only need the basic idea: the model can output a structured request like "call `get_weather` with `city = Paris`," and the application runs it and gives the result back.
+
+---
 
 ## 1. MCP Fundamentals
 
-At its core, MCP is an open protocol, meaning a publicly available, standardized set of rules. It defines a consistent way for AI applications to receive context and capabilities from external systems. The word "protocol" is doing important work here. HTTP is the standardized protocol that lets any web browser talk to any website, regardless of who built either one. In the same way, MCP is a standardized way for any AI application to talk to any external tool or data source, regardless of who built either side.
+MCP is an **open protocol**: a publicly available, standardized set of rules for how AI applications get **context** (data) and **capabilities** (tools) from external systems.
 
-The problem MCP solves is often described with a simple, memorable analogy. Before a common standard existed, you might want to connect N different external tools to M different AI applications. That meant potentially building N times M custom integrations, because every tool needed its own special, one-off connection code for every AI application that wanted to use it. This is sometimes called the "M×N problem." MCP solves it the way a universal connector or a standard electrical outlet solves a similar problem in the physical world. Once both sides agree to speak the same protocol, any MCP-compatible tool can be plugged into any MCP-compatible AI application. No custom, one-off integration work is needed for every new pairing.
+The word "protocol" matters. **HTTP** is the protocol that lets any web browser talk to any website, no matter who built either. MCP does the same for AI apps and external tools.
 
-It's worth being clear about what MCP governs and what it doesn't. MCP is about the protocol for exchanging context and capabilities between an AI application and external systems. It does not dictate how the AI application internally uses a language model, or how it manages that context once it has it. It is a standard for the connection itself, not a standard for how the AI on the other end of the connection thinks or reasons.
+It's also important to know what MCP **does not** cover:
+
+| MCP **does** define | MCP **does not** define |
+|---|---|
+| How an AI app discovers what a tool server offers | Which language model the app uses |
+| How requests and results are formatted and sent | How the model reasons or decides |
+| How connections are authorized | How the app manages context internally |
+
+MCP is a standard for the **connection**, not for how the AI on either end thinks.
 
 ---
 
 ## 2. MCP Architecture
 
-MCP is built around a client-server architecture. This is a very common, well-established pattern throughout the software industry, so it's worth understanding its general shape before diving into MCP's specific pieces.
+MCP uses a **client-server architecture**, a very common pattern in software. There are three roles:
 
-At a high level, there are three main roles:
+- **Host:** the AI application the person actually uses, such as Claude Desktop, Claude Code, an IDE with AI features, or your own agent app.
+- **MCP client:** a component **inside** the host that manages a connection to **one** MCP server. The host creates one client per server. Connected to a file system server, a database server, and a search server? That's three clients running inside the host.
+- **MCP server:** an external program that offers capabilities (tools, data, and prompt templates) through the MCP standard.
 
-- **The host** is the AI application the person is using, such as Claude Desktop, Claude Code, or another AI-powered tool. It is the outer application a real person interacts with.
-- **The MCP client** lives inside the host application. Its job is to establish and manage a dedicated connection to one specific external system. A host application creates a separate MCP client for each external server it wants to connect to. So if your AI application is connected to a file system tool, a database tool, and a search tool, it is running three separate MCP clients under the hood. Each maintains its own connection to its own server.
-- **The MCP server** is the external piece. It is an independent, often lightweight program that exposes a specific set of capabilities (tools, pieces of data, reusable prompt templates) through the standardized MCP interface.
+```text
+┌──────────── HOST (e.g. Claude Desktop) ────────────┐
+│                                                     │
+│  MCP client A ──────────────► MCP server: Files     │
+│  MCP client B ──────────────► MCP server: GitHub    │
+│  MCP client C ──────────────► MCP server: Database  │
+│                                                     │
+└─────────────────────────────────────────────────────┘
+```
 
-A helpful way to picture the arrangement: the host application is like a person's phone. Each MCP client is like one specific app installed on that phone (a banking app, a messaging app, a maps app). Each MCP server is like the remote service that app connects to behind the scenes. The phone (host) can run several apps (clients) at once. Each keeps its own separate connection to its own separate remote service (server), and those connections don't need to know about each other at all.
+A helpful picture: the **host is your phone**. Each **MCP client is an app** on the phone (banking, messaging, maps). Each **MCP server is the remote service** that app talks to. The phone runs many apps at once, and each app keeps its own separate connection to its own service. The apps don't need to know about each other.
 
 ---
 
 ## 3. MCP Client
 
-The MCP client is the component inside the host application that handles the mechanics of talking to one specific MCP server. Its job is fairly focused. It establishes the connection to its server and handles the back-and-forth of the protocol itself, such as properly formatted requests and responses. In effect, it acts as the dedicated translator and messenger between the host application's needs and that one external server.
+The **MCP client** lives inside the host and handles the details of talking to **one** MCP server: opening the connection, sending correctly formatted requests, and receiving responses. It's the dedicated messenger between the host and that server.
 
-Each MCP client has a one-to-one relationship with its server. A single client is dedicated to talking with a single server, rather than one client juggling connections to several servers. This clean separation is part of what makes the architecture modular and easy to reason about. If you want to add a new external capability to your AI application, you simply add a new client-server pair. You don't need to modify any of your existing connections.
+Each client has a **one-to-one** relationship with its server. This keeps things modular. To add a new capability to your AI app, you add a new client-server pair, and your existing connections don't change at all.
 
-From a beginner's perspective, it helps to think of the MCP client as something you generally don't interact with directly. It is internal, behind-the-scenes plumbing inside whatever AI application you're using. As a user, you might see its effects, such as an AI application pulling information from your Google Drive or your GitHub account. But the client doing that connecting work operates quietly under the hood.
+As a user, you rarely deal with clients directly. They're behind-the-scenes plumbing. Usually you just add a server to your app's settings, and the app creates the client for you. In Claude Desktop, for example, that's a small JSON config:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/Users/alex/projects"]
+    }
+  }
+}
+```
+
+This tells the host: "start this file system server, limit it to the `projects` folder, and connect a client to it."
 
 ---
 
 ## 4. MCP Server
 
-An MCP server is the other end of the connection. It is an independent program that exposes a specific, focused set of capabilities to any MCP client that connects to it, following the standardized MCP protocol. Each server typically covers one domain of responsibility. Examples include a server dedicated to a particular database, one for a company's internal ticketing system, or one for GitHub repository access.
+An **MCP server** is an independent program that offers a focused set of capabilities to any MCP client that connects. Each server usually covers **one area**: a particular database, a ticketing system, GitHub, a company's internal API, and so on.
 
-An important design principle behind MCP servers is that they are meant to be modular and independently maintainable:
+The design goal is **modularity**:
 
-- The people who understand a particular external system best (say, the team that runs a company's internal database) can build and maintain the MCP server for that system. They don't need to know how any particular AI application will use it.
-- Developers building an AI application don't need to understand the internal details of every external system they want to connect to. Their application just needs to speak the standard MCP protocol. It can then connect to any properly built MCP server, regardless of what happens behind the scenes on that server's side.
+- The people who know a system best (say, the team that runs the company database) build and maintain its MCP server, without needing to know which AI apps will use it.
+- AI app developers don't need to know the internals of every system. They just speak MCP and can connect to any well-built server.
 
-MCP servers can run in a couple of practical setups, which becomes important later when we cover the transport layer. Some run as local processes on the same computer as the host application, which is useful for things like accessing local files. Others run as remote services accessed over the internet, which is useful for connecting to a cloud-based company service.
+Building a simple server is surprisingly short. Here's an example using the official Python SDK:
+
+```python
+from mcp.server.fastmcp import FastMCP
+
+mcp = FastMCP("weather")
+
+@mcp.tool()
+def get_weather(city: str) -> str:
+    """Get the current weather for a city."""
+    # In a real server, call a weather API here
+    return f"It is 18°C and cloudy in {city}."
+
+if __name__ == "__main__":
+    mcp.run()   # serves the tool over MCP
+```
+
+The function's name, type hints, and docstring are automatically turned into a tool description that any MCP client can discover.
+
+Servers run in two main setups:
+
+- **Local:** running on the same computer as the host (good for local files and local apps).
+- **Remote:** running as a service over the internet (good for cloud and company services).
+
+The **transport layer** section below explains how each setup communicates.
 
 ---
 
 ## 5. MCP Resources
 
-Resources are one of the core, standardized things an MCP server can expose to a connected client. They represent pieces of contextual data, such as documents, individual database records, file contents, or other information that the AI model might benefit from having as background context for the conversation.
+An MCP server can offer three main kinds of things, often called **primitives**: **resources**, **prompts**, and **tools**. Let's start with resources.
 
-Think of resources as answering the question "what information can this server make available for the AI to read and consider?" For example, a file-system-oriented MCP server might expose the contents of specific files as resources. A database-oriented MCP server might expose specific database records or query results. This connects directly back to the RAG and knowledge-memory concepts from earlier in this series. Resources are a standardized way for an MCP server to say "here's some relevant data you might want to pull into your context." They play a very similar role to the documents and chunks discussed in the RAG explanations, now exposed through a consistent, standardized MCP interface instead of a custom, one-off integration.
+**Resources** are pieces of **data** the AI can read as background context: file contents, database records, documents, query results, and so on. Each resource is identified by a URI, such as `file:///reports/q3.md` or `postgres://crm/customers/4512`.
 
-It's worth distinguishing resources from tools, covered next. Resources are about providing data and information for the AI to read and consider. Tools are about providing actions the AI can take and execute. Roughly speaking, resources are things to know, and tools are things to do.
+Resources answer the question: **"What information can this server make available for the AI to read?"** They play a similar role to the documents and chunks in RAG (Week 7), just delivered in a standard MCP way instead of a custom integration.
 
 ---
 
 ## 6. MCP Prompts
 
-Prompts, as an MCP concept, are reusable, pre-defined prompt templates that an MCP server can expose to a connected client. Instead of a developer or user writing a well-crafted prompt from scratch every time they want an AI to perform a common task well, a server can provide a ready-made, well-designed template for that task. The host application can then surface it and offer it to the user.
+**Prompts** in MCP are **reusable prompt templates** that a server offers. Instead of every user writing a good prompt from scratch, the server provides a well-designed template, and the host can show it to the user (often as a menu option or slash command).
 
-Think of this as a shared library of good, proven ways to ask an AI to do something specific within a particular server's domain. For example, a server built around code review might expose a carefully crafted prompt template that guides an AI through a thorough, well-structured code review. That saves each user from working out and writing a good code-review prompt on their own, every time they want one.
+For example, a code-review server might offer a `review_pull_request` prompt that walks the AI through a thorough, structured review: checking correctness, security, tests, and style. Users just pick it and fill in the pull request number.
 
-This MCP primitive is less central to everyday usage than tools and resources, but it serves a valuable purpose. It lets the people who deeply understand a particular domain, such as the maintainers of a specific service, share their accumulated expertise about how to prompt an AI effectively in that domain. That expertise is packaged and made available through the same standardized protocol, instead of living informally in someone's head or in a scattered set of tips and tricks.
+This primitive is used less than tools and resources, but it's valuable: it lets the experts on a system **share their best way of prompting for it**, through the same standard protocol.
 
 ---
 
 ## 7. MCP Tools
 
-Tools are very likely the most commonly used and most immediately impactful of MCP's core primitives. They connect directly back to the earlier Tool Calling explanation. An MCP server can expose specific, executable tools, such as commands or actions, that the connected AI application can invoke. This uses the same fundamental function-calling mechanism described earlier, delivered through the standardized MCP interface instead of a custom integration.
+**Tools** are the most widely used MCP primitive. They're **actions** the AI can take: creating a GitHub issue, searching tickets, running a database query, sending a message.
 
-Tools are the piece that turns MCP from being only about providing background information into something that lets an AI application take real, concrete actions. A GitHub-oriented MCP server, for example, might expose tools like "create a new issue," "search for a specific pull request," or "add a comment to an existing issue." These are real, executable actions with clearly defined inputs, exposed in a standardized way that any properly connected MCP client can discover and use correctly.
+Here's the easy way to remember the difference:
 
-A powerful aspect of this design is dynamic discovery. An MCP client doesn't need hardcoded, advance knowledge of exactly which tools a server offers. Instead, it can ask the server at connection time, "what tools do you offer?" The server responds with a clear, structured description of each available tool. This means a server's tools can evolve and expand over time, and any connected client automatically becomes aware of new capabilities. It doesn't need to be reprogrammed or updated in advance.
+| Primitive | Simple idea | Who usually decides to use it | Example |
+|---|---|---|---|
+| **Resources** | Things to **know** | The app or user picks them | Contents of `README.md` |
+| **Prompts** | Ways to **ask** | The user picks them | "Review this pull request" template |
+| **Tools** | Things to **do** | The model decides to call them | `create_issue(title, body)` |
+
+A key feature is **dynamic discovery**. The client doesn't need to know in advance which tools a server has. It simply asks, and the server replies with a structured description of each tool:
+
+```json
+// Client asks: what tools do you have?
+{ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }
+
+// Server replies:
+{ "jsonrpc": "2.0", "id": 1, "result": { "tools": [
+  { "name": "create_issue",
+    "description": "Create a new GitHub issue in a repository",
+    "inputSchema": { "type": "object",
+      "properties": { "repo": {"type": "string"}, "title": {"type": "string"},
+                      "body": {"type": "string"} },
+      "required": ["repo", "title"] } }
+]}}
+```
+
+Later, when the model decides to use it, the client sends a `tools/call` request with the arguments. Because tools are discovered at runtime, a server can add new tools, and connected apps can use them without being reprogrammed.
+
+(How the model decides **which** tool to call, and with what inputs, is the subject of the next page.)
 
 ---
 
 ## 8. Transport Layer
 
-The transport layer is the part of MCP's design responsible for physically moving messages back and forth between a client and a server. It handles the practical mechanics of "how do these bytes of data get from one place to the other." This is separate from the "data layer," which defines what those messages mean and how they are structured.
+MCP separates two concerns:
 
-This separation is a useful design choice, and it mirrors a similar separation in how the regular web works. The meaning and structure of a web request is defined somewhat independently from the network mechanism that carries it. By keeping these two concerns separate in MCP's design, the same core protocol (the same tools, resources, and prompts, structured in the same standardized way) can be delivered over different underlying transport mechanisms. Which one makes the most sense depends on the situation, such as whether the client and server are on the same computer, or talking across the internet.
+- **The data layer:** **what** the messages mean and how they're structured.
+- **The transport layer:** **how** the messages physically travel between client and server.
 
-Underneath all of the transport options, MCP messages are structured using a well-established, standard messaging format called JSON-RPC 2.0. It is a simple, widely used, easy-to-inspect and easy-to-debug way of formatting requests and responses as structured data. Knowing that this consistent, shared message format sits under every transport helps make clear that switching between transports is about "how the message physically travels," not "what the message contains or means."
+This is like sending a letter: what you write in the letter doesn't change whether you post it, hand-deliver it, or courier it. Keeping these separate means the same tools, resources, and prompts can travel over different transports, depending on whether the server is local or remote.
+
+Underneath every transport, MCP messages use **JSON-RPC 2.0**, a simple, widely used format for requests and responses written as JSON (you saw it in the `tools/list` example above). It's easy to read and debug, and it's the same no matter which transport carries it.
 
 ---
 
 ## 9. stdio Transport
 
-stdio transport (short for "standard input/output") is the transport option designed for situations where the MCP client and the MCP server both run locally, on the same computer. Instead of communicating over a network connection, they communicate through a computer's most basic input and output data streams. The client and server processes talk to each other very directly and locally, with no network involved at all.
+**stdio transport** ("standard input/output") is for when the client and server run on the **same computer**. The host starts the server as a child process, then they talk through the process's basic input and output streams. There's no network involved at all.
 
-This matters in practice for a couple of reasons:
+Why use it?
 
-- **Fast and simple.** There is no network communication, because everything happens directly between two programs on the same machine.
-- **A natural fit for local resources.** It suits MCP servers that need access to local resources, such as a server that reads and writes to your local file system, or one that interacts with other software installed on your own computer. In this setup, the server runs right on your machine, alongside the host application.
+- **Fast and simple:** no network, no ports, no web server.
+- **A natural fit for local things:** reading and writing local files, controlling apps on your own machine.
 
-The tradeoff is that stdio transport is inherently local only. It isn't designed for situations where the client and server need to communicate across the wider internet, connecting to a separate, remote computer or service. For that situation, a different transport option is needed, which brings us to the next topic.
+The Claude Desktop config example earlier uses stdio: the host runs `npx ... server-filesystem` and talks to it directly.
+
+**Trade-off:** stdio is **local only**. It can't connect to a server running on another machine. For that, you need the next transport.
 
 ---
 
 ## 10. SSE Transport (and Streamable HTTP)
 
-SSE stands for Server-Sent Events. It is a transport that MCP originally used for situations where the client and server communicate over a network, meaning the server might run remotely, on a different machine from the client.
+For **remote** servers, MCP needs a network transport. This area has changed several times, so it helps to know the history:
 
-The core idea behind SSE is that it lets a server continuously push a stream of individual messages to a connected client over an ordinary web connection. This suits the ongoing, streaming communication that MCP interactions often involve. One example is streaming back the incremental progress or output of a longer-running tool call, instead of the client waiting in silence for one final, complete response.
+| Spec version | Remote transport | Status |
+|---|---|---|
+| **2024-11-05** (original) | **HTTP + SSE** (Server-Sent Events: the server pushes a stream of messages over a normal web connection) | Now deprecated |
+| **2025-03-26** | **Streamable HTTP**: one ordinary HTTP endpoint that can still stream responses when useful, and works well with standard web tooling and authentication | Became the standard |
+| **2026-07-28** | Streamable HTTP made **stateless**: each request stands on its own, with no long-lived session | Latest revision |
 
-It's important to know, as a beginner learning this space today, that this original SSE-based transport has since been replaced. A later revision of the MCP specification (the March 2025 version) replaced the old HTTP+SSE transport with a more flexible transport called **Streamable HTTP**. It has become the standard way of doing remote, network-based MCP communication. The old HTTP+SSE approach has been formally marked as deprecated, so new projects should use Streamable HTTP instead. Streamable HTTP uses a single, ordinary HTTP endpoint. It can still use streaming where it helps, but it works with standard web tools more easily, including standard authentication.
+The **2026-07-28** revision is a big change. It removed the old start-up handshake and session IDs, so every request is self-contained. It also added standard headers (such as `Mcp-Method`) so load balancers and gateways can route requests without reading the message body. This makes remote MCP servers much easier to scale behind load balancers, like any other stateless web service. It's a **breaking change**, though: newer servers and older clients may not work together.
 
-The specification has continued to evolve since then. A newer revision (from July 2026) changes Streamable HTTP further, making it stateless so that each request is self-contained. Since a protocol like this keeps changing, if you are building something with MCP transports today, check the current official MCP documentation directly. Don't rely only on a general understanding that may be out of date.
+What this means for you as a beginner:
+
+- For **new** remote servers, use **Streamable HTTP**, not the old HTTP+SSE transport.
+- MCP is still evolving quickly, so **check the official MCP specification and SDK docs** for the current version before building. Don't rely only on a tutorial that may be out of date.
 
 ---
 
 ## 11. Authentication
 
-Authentication is the process of an MCP client and server reliably verifying each other's identity. It specifically verifies that a client is authorized to access a server's capabilities and data, before any real communication or data exchange is allowed to proceed.
+**Authentication** means the client and server confirm who they're dealing with, and that the client is **allowed** to use the server's tools and data, before anything sensitive is shared.
 
-This matters enormously in practice, because MCP servers are very often gateways to sensitive systems and data, such as a company's private internal database, someone's personal email account, or a company's confidential file storage. Without a properly implemented authentication mechanism, anyone who managed to connect to a server could potentially gain access to information or capabilities they were never supposed to have. That would be a serious security problem.
+This matters a lot. MCP servers are often doorways to sensitive systems: a company database, someone's email, confidential files. Without proper authentication, anyone who could connect might reach things they were never meant to.
 
-For local, stdio-based connections, authentication is often less of a central concern. The whole communication is confined to a single computer, and being able to run a program on your own machine already implies a degree of trust. For remote, network-based connections, proper authentication becomes much more critical. MCP's design here draws on well-established, existing web authentication standards, instead of inventing something new. In particular, MCP's authorization framework is based on OAuth 2.1, the widely used standard behind "sign in with..." style permissions. This is a sensible choice, since these standards have been tested, refined, and validated over many years of real-world use across the software industry.
+| Connection type | Authentication approach |
+|---|---|
+| **Local (stdio)** | Usually lighter. Everything runs on your own machine, and being able to start programs there already implies trust. Secrets like API keys are often passed in as environment variables. |
+| **Remote (HTTP)** | Essential. MCP's authorization is based on **OAuth 2.1**, the same well-tested standard behind "Sign in with…" buttons. The user approves access, and the client receives a token with limited permissions. |
+
+Using an established standard like OAuth, instead of inventing something new, is a sensible choice. It has been tested in real-world use for many years.
 
 ---
 
 ## 12. Security
 
-Security, considered more broadly than authentication alone, covers the full range of considerations involved in making sure MCP connections can't be exploited or misused in harmful ways. It goes well beyond the narrower question of confirming who is on each end of a connection.
+Security is broader than authentication. Authentication answers "who are you?" Security also asks "even if you're allowed in, could this connection be misused?"
 
-A few important security considerations are especially worth understanding in the MCP context:
+Key points:
 
-- **Scope and permissions.** A well-designed MCP server should expose only the specific, narrow set of tools and data that a client legitimately needs. It shouldn't expose overly broad, unnecessarily powerful access as a matter of convenience.
-- **Validating inputs carefully.** A connected AI model is ultimately the one deciding what inputs get sent to a tool call. So a well-designed server needs to validate those inputs itself, on its own end. It shouldn't blindly trust that whatever the model sends will always be safe, well-formed, and appropriate. This connects directly back to the prompt injection risk discussed in earlier explanations. An AI model can be tricked or manipulated, whether through cleverly crafted user input or through poisoned external content it reads, into requesting a harmful action through a tool call. A secure server needs real safeguards that don't rely solely on the AI model always behaving correctly.
+- **Least privilege.** A server should expose only the tools and data a client actually needs. A reporting assistant needs `read_sales_data`, not `delete_table`.
+- **Validate every input on the server.** The model decides what arguments to send to a tool, and models can be **tricked**. A malicious instruction might be hidden in a user message or in a document the agent reads (called **prompt injection**, covered in depth in Week 12). So a server must check inputs itself and never assume the model is always behaving correctly.
+- **Be careful with tool results too.** Data returned from a server goes straight into the model's context, so a compromised or malicious server can try to inject instructions that way.
+- **Ask a human for risky actions.** Many hosts ask the user to approve tool calls, especially ones that change or delete things.
 
-There is also an important, broader trust question. MCP servers can, in principle, be built and published by anyone. Connecting your AI application to an unfamiliar, unvetted third-party MCP server therefore carries real risk. You are effectively granting that server's code some degree of access and trust. Just as installing an unfamiliar, unvetted app on your phone carries inherent risk, connecting to an unvetted MCP server carries a similar kind of risk. This is why it matters to use MCP servers from trusted, well-established, reputable sources, instead of casually connecting to any unfamiliar server you come across.
+There's also a bigger **trust** question. Anyone can publish an MCP server. Connecting to an unknown server is like installing an unknown app on your phone: you're giving its code some access and trust. Use servers from **trusted, reputable sources**, check what permissions they ask for, and be cautious with anything unfamiliar.
 
 ---
 
 ## 13. Enterprise MCP Design
 
-Enterprise MCP design covers the additional considerations that come into play when a large organization wants to deploy and use MCP at meaningful scale, across many internal teams, systems, and users. This is different from one individual developer experimenting with a small handful of tools for personal use.
+When a large company uses MCP across many teams and thousands of employees, new needs appear that a single developer experimenting at home doesn't have:
 
-A few considerations become more important at this larger, organizational scale:
+| Need | What it means | Example |
+|---|---|---|
+| **Central governance** | The company controls which MCP servers are approved | An internal catalog of approved servers. Unknown servers are blocked. |
+| **Per-user access control** | Each person gets only the access their role allows | A sales rep's agent can read their own accounts, not the whole CRM. |
+| **Auditability** | Record which tools were called, by whom, and when | Needed for security investigations and compliance. |
+| **Reliability and scale** | Servers must handle many users at once without failing | Run remote servers behind load balancers, made easier by the stateless 2026 transport. |
 
-- **Centralized governance.** A large organization generally wants deliberate control and clear visibility over which MCP servers its employees are allowed to connect to. It doesn't want each employee independently connecting to whatever unvetted servers they happen to come across.
-- **Access control scoped to each individual user.** A well-designed enterprise MCP setup ensures that an employee connecting through the organization's systems can only access the specific data and tools they are authorized to use for their role. They shouldn't automatically get identical, blanket access to everything a server exposes.
-- **Auditability.** Being able to track and review which tools were called, by which user, and when, becomes important for both security oversight and regulatory compliance. This is especially true in larger, more heavily regulated organizations and industries.
-- **Reliability and scalability.** An MCP server meant to serve an entire large organization needs to be built to handle a much higher, more sustained volume of simultaneous connections and requests, without breaking down or becoming unreliable under that load.
+Many companies put an **MCP gateway** in front of their servers. It's a central point that handles authentication, permissions, logging, and rate limits for all MCP traffic, similar to the AI gateway you'll meet in Week 11.
 
-Taken together, these enterprise considerations reflect a familiar, recurring theme in this series. The same core technology or protocol that works well for a small, simple prototype often needs real, additional engineering discipline layered on top before it is robust enough for reliable, safe, large-scale production use within a serious organization.
+This is a theme you'll see again and again in this course: a technology that's easy to try in a prototype needs extra **engineering discipline** (governance, access control, logging, scaling) before it's safe to run across a whole organization.
+
+---
+
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **MCP** | One open standard for connecting AI apps to tools and data, solving the M×N problem |
+| **Host / client / server** | The app you use / its connector for one server / the external program offering capabilities |
+| **Resources** | Data the AI can read |
+| **Prompts** | Reusable prompt templates |
+| **Tools** | Actions the AI can take, discovered at runtime |
+| **JSON-RPC 2.0** | The message format under every transport |
+| **stdio** | Local transport: same machine, no network |
+| **Streamable HTTP** | Remote transport, stateless since the 2026-07-28 revision |
+| **Authentication** | OAuth 2.1 for remote servers |
+| **Security** | Least privilege, server-side validation, trusted sources only |
+| **Enterprise design** | Governance, per-user access, audit logs, scale |
+
+The key idea: **MCP lets you build a connection once and reuse it everywhere**, like a universal port for AI.
+
+Next, in **Tool Calling**, we look at the other side of that connection: how a model actually decides to use a tool, how its requests are structured, the main kinds of tools agents use, and how to handle tool failures gracefully.

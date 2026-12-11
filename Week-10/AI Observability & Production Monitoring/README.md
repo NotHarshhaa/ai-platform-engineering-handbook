@@ -1,151 +1,239 @@
 # AI Observability & Production Monitoring
 
+## The Big Picture First
+
+In Weeks 6 to 9 you learned how to **build** AI applications: calling LLM APIs, writing prompts, building RAG systems, creating agents, and giving them memory and tools. Week 10 is about what happens **after** you ship: how to see what your AI system is doing, keep it safe, and change it without breaking things.
+
+This page is about **seeing**. Week 10 has three pages:
+
+1. **AI Observability & Production Monitoring** (this page): seeing what your AI system is actually doing.
+2. **AI Safety, Guardrails & Governance**: stopping it from doing harmful things.
+3. **LLMOps Foundations & AI Delivery**: changing and improving it safely over time.
+
+Why does AI need its own kind of monitoring? In Week 1 you learned traditional observability: metrics, logs, and traces that answer questions like *"Is the server up?"* and *"How long do requests take?"* Those questions still matter. But AI systems have a new kind of failure that traditional tools can't see:
+
+> A request comes in. The server responds in 1.2 seconds with HTTP 200 and a perfectly formatted answer. No errors anywhere. **And the answer is completely wrong.**
+
+Maybe the retrieval step quietly started pulling irrelevant documents. Maybe a small prompt change made answers worse. Server logs would show nothing unusual.
+
+A helpful analogy: traditional monitoring is like checking that a restaurant's kitchen is open, the ovens are on, and orders go out on time. **AI observability also tastes the food.**
+
+---
+
 ## 1. AI Observability
 
-AI observability is the practice, and the collection of tools and techniques, used to gain visibility into how an AI system is behaving in production. It goes beyond whether the system is technically running without crashing. It covers what the system is doing, step by step, and how well it is doing it.
+**AI observability** is the practice (and the set of tools) for seeing how an AI system behaves in production. It covers not only whether the system is running, but **what it is doing, step by step, and how well**.
 
-To understand why this needs to be its own distinct thing, it helps to compare it to traditional software monitoring, which we touched on briefly in the LLMOps explanation. Traditional monitoring tools are very good at answering questions like "is the server up," "how many requests are coming in," and "how long is each request taking to process." These questions are still useful for an AI system. But AI systems introduce a new category of failure that these traditional tools were never built to catch. A system can return a perfectly normal, well-formatted response, in a normal amount of time, with no technical errors anywhere in the pipeline, and that response can still be confidently wrong. The cause might be a retrieval step that quietly started pulling irrelevant information, or a prompt change that subtly degraded quality in a way nobody would notice by glancing at server logs.
+Good AI observability records the things that are unique to AI systems:
 
-Good AI observability layers in visibility into the things that are unique to AI systems:
+| What to capture | Why it matters |
+|---|---|
+| The exact prompt sent to the model | So you can see what the model was actually asked |
+| What the model returned | So you can judge the answer |
+| Each tool call and retrieval step, with inputs and outputs | So you can find which step went wrong |
+| Tokens used and the cost | So you know where money goes |
+| A quality signal (a user rating or an automated score) | So you know whether the answer was **good** |
 
-- What exact prompt was sent to the model.
-- What the model returned.
-- Which tools or retrieval steps were called along the way, and what they returned.
-- How many tokens were used, and what that cost.
-- Ideally, some real signal about whether the output was good.
-
-This connects directly back to the AI evaluation concepts from the previous explanation. Observability is what lets you apply evaluation-style thinking continuously to real production traffic, rather than only to a fixed set of test cases you ran once before deployment.
+This takes the evaluation ideas from Week 7 (RAG evaluation) and applies them **continuously to real traffic**, instead of only to a fixed test set you ran once before launch.
 
 ---
 
 ## 2. LangSmith
 
-LangSmith is an observability and evaluation platform built by the same company behind LangChain and LangGraph, covered in the earlier Agent Frameworks explanation. Its biggest strength comes directly from that connection. It integrates especially deeply and smoothly with applications built on LangChain and LangGraph, since it was built by the same team and designed to plug in alongside them.
+**LangSmith** is an observability and evaluation platform made by the company behind **LangChain** and **LangGraph** (the agent frameworks from Week 8). Its biggest strength comes from that connection: it plugs into LangChain and LangGraph apps very smoothly.
 
-For a team building an agent with LangGraph, LangSmith tends to offer a particularly rich, detailed view into what is happening:
+For a team building a LangGraph agent, LangSmith offers:
 
-- **Tracing** individual steps through an agent's graph.
-- **State visibility,** showing how the internal state changed at each node.
-- **Replay,** letting a developer take a past trace and replay it against a different, updated model version to see how the behavior would have changed.
-- **A prompt playground,** letting a developer open a past trace, tweak the prompt right there, and immediately rerun it to see whether the change helps. This is a convenient way of debugging a poorly performing response.
+- **Tracing** each step through the agent's graph.
+- **State visibility:** how the agent's internal state changed at each node.
+- **Replay:** take a past trace and re-run it against a different model version to see what would change.
+- **Prompt playground:** open a bad trace, tweak the prompt right there, and re-run it to see if the fix helps.
 
-The main tradeoff is that LangSmith's deepest, most seamless value shows up when you are already using LangChain or LangGraph. It supports other frameworks too, largely through the OpenTelemetry standard covered below. But teams not using LangChain-family tools sometimes find that other options fit more naturally. It is generally the strongest, most natural pick for teams already building on LangChain or LangGraph who want the tightest integration with the tools they already use.
+**Trade-off:** LangSmith is at its best when you already use LangChain or LangGraph. It supports other frameworks too (largely through OpenTelemetry, covered below), but teams using other tools sometimes find other options fit more naturally.
+
+**Best for:** teams already building on LangChain or LangGraph.
 
 ---
 
-## 3. LangFuse
+## 3. Langfuse
 
-Langfuse is one of the most widely used open-source alternatives in this space. Compared to LangSmith, its defining characteristics are a strong commitment to being open source, self-hostable, and framework-agnostic. It is built to work equally well regardless of which agent framework, or no framework at all, a team uses.
+**Langfuse** is one of the most popular **open-source** options. Its key traits are being open source, **self-hostable**, and **framework-agnostic**, meaning it works the same whichever agent framework you use, or with none at all.
 
-The "open-source and self-hostable" part matters in practice for certain kinds of teams. Langfuse can be run entirely on a company's own servers, instead of only being available as someone else's hosted cloud service. Teams with strict data residency requirements, regulatory compliance needs, or a general desire to avoid depending on a third party for something as sensitive as their production AI traffic tend to gravitate toward it for this reason. It also offers a full-featured hosted cloud option for teams that would rather not run their own infrastructure, so self-hosting is a choice and not a requirement.
+Why does self-hosting matter? Your AI traces contain real prompts and real answers, often with customer data inside. Some companies, because of data residency rules, regulations, or just caution, don't want that data on a third party's servers. Langfuse can run entirely on your own infrastructure. It also offers a hosted cloud version, so self-hosting is a choice, not a requirement.
 
-Langfuse has also standardized on OpenTelemetry (covered as its own topic below) as its underlying foundation. This reinforces its framework-agnostic design, since it can ingest traces from essentially any LLM SDK or agent framework through this shared standard. It isn't built primarily around one company's framework. This combination of open-source flexibility, data ownership, and broad framework compatibility has made it a popular default choice for teams that want to avoid getting locked into one vendor's ecosystem.
+Langfuse is built on **OpenTelemetry**, so it can receive traces from almost any LLM SDK or framework.
+
+**Best for:** teams that want open source, control over their own data, and no lock-in to one vendor.
 
 ---
 
 ## 4. Phoenix
 
-Phoenix is an open-source observability and evaluation tool built by Arize. Arize was doing traditional machine learning observability, monitoring more classic, non-LLM models in production, well before large language models became the dominant focus of the industry. This history shows up in Phoenix's particular strengths.
+**Phoenix** is an open-source observability and evaluation tool from **Arize**. Arize was monitoring traditional (non-LLM) machine learning models in production long before LLMs took off, and that background shows.
 
-Phoenix's standout area is rigorous evaluation, especially of RAG systems. This connects directly back to the RAG evaluation explanation earlier in this series. It covers measuring retrieval quality and faithfulness. It also covers catching a subtle, easy-to-miss problem sometimes called "embedding drift." This is where the quality of retrieval quietly gets worse over time as data or usage patterns shift, and nobody notices the gradual change until it has caused real, accumulated harm. Arize's background is rooted in the more rigorous evaluation traditions of traditional machine learning. So Phoenix tends to bring a comparably rigorous, statistically grounded evaluation methodology into LLM observability, instead of treating evaluation as a looser, more informal afterthought.
+Phoenix's standout strength is **rigorous evaluation, especially for RAG**. It helps measure retrieval quality and faithfulness (Week 7), and it helps catch **embedding drift**, where retrieval quality slowly gets worse as your data or users' questions change, and nobody notices until real harm has built up.
 
-Phoenix is free to use and self-host, which distinguishes it from Arize's separate commercial enterprise platform (sometimes called Arize AX), which offers additional managed, enterprise-focused capabilities. Some sources describe Phoenix's license as "source-available" rather than a traditional open-source license, so check the license terms if that matters for your organization. For teams running RAG-heavy applications who want to catch subtle retrieval quality problems before users start noticing and complaining, Phoenix tends to be a particularly strong choice.
+Phoenix is free to use and self-host. Arize also sells a separate commercial enterprise platform (Arize AX). Phoenix's license is sometimes described as **source-available** rather than traditional open source, so check the terms if that matters to your company.
+
+**Best for:** RAG-heavy apps where you want to catch subtle retrieval problems early.
 
 ---
 
 ## 5. Weights & Biases
 
-Weights & Biases (often shortened to W&B) is a platform that, like Arize, has roots going back well before the current wave of large language models. It was originally, and remains, a widely used and respected tool for tracking and managing traditional machine learning experiments, like training and comparing different versions of a model during research or development.
+**Weights & Biases (W&B)** has been a popular tool for tracking machine learning **experiments** for years: training many versions of a model and comparing them.
 
-W&B's more recent LLM-focused offering, often called W&B Weave, extends the same experiment-tracking philosophy into LLM applications. It lets a team systematically track and compare many prompt versions, model configurations, and evaluation runs against each other. This draws directly on W&B's long history of doing the same kind of comparative experiment tracking for traditional machine learning models.
+Its LLM offering, **W&B Weave**, brings the same experiment-tracking approach to LLM apps. You can track and compare many prompt versions, model settings, and evaluation runs side by side.
 
-Because of this heritage, W&B tends to be especially well suited to research-heavy teams that run a large number of structured evaluation experiments. These teams want strong tooling for comparing many prompt or configuration variants in an organized, rigorous way. It is generally considered less focused on deep, full-scale production tracing of live agent behavior than some of the other tools discussed here, and more strongly oriented toward the experimentation and research side of the workflow. That makes it a natural fit for teams whose day-to-day work looks more like a series of structured experiments than production incident debugging.
+Because of this background, W&B is strongest on the **experimentation** side ("which of these 12 prompt variants scores best?") and less focused on deep tracing of live production agents.
+
+**Best for:** research-heavy teams that run lots of structured experiments.
 
 ---
 
 ## 6. MLflow for LLMs
 
-MLflow is another platform, like W&B, with roots in the broader, more established world of traditional machine learning operations (MLOps) that existed well before large language models became so central. It was originally built as a general-purpose tool for tracking machine learning experiments, packaging and managing trained models, and managing the lifecycle of taking a traditional ML model from development into production.
+**MLflow** comes from traditional MLOps, which you met in Week 3. It was built to track experiments, package models, and manage the model lifecycle from development to production.
 
-MLflow's LLM-specific capabilities extend this foundation to cover language-model-based applications. They include:
+Its LLM features extend that foundation:
 
-- Tracking prompts and their different versions.
-- Running and recording evaluations.
-- Tracing the individual steps in more complex LLM-based pipelines.
+- tracking prompts and their versions,
+- running and recording evaluations,
+- tracing the steps of LLM pipelines.
 
-In these ways it plays a broadly similar role to the more LLM-native tools discussed above.
+MLflow's main appeal is **continuity**. If your company already uses MLflow for traditional ML models, extending it to LLM apps means less new tooling to learn and one place to manage all models.
 
-The appeal of MLflow often comes from continuity, particularly for organizations that already have an MLOps practice built around it for their traditional machine learning models. Extending a familiar, already adopted tool to also cover newer LLM-based applications can mean less new tooling to learn. It also gives a more unified, consistent place to track and manage all of an organization's models, both traditional and LLM-based. The alternative is adopting and separately maintaining a different tool just for LLM work.
+**Best for:** companies with an existing MLflow-based MLOps practice.
 
-It's worth knowing that the observability landscape is crowded and still changing. Besides the tools covered here, comparisons in 2026 also regularly mention others, such as Helicone, Braintrust, TruLens, and AgentOps. Each has a somewhat different emphasis. Some work as proxies sitting in the request path, and some focus on evaluation or on agent monitoring. Because of this, a short pilot on one real workflow is a sensible way to choose.
+Here's a quick comparison of the tools so far:
+
+| Tool | Open source / self-host | Biggest strength | Best fit |
+|---|---|---|---|
+| **LangSmith** | Hosted (self-host on enterprise plans) | Deep LangChain/LangGraph integration | LangChain/LangGraph teams |
+| **Langfuse** | Yes | Open, framework-agnostic, own your data | Teams avoiding lock-in |
+| **Phoenix** | Yes (source-available license) | Rigorous RAG evaluation, drift detection | RAG-heavy apps |
+| **W&B Weave** | Mostly hosted | Experiment comparison | Research-heavy teams |
+| **MLflow** | Yes | Continuity with existing MLOps | Teams already using MLflow |
+
+The tool landscape is crowded and changes quickly. Other names you'll often see include Helicone, Braintrust, TruLens, and AgentOps. Some sit in the request path as a proxy, and others focus on evaluation or agent monitoring. The most reliable way to choose is a **short pilot on one real workflow**.
 
 ---
 
 ## 7. OpenTelemetry for AI
 
-OpenTelemetry (often abbreviated OTel) is not a specific commercial product or company-branded platform, the way LangSmith, Langfuse, Phoenix, W&B, and MLflow are. It is an open, vendor-neutral standard for how software should collect and format observability data (traces, metrics, and logs). It long predates the current focus on LLMs, having originally been developed for traditional software and infrastructure monitoring more broadly.
+**OpenTelemetry (OTel)** is different from everything above. It's not a product. It's an **open, vendor-neutral standard** for how software collects and formats observability data (traces, metrics, and logs). You met it in Week 1's observability material. It was created for regular software long before the LLM boom.
 
-Why does this general-purpose, pre-existing standard matter so much in AI observability? It addresses a practical concern: vendor lock-in. Suppose your application's observability data is captured in a proprietary, one-off format specific to one commercial platform. Switching to a different platform later becomes painful and disruptive, since you would have to redo all your instrumentation work from scratch. If you build your AI application's tracing on the shared, open OpenTelemetry standard instead, you keep the flexibility to send the same data to different observability backends. You can even switch providers later without ripping out and redoing your core instrumentation.
+Why does it matter so much for AI? **Avoiding vendor lock-in.** If your app records traces in one vendor's special format, switching vendors later means redoing all your instrumentation. If you record in OpenTelemetry format, you can send the same data to Langfuse, Phoenix, LangSmith, Datadog, or anything else that understands OTel, and switch later without rewriting your code.
 
-This is why Langfuse and Phoenix have both standardized on OpenTelemetry as their underlying foundation. It reinforces their framework-agnostic, avoid-lock-in design. LangSmith, while more tightly coupled to the LangChain ecosystem, has also added support for ingesting OpenTelemetry-formatted data. For a team just starting out, building your instrumentation on OpenTelemetry from the beginning is a sensible practice. It keeps your options open, so you can evaluate and switch between observability tools later without redoing your foundational tracing work each time.
+```text
+                          ┌──► Langfuse
+Your AI app ──► OTel ─────┼──► Phoenix
+ (instrumented once)      └──► Any other OTel-compatible backend
+```
+
+OpenTelemetry now also has **GenAI semantic conventions**: agreed names for AI-specific fields such as the model name, input tokens, and output tokens. That way different tools understand the same data in the same way.
+
+Langfuse and Phoenix are built on OTel, and LangSmith can also accept OTel data. **For a team just starting out, instrumenting with OpenTelemetry from day one is a sensible default.** It keeps your options open.
 
 ---
 
 ## 8. AI Tracing
 
-Tracing is the technique of recording the complete, detailed sequence of steps a request went through inside your system. It captures not just the final input and the final output, but everything relevant that happened in between.
+**Tracing** records the complete sequence of steps a single request went through, not just the input and the final output, but **everything in between**.
 
-This becomes especially valuable once you are dealing with agent-based systems, instead of a single, simple call to a language model. Recall from the AI Agent Fundamentals explanation that an agent might loop through several rounds of perceiving, reasoning, and acting. It might call multiple tools, run several retrieval steps, and make more than one call to the underlying language model, all before producing its final answer. Without tracing, all a developer debugging a problem can see is the original question that went in and the final answer that came out. The entire, potentially complex sequence of steps in between stays an invisible mystery.
+This matters most for agents. Recall from Week 8 that an agent may loop several times, calling tools, retrieving documents, and calling the model more than once before answering. Without tracing, all you see when debugging is the question and the final answer. Everything in the middle is a mystery.
 
-A proper trace captures the entire structure of what happened. It is often shown visually as a tree, since steps can branch off and later reconverge. For example, an agent might call two different tools in parallel, then combine both results into one next step. Each individual step in a trace, often called a "span," records relevant details such as:
+A trace is usually shown as a **tree**, because steps can branch (for example, two tool calls running in parallel) and then come back together. Each step is called a **span**, and records what went in, what came out, how long it took, and how many tokens it used:
 
-- What input that step received.
-- What output it produced.
-- How long that step took.
-- How many tokens it used.
+```text
+Trace: "What's the refund status of order 4512?"         total 3.4s · 2,140 tokens
+├── llm: decide next step                     0.9s ·   610 tokens
+├── tool: lookup_order(4512)                  0.3s
+├── tool: search_policy("refund timeline")    0.4s
+│     └── retrieved 3 chunks (top score 0.41)  ← low relevance!
+└── llm: write final answer                   1.8s · 1,530 tokens
+```
 
-This level of tracing is what lets a developer look at a specific case that went wrong and pinpoint which step in a long, complex chain was the real source of the problem. Without it, they have to guess blindly, based only on the disconnected input and final output.
+Looking at this trace, you can see the problem straight away: the policy search returned weakly related chunks, so the final answer was probably built on the wrong information. Without the trace, you'd only know "the answer was wrong."
 
 ---
 
 ## 9. AI Metrics
 
-Metrics are the specific, quantifiable numbers you track over time to understand how your AI system performs in aggregate, across a large volume of requests. Tracing, by contrast, is oriented toward looking closely at one individual request at a time.
+**Tracing** looks closely at **one request**. **Metrics** are numbers tracked over **many requests and over time**, to show overall health and trends.
 
-A comprehensive AI observability practice generally tracks several categories of metrics together, because each reveals a different dimension of system health:
+A good AI monitoring setup tracks three groups of metrics together:
 
-- **Performance metrics** cover latency (discussed at length in the previous LLMOps explanation) and overall system uptime. These are the more traditional metrics that would be tracked in any regular software system, AI-based or not.
-- **Cost metrics** track total token usage and the resulting dollar cost. Ideally they are broken down in enough detail to show where the cost comes from: which feature, which user, or which model is driving it.
-- **Quality metrics** are unique to AI systems. Examples include measured accuracy on an ongoing evaluation set, user feedback signals like explicit thumbs up or thumbs down ratings, and automated scores from an AI-model-as-judge approach (discussed in the RAG evaluation and AI evaluation explanations).
+| Group | Examples | Notes |
+|---|---|---|
+| **Performance** | Latency (average and p95), error rate, uptime | The same metrics as any software system (Week 1) |
+| **Cost** | Tokens used, dollars spent | Ideally broken down by feature, user, and model, so you know **what** is driving cost |
+| **Quality** | Accuracy on an evaluation set, thumbs up/down rates, LLM-as-judge scores, groundedness | Unique to AI. LLM-as-judge means using a capable model to score answers, as you saw in Week 7's RAG evaluation |
 
-The value of tracking metrics consistently over time, instead of only looking at individual traces, is that they let a team notice broader trends and gradual, easy-to-miss changes. For example, a team might notice that average response quality has been slowly declining over several weeks, even though no single trace, examined in isolation, would obviously look like a glaring failure.
+The value of metrics is spotting **slow changes**. For example, the thumbs-up rate might drop from 82% to 74% over three weeks. No single trace looks like an obvious failure, but the trend clearly says something is getting worse.
 
 ---
 
 ## 10. Failure Analysis
 
-Failure analysis is the deliberate, structured process of digging into cases where an AI system produced a poor result. The aim is to understand why the failure happened, and ideally to identify a broader, recurring pattern behind it. It avoids dismissing each bad response as an isolated, one-off occurrence.
+**Failure analysis** is the structured process of digging into bad results to understand **why** they happened, and especially to find **patterns** instead of treating each bad answer as a one-off.
 
-This connects directly to both tracing and metrics. Metrics typically alert a team first that something is wrong overall, for example that quality scores have dropped or that user complaints have increased. Tracing then lets the team dig into specific cases and understand what happened in each. Failure analysis is the broader, more disciplined practice of doing this systematically and rigorously. It is not only reacting to problems one at a time as complaints come in.
+Here's how the pieces fit together:
 
-Good failure analysis involves looking for patterns across a meaningful collection of failures, not treating each as a separate, unrelated incident. For example, a team might notice that a large cluster of recent failures all involve a type of question the retrieval step keeps handling poorly. Or it might notice that failures spiked right after a particular model or prompt update went out. This is analogous to the input-distribution-shift detection that some observability tools build in, which automatically notices when a meaningful cluster of new, similar-looking user queries starts appearing that the system wasn't originally prepared to handle. Systematic failure analysis turns individual, scattered incidents into lasting improvements. It feeds back into the prompt testing, regression testing, and prompt optimization practices covered in the previous LLMOps explanation, instead of each failure being fixed once in isolation and then forgotten.
+1. **Metrics** tell you something is wrong overall (quality dropped, complaints rose).
+2. **Traces** let you inspect individual bad cases.
+3. **Failure analysis** is doing this **systematically**: collecting many failures, grouping them, and finding the common causes.
+
+For example, after reviewing 50 thumbs-down answers, a team might group them like this:
+
+| Failure category | Count | Likely cause |
+|---|---|---|
+| Wrong policy retrieved | 21 | Retrieval struggles with questions mentioning "return" vs. "refund" |
+| Outdated information | 12 | Knowledge base missing the new 2026 pricing doc |
+| Ignored formatting instructions | 9 | Started after last week's prompt change |
+| Genuinely ambiguous question | 8 | Needs a clarifying question, not a guess |
+
+Now the team knows what to fix first. Some tools automate part of this by noticing when a new **cluster of similar questions** appears that the system wasn't built for (sometimes called input distribution shift).
+
+Good failure analysis turns scattered incidents into lasting fixes. Each failure category becomes new test cases for the prompt testing and regression testing you'll meet on the LLMOps page later this week, so the same problem doesn't quietly return.
 
 ---
 
 ## 11. Production Monitoring
 
-Production monitoring is the ongoing, continuous, always-on operational practice that ties together everything in this section. It is the sustained discipline of continuously watching how an AI system behaves while it is live and used by real users, and being alerted quickly when something goes wrong.
+**Production monitoring** is the always-on practice that ties everything on this page together: continuously watching the live system and alerting the right people quickly when something goes wrong.
 
-This is different from the testing and evaluation work covered in the previous LLMOps explanation, and the distinction is worth being clear about:
+It's worth being clear about how it differs from testing:
 
-- **Testing and evaluation** are primarily about checking a system's behavior before a change goes out to real users. They run the system against a defined, curated set of test cases to catch problems in advance.
-- **Production monitoring** continuously watches the system's real, live behavior after it is already out there running for real users. It catches things that testing could not fully anticipate, no matter how thorough the testing was.
+| | Testing and evaluation | Production monitoring |
+|---|---|---|
+| **When** | **Before** a change reaches users | **After**, while real users are using it |
+| **Data** | A curated set of test cases | Real, unpredictable live traffic |
+| **Catches** | Problems you thought to test for | Problems nobody anticipated |
 
-A well-designed production monitoring setup combines several pieces from this explanation into one cohesive, ongoing practice:
+You need both. No test set, however good, can predict everything real users will do.
 
-- **Tracing** to give visibility into individual cases when a team needs to dig deeper.
-- **Metrics** tracked continuously over time to reveal broader trends and catch subtle, gradual degradation.
-- **Clear, well-configured alerting** so the right people are notified quickly when something important changes for the worse.
-- **Disciplined failure analysis** to turn whatever gets caught into lasting improvements.
+A solid production monitoring setup combines:
 
-Together, this closes the full loop built across this Week 9 section. Building a good AI system isn't just about the initial work of getting it built and working once. It's about a sustained, ongoing operational discipline that keeps it working well, reliably, over an extended time. Usage patterns shift, providers update the underlying models, and new, unanticipated edge cases keep showing up along the way.
+- **Tracing**, to dig into individual cases.
+- **Metrics**, to spot trends and slow decline.
+- **Alerting**, to notify the right people quickly. For example: "groundedness score below 0.7 for 30 minutes" or "cost per request doubled since yesterday."
+- **Failure analysis**, to turn what you catch into lasting improvements.
+
+---
+
+## Putting It All Together
+
+| Concept | One-line summary |
+|---|---|
+| **AI observability** | See what the AI did and how good it was, not just whether it ran |
+| **Tools** (LangSmith, Langfuse, Phoenix, W&B, MLflow) | Different strengths, so pick based on your framework, data rules, and focus |
+| **OpenTelemetry** | Instrument once in a standard format and avoid vendor lock-in |
+| **Tracing** | Follow one request through every step |
+| **Metrics** | Track performance, cost, and quality over time |
+| **Failure analysis** | Find patterns in failures, then fix the causes |
+| **Production monitoring** | Always-on watching and alerting on live traffic |
+
+The key idea: an AI system can fail **silently**, returning confident, well-formatted, wrong answers. Observability is how you catch that. Usage changes, providers update models, and new edge cases keep appearing, so watching the system has to be ongoing, not a one-time task.
+
+Next, in **AI Safety, Guardrails & Governance**, we move from **seeing** problems to **preventing** them: the checks that stop harmful, private, or made-up content from reaching users.
