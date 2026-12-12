@@ -2,7 +2,7 @@
 
 ## The Big Picture First
 
-The first page this week was about **seeing** what your AI system does. The second was about **stopping harmful behavior**. This final page of Week 10 is about **changing the system safely over time**: updating prompts, switching models, and improving quality without breaking what already works.
+The first page this week was about **seeing** what your AI system does. The second was about **stopping harmful behavior**. This page is about **changing the system safely over time**: updating prompts, switching models, and improving quality without breaking what already works.
 
 **LLMOps** stands for **Large Language Model Operations**. It's the set of practices, tools, and processes for reliably building, deploying, monitoring, and maintaining LLM-powered applications once they move past "a fun experiment" and need to work well for real people, every day.
 
@@ -219,7 +219,7 @@ So mature teams combine three approaches, using each where it's strongest:
 | **LLM-as-judge** | Subjective qualities at scale | Medium | A capable model scores helpfulness 1–5 using a written rubric |
 | **Human review** | Nuanced, high-stakes cases | Slow, expensive | Experts review a sample of medical or legal answers |
 
-No single method is enough alone. Combining them gives a much more trustworthy picture.
+No single method is enough alone. Combining them gives a much more trustworthy picture. The next page, **LLM & Agent Evaluation**, shows how to build all three, step by step.
 
 ---
 
@@ -291,6 +291,6 @@ As with cost, track latency continuously, using averages **and** slow-case perce
 | **Cost optimization** | Surprise bills |
 | **Latency optimization** | Slow, frustrating user experiences |
 
-Week 10 in one sentence: **observability shows you what's happening, guardrails stop harmful behavior, and LLMOps lets you improve the system safely, again and again.**
+Week 10 so far, in one sentence: **observability shows you what's happening, guardrails stop harmful behavior, and LLMOps lets you improve the system safely, again and again.**
 
-That wraps up Week 10. In **Week 11**, we scale up to the enterprise: specialized agents for DevOps, SRE, and security working together, the shared AI platform (gateways, routing, caching, cost allocation) that many teams build on, and how to design agentic systems that are truly production-ready.
+Next, in **LLM & Agent Evaluation**, we go deep on the skill all of this depends on: building test sets, choosing graders, checking LLM judges, and evaluating agents that take many steps.

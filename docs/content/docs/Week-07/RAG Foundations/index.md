@@ -36,11 +36,12 @@ Question ──► embed question ──► search for similar chunks ──► 
             └──────────────────────────────────────────────────────────────┘
 ```
 
-Week 7 has three pages:
+Week 7 has four pages:
 
 1. **RAG Foundations** (this page): every piece of that picture, one at a time.
 2. **Advanced RAG**: techniques that make RAG work better on harder questions.
 3. **Vector Databases**: the specialized databases that store and search embeddings.
+4. **Document Processing & Data Ingestion**: turning messy real files into clean, up-to-date chunks.
 
 ---
 

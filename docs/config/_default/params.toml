@@ -1,6 +1,6 @@
 # Hugo
 title = "AI Platform Engineering Handbook"
-description = "A comprehensive 17-week, 56-module handbook progressing from cloud-native DevOps and MLOps to RAG, agentic systems, AI security, GPU infrastructure, and enterprise delivery."
+description = "A comprehensive 18-week, 66-module handbook progressing from cloud-native DevOps and MLOps to RAG, agentic systems, AI security, GPU infrastructure, and enterprise delivery."
 images = ["cover.png"]
 
 # mainSections

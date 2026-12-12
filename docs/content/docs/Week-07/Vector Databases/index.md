@@ -289,4 +289,4 @@ Everything above is a **purpose-built** vector database. But vector search is no
 
 The key idea: **a vector database finds "similar meaning" fast by organizing vectors cleverly ahead of time, and accepting "almost perfect" instead of "perfect."**
 
-That wraps up Week 7. You now know how to give a model the right knowledge at the right moment. In **Week 8**, we move from answering questions to **taking action**: AI agents that plan, use tools, and work step by step toward a goal.
+Next, in **Document Processing & Data Ingestion**, we'll look at what has to happen before anything reaches this database: reading messy PDFs, cleaning text, keeping permissions, and staying in sync when documents change.

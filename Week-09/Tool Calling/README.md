@@ -2,7 +2,7 @@
 
 ## The Big Picture First
 
-The previous page showed how MCP delivers tools to an AI app in a standard way. This final page of Week 9 explains how a model actually **uses** tools: how it asks for them, what kinds of tools agents typically get, and what to do when tools fail.
+The previous page showed how MCP delivers tools to an AI app in a standard way. This page explains how a model actually **uses** tools: how it asks for them, what kinds of tools agents typically get, and what to do when tools fail.
 
 Without tools, a language model can only **talk**. It can't check today's weather, look up your order, run a calculation exactly, or create a ticket. It only knows what was in its training data, and it can only produce text.
 
@@ -352,4 +352,4 @@ def call_with_retry(fn, max_attempts=4):
 
 The key idea: **tools give agents real power, so every tool needs a clear purpose, a limited scope, and a plan for when it fails.**
 
-That wraps up Week 9. Your agents can now remember (memory), connect to tools in a standard way (MCP), and take actions (tool calling). In **Week 10**, we look at running them in production: how to observe what they're doing, add guardrails so they stay safe, and use LLMOps practices to improve them without breaking things.
+Next, in **Agent Interoperability & Computer Use**, we'll compare APIs, function calling, MCP, and agents side by side, connect agents to each other with A2A, and let them operate a screen when there's no API at all.

@@ -16,7 +16,7 @@ params:
 ## Introduction
 Welcome to the **AI Platform Engineering Handbook**! This handbook is a comprehensive, production-grade guide designed to bridge the gap between traditional cloud infrastructure and modern AI platforms.
 
-A comprehensive 104-day journey through Advanced DevOps, Python for AI, MLOps, Platform Engineering, Generative AI, RAG, Agentic AI, MCP, LLMOps, AI Security, AI Infrastructure, Fine-Tuning, Multimodal AI, AI Product Engineering, Forward Deployed Engineering, and Enterprise AI System Design.
+A comprehensive 113-day journey through Advanced DevOps, Python for AI, MLOps, Platform Engineering, Generative AI, RAG, Agentic AI, MCP, LLMOps, AI Security, AI Infrastructure, Fine-Tuning, Multimodal AI, AI Product Engineering, Forward Deployed Engineering, and Enterprise AI System Design.
 
 ---
 
@@ -39,6 +39,7 @@ A comprehensive 104-day journey through Advanced DevOps, Python for AI, MLOps, P
 - [Week 15](/docs/week-15/) - Multimodal AI Engineering
 - [Week 16](/docs/week-16/) - AI Product Engineering & Real-World Projects
 - [Week 17](/docs/week-17/) - Forward Deployed Engineering
+- [Week 18](/docs/week-18/) - Enterprise AI Case Studies & System Design
 
 
 ---

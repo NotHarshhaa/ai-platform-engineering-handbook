@@ -481,4 +481,4 @@ for a in answer_all(["What is a pod?", "What is a node?"]):
 
 The key idea: **these features are how professional Python code stays fast, safe, and reusable.** When you read an AI library's source code or documentation, you'll now recognize the patterns.
 
-Next, in **Python for Data & ML**, we'll use NumPy, Pandas, and scikit-learn to load data, clean it, and train your first machine learning model.
+Next, in **SQL & Databases for AI**, we'll learn how to store and query the data behind every AI application, safely and quickly.

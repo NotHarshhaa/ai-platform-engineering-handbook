@@ -584,4 +584,4 @@ Your system should stay safe **even if the model is occasionally fooled**. Week 
 
 The key idea: **prompts are code.** They're the main way you program an LLM's behavior, so they deserve the same rigor as any other code: clear design, version control, testing, and security thinking.
 
-That wraps up Week 6. You now understand how LLMs work, how to call them, and how to instruct them well. But a model still only knows its training data and what you put in the prompt. In **Week 7**, you'll fix that with **RAG (Retrieval-Augmented Generation)**: connecting models to your own documents and knowledge, so they can answer accurately about things they were never trained on.
+Next, in **Context Engineering & Reasoning Models**, we'll look beyond the wording: how to choose everything else the model sees (documents, history, tool results), how to stay within the context window, and how to use models that think before they answer.

@@ -34,11 +34,13 @@ Here's the whole idea of an LLM in one picture:
         └──► append it, and repeat for the next token
 ```
 
-Week 6 has three pages:
+Week 6 has five pages:
 
 1. **Foundations of Generative AI** (this page): how LLMs work inside, from tokens to text generation.
 2. **LLM APIs**: how to actually call these models from code, and manage cost, speed, and limits.
 3. **Prompt Engineering**: how to write instructions that get reliable, useful results.
+4. **Context Engineering & Reasoning Models**: choosing what the model sees, and when to let it think longer.
+5. **Open-Source Models with Hugging Face**: finding, running, and choosing open models yourself.
 
 ---
 

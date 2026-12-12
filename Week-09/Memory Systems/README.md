@@ -2,11 +2,12 @@
 
 ## The Big Picture First
 
-In Week 8 you learned what an agent is: a model that works in a loop, thinking, acting, observing the result, and deciding what to do next. Week 9 gives agents three important upgrades:
+In Week 8 you learned what an agent is: a model that works in a loop, thinking, acting, observing the result, and deciding what to do next. Week 9 gives agents four important upgrades:
 
 1. **Memory Systems** (this page): how agents remember things.
 2. **Model Context Protocol (MCP)**: a standard way to plug agents into external tools and data.
 3. **Tool Calling**: how agents actually take actions in the world.
+4. **Agent Interoperability & Computer Use**: how agents work with other agents, and with software that has no API.
 
 Let's start with memory, and with one surprising fact you first saw in Week 6:
 

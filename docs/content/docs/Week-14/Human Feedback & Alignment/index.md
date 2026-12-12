@@ -216,4 +216,4 @@ Here's how the pieces of alignment fit together:
 | Evaluation and benchmarks | Check helpfulness, safety, and the "alignment tax," beyond benchmark scores |
 | Deployment and improvement | Serve carefully, monitor, and keep improving in a cycle |
 
-This completes Week 14. You've now seen the full journey of changing a model: fine-tuning it for new skills, doing so affordably with PEFT, and aligning it with what people actually want. Next, in Week 15, we move beyond text, to models that can see, hear, and work with images, audio, and video.
+You've now seen how to change a model: fine-tuning it for new skills, doing so affordably with PEFT, and aligning it with what people actually want. Next, in **RAG vs Fine-Tuning & Knowledge Distillation**, we answer the practical question of which approach to use when, and see how to pass a large model's skills on to a small, cheap one.

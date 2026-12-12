@@ -335,6 +335,42 @@ Design considerations:
 
 ---
 
+## 12. Agentic Workflows vs Agents
+
+Before choosing any pattern, ask one question: **who decides the next step, your code or the model?**
+
+- In an **agentic workflow**, you write the path in code, and the model does the work inside certain steps.
+- In an **agent**, the model chooses the path itself.
+
+```text
+Workflow:  classify ──► look up order ──► write reply ──► check tone ──► send
+           (always the same path)
+
+Agent:     goal: "sort out this customer's problem"
+           (the model chooses which tools to use, and in what order)
+```
+
+| | Agentic workflow | Agent |
+|---|---|---|
+| **Path** | Fixed in code | Chosen by the model |
+| **Cost and speed** | Predictable | Varies |
+| **Testing** | Easier: test each step | Harder: every run can differ |
+| **Best for** | Known, repeated processes | Open-ended tasks |
+
+Five workflow shapes cover most needs:
+
+| Shape | How it works | Example |
+|---|---|---|
+| **Prompt chaining** | Each step feeds the next | Outline, then draft, then edit |
+| **Routing** | Classify, then send to the right path | Billing or technical support |
+| **Parallelization** | Run steps at the same time, or several times and vote | Check a document for five different risks |
+| **Orchestrator and workers** | One model splits the job, others do the parts | Update many files in a codebase |
+| **Evaluator and optimizer** | One writes, one reviews, and they repeat | Improving a translation |
+
+**Use a workflow when you can draw the steps in advance. Use an agent when you can't.** Many good products are a workflow with one small agent inside a single step.
+
+---
+
 ## Putting It All Together
 
 | Pattern | Core idea | Use when… |
@@ -350,6 +386,7 @@ Design considerations:
 | **Swarm** | Agents hand off directly, no central boss | Flexibility and resilience matter most |
 | **Hierarchical** | Layers of supervisors | Very large, complex tasks |
 | **Event-driven** | Triggered by events, not requests | Monitoring and fast reactions |
+| **Agentic workflow** | Your code fixes the path, and the model fills in the steps | You can draw the steps in advance |
 
 The key idea: **pick the simplest pattern that solves your problem, then combine patterns as needed.** Most real systems start with ReAct plus human-in-the-loop, and add routers or supervisors only when the task truly calls for it.
 

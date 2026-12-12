@@ -1,6 +1,6 @@
 # 🚀 **AI Platform Engineering Handbook**
 
-A comprehensive **104-day AI Platform Engineering Handbook**, progressing from DevOps → Python for AI → MLOps → Platform Engineering → GenAI → RAG → Agentic AI → MCP → LLMOps → AI Security → AI Infrastructure → Fine-Tuning → Multimodal AI → AI Product Engineering → Forward Deployed Engineering → Enterprise AI System Design. This is a progression that closely matches the skills expected for modern AI platform and GenAI engineering roles.
+A comprehensive **113-day AI Platform Engineering Handbook**, progressing from DevOps → Python for AI → MLOps → Platform Engineering → GenAI → RAG → Agentic AI → MCP → LLMOps → AI Security → AI Infrastructure → Fine-Tuning → Multimodal AI → AI Product Engineering → Forward Deployed Engineering → Enterprise AI System Design. This is a progression that closely matches the skills expected for modern AI platform and GenAI engineering roles.
 
 ![AI Platform Engineering Handbook](./docs/assets/images/banner.png)
 
@@ -26,6 +26,28 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 ✅ Week 16 – AI Product Engineering & Real-World Projects  
 ✅ Week 17 – Forward Deployed Engineering  
 ✅ Week 18 – Enterprise AI Case Studies & System Design
+
+---
+
+## 🧠 **AI Engineer Learning Path**
+
+Is your goal to become an **AI Engineer** rather than a platform engineer? You don't need every week first. Follow this order, and come back for the rest later:
+
+| Step | Skill | Where to learn it |
+|---|---|---|
+| 1 | Python, SQL & APIs | Week 2, including [SQL & Databases for AI](./Week-02/SQL%20%26%20Databases%20for%20AI/README.md) |
+| 2 | ML & deep learning basics | [Math & Machine Learning Foundations](./Week-02/Math%20%26%20Machine%20Learning%20Foundations/README.md) and [Deep Learning with PyTorch](./Week-02/Deep%20Learning%20with%20PyTorch/README.md) |
+| 3 | LLMs, APIs & prompting | Week 6 |
+| 4 | Context windows & reasoning | [Context Engineering & Reasoning Models](./Week-06/Context%20Engineering%20%26%20Reasoning%20Models/README.md) |
+| 5 | Open models | [Open-Source Models with Hugging Face](./Week-06/Open-Source%20Models%20with%20Hugging%20Face/README.md) |
+| 6 | RAG | Week 7, including [Document Processing & Data Ingestion](./Week-07/Document%20Processing%20%26%20Data%20Ingestion/README.md) |
+| 7 | Agents, tools & MCP | Weeks 8–9, including [Agent Interoperability & Computer Use](./Week-09/Agent%20Interoperability%20%26%20Computer%20Use/README.md) |
+| 8 | Evals, guardrails & LLMOps | Week 10, including [LLM & Agent Evaluation](./Week-10/LLM%20%26%20Agent%20Evaluation/README.md) |
+| 9 | Fine-tuning & distillation | Week 14, including [RAG vs Fine-Tuning & Knowledge Distillation](./Week-14/RAG%20vs%20Fine-Tuning%20%26%20Knowledge%20Distillation/README.md) |
+| 10 | Security, products & projects | Weeks 12 and 16 |
+| 11 | Interviews & capstone | [Interview Preparation & Capstone](./Week-18/Interview%20Preparation%20%26%20Capstone/README.md) |
+
+💡 Add **Docker, Git and CI/CD** from Week 1 before you deploy your first project.
 
 ---
 
@@ -190,7 +212,24 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 12–13: Python for Data & ML**
+## 🗓 **Day 12: SQL & Databases for AI**
+
+- Tables, Keys & Relationships
+- Filtering, Grouping & Aggregation
+- Joins & Window Functions
+- Parameterized Queries & SQL Injection
+- Transactions
+- Indexes & Query Performance
+- Choosing a Database for AI Applications
+- PostgreSQL & pgvector
+- Logging LLM Calls & Cost Reporting
+- Text-to-SQL with LLMs
+
+---
+
+
+
+## 🗓 **Day 13–14: Python for Data & ML**
 
 - NumPy Fundamentals
 - Arrays & Vectorization
@@ -204,7 +243,38 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 14: Python for GenAI Applications**
+## 🗓 **Day 15: Math & Machine Learning Foundations**
+
+- Vectors, Matrices & the Dot Product
+- Probability & Softmax
+- Statistics & Confidence Intervals
+- Loss Functions
+- Gradient Descent
+- Supervised, Unsupervised & Reinforcement Learning
+- Core ML Algorithms
+- When Not to Use an LLM
+- Overfitting & the Bias–Variance Trade-off
+
+---
+
+
+
+## 🗓 **Day 16: Deep Learning with PyTorch**
+
+- Neurons, Layers & Activation Functions
+- Tensors & GPU Devices
+- Backpropagation & Autograd
+- Building & Training a Neural Network
+- Optimizers & Training Tricks
+- Debugging Training Problems
+- CNNs, RNNs, Transformers & Diffusion
+- From Neural Networks to LLMs
+
+---
+
+
+
+## 🗓 **Day 17: Python for GenAI Applications**
 
 - FastAPI
 - REST API Integration
@@ -229,7 +299,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 15–16: ML Lifecycle & Experiment Tracking**
+## 🗓 **Day 18–19: ML Lifecycle & Experiment Tracking**
 
 - Machine Learning Lifecycle Overview
 - Problem Framing & Business Understanding
@@ -251,7 +321,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 17–18: Model Packaging & Serving**
+## 🗓 **Day 20–21: Model Packaging & Serving**
 
 - Model Serialization Techniques
 - Model Packaging Strategies
@@ -272,7 +342,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 19–20: CI/CD for Machine Learning**
+## 🗓 **Day 22–23: CI/CD for Machine Learning**
 
 - ML Pipeline Architecture
 - Training Pipeline Automation
@@ -293,7 +363,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 21: Data Validation & Monitoring**
+## 🗓 **Day 24: Data Validation & Monitoring**
 
 - Data Quality Validation Concepts
 - Schema Validation
@@ -323,7 +393,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 22–23: Infrastructure as Code (Terraform Advanced)**
+## 🗓 **Day 25–26: Infrastructure as Code (Terraform Advanced)**
 
 - Infrastructure as Code Principles
 - Declarative vs Imperative Infrastructure
@@ -346,7 +416,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 24–25: GitOps & Continuous Delivery**
+## 🗓 **Day 27–28: GitOps & Continuous Delivery**
 
 - GitOps Principles
 - Declarative Infrastructure & Deployments
@@ -368,7 +438,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 26–27: Internal Developer Platform (IDP)**
+## 🗓 **Day 29–30: Internal Developer Platform (IDP)**
 
 - Platform Engineering Fundamentals
 - DevOps vs Platform Engineering
@@ -401,7 +471,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 28–30: End-to-End AI Platform Architecture**
+## 🗓 **Day 31–33: End-to-End AI Platform Architecture**
 
 - Cloud-Native AI System Architecture
 - Microservices Architecture for ML Systems
@@ -424,7 +494,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 31–32: Advanced Deployment Strategies**
+## 🗓 **Day 34–35: Advanced Deployment Strategies**
 
 - Blue-Green Deployment Strategy
 - Canary Deployment Strategy
@@ -444,7 +514,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 33–34: Security & Governance**
+## 🗓 **Day 36–37: Security & Governance**
 
 - DevSecOps Principles
 - Secure CI/CD Pipelines
@@ -466,7 +536,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 35: Documentation & Architecture Design**
+## 🗓 **Day 38: Documentation & Architecture Design**
 
 - Technical Documentation Standards
 - Architecture Decision Records (ADR)
@@ -485,7 +555,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 36: Career Positioning & Branding**
+## 🗓 **Day 39: Career Positioning & Branding**
 
 - Resume Structuring for AI Infrastructure Roles
 - Highlighting DevOps + MLOps Experience
@@ -501,7 +571,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 37: Interview Preparation & System Design**
+## 🗓 **Day 40: Interview Preparation & System Design**
 
 - DevOps Scenario-Based Questions
 - MLOps Architecture Interview Questions
@@ -528,7 +598,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 38–39: Foundations of Generative AI**
+### 🗓 **Day 41–42: Foundations of Generative AI**
 
 - Evolution of AI → ML → Deep Learning → Generative AI
 - Transformer Architecture
@@ -551,7 +621,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 40–41: Prompt Engineering**
+### 🗓 **Day 43–44: Prompt Engineering**
 
 - Prompt Engineering Fundamentals
 - Zero-shot Prompting
@@ -575,7 +645,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 42: LLM APIs**
+### 🗓 **Day 45: LLM APIs**
 
 - OpenAI APIs
 - Anthropic APIs
@@ -594,6 +664,38 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
+### 🗓 **Day 46: Context Engineering & Reasoning Models**
+
+- Prompt vs Context Engineering
+- Context Rot & Lost in the Middle
+- Context Window Optimization
+- Token Budgets
+- Compaction & Summarization
+- Context Ordering & Prompt Caching
+- Reasoning Models
+- Reasoning Effort & Cost Control
+- Routing by Difficulty
+
+---
+
+
+
+### 🗓 **Day 47: Open-Source Models with Hugging Face**
+
+- Hugging Face Hub
+- Model Cards & Licenses
+- Transformers Pipelines
+- Tokenizers & Chat Templates
+- Memory Estimation & Quantization
+- Open Embedding Models
+- Datasets
+- Choosing a Model with Benchmarks
+- Demos with Gradio & Spaces
+
+---
+
+
+
 # 📅 **Week 7 – Retrieval Augmented Generation (RAG)**
 
 
@@ -602,7 +704,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 43–44: RAG Foundations**
+### 🗓 **Day 48–49: RAG Foundations**
 
 - What is RAG
 - Why RAG Exists
@@ -621,7 +723,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 45–46: Vector Databases**
+### 🗓 **Day 50–51: Vector Databases**
 
 - Vector Database Architecture
 - Pinecone
@@ -639,7 +741,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 47: Advanced RAG**
+### 🗓 **Day 52: Advanced RAG**
 
 - Multi-document RAG
 - Parent-Child Retrieval
@@ -652,6 +754,23 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 - Graph RAG
 - Agentic RAG
 - RAG Evaluation
+- Types of RAG Compared (Naive, Advanced, Corrective, Self-RAG)
+
+---
+
+
+
+### 🗓 **Day 53: Document Processing & Data Ingestion**
+
+- PDF & Document Parsing
+- OCR & Layout-Aware Extraction
+- Text Cleaning & Deduplication
+- Structure-Aware Chunking
+- Contextual Retrieval
+- Metadata & Document Permissions
+- When to Use SQL Instead of RAG
+- Incremental Sync & Deletion
+- Ingestion Quality Checks
 
 ---
 
@@ -665,7 +784,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 48–49: AI Agent Fundamentals**
+### 🗓 **Day 54–55: AI Agent Fundamentals**
 
 - What is an AI Agent
 - AI Agent Architecture
@@ -685,7 +804,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 50–51: Agent Frameworks**
+### 🗓 **Day 56–57: Agent Frameworks**
 
 - LangChain
 - LangGraph
@@ -705,7 +824,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 52: Agent Patterns**
+### 🗓 **Day 58: Agent Patterns**
 
 - ReAct Pattern
 - Planner Pattern
@@ -718,6 +837,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 - Swarm Agents
 - Hierarchical Agents
 - Event-driven Agents
+- Agentic Workflows vs Agents
 
 ---
 
@@ -731,7 +851,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 53–54: Memory Systems**
+### 🗓 **Day 59–60: Memory Systems**
 
 - Short-term Memory
 - Long-term Memory
@@ -748,7 +868,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 55–56: Tool Calling**
+### 🗓 **Day 61–62: Tool Calling**
 
 - Function Calling
 - Tool Selection
@@ -767,7 +887,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 57: Model Context Protocol (MCP)**
+### 🗓 **Day 63: Model Context Protocol (MCP)**
 
 - MCP Fundamentals
 - MCP Architecture
@@ -787,6 +907,20 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
+### 🗓 **Day 64: Agent Interoperability & Computer Use**
+
+- API vs Function Calling vs MCP vs Agents
+- Agent2Agent Protocol (A2A)
+- Trust Between Agents
+- Computer Use & Browser Agents
+- Agent Skills
+- Agent Harness Engineering
+- Durable Execution & Verification
+
+---
+
+
+
 # 📅 **Week 10 – AI Engineering & LLMOps**
 
 
@@ -795,7 +929,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 58–59: LLMOps Foundations & AI Delivery**
+### 🗓 **Day 65–66: LLMOps Foundations & AI Delivery**
 
 - LLMOps Fundamentals
 - Prompt Versioning
@@ -812,7 +946,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 60–61: AI Observability & Production Monitoring**
+### 🗓 **Day 67–68: AI Observability & Production Monitoring**
 
 - AI Observability
 - LangSmith
@@ -830,7 +964,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 62: AI Safety, Guardrails & Governance**
+### 🗓 **Day 69: AI Safety, Guardrails & Governance**
 
 - AI Guardrails
 - Toxicity Detection
@@ -846,6 +980,22 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
+### 🗓 **Day 70: LLM & Agent Evaluation**
+
+- Error Analysis
+- Golden Datasets & Synthetic Data
+- Code-Based Graders
+- LLM-as-a-Judge & Judge Bias
+- RAG Evaluation
+- Agent & Trajectory Evaluation
+- Comparing Versions Fairly
+- Evals in CI/CD
+- Offline vs Online Evaluation
+
+---
+
+
+
 # 📅 **Week 11 – Enterprise Agentic Systems**
 
 
@@ -854,7 +1004,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 63–64: Enterprise AI Platform Architecture**
+### 🗓 **Day 71–72: Enterprise AI Platform Architecture**
 
 - Enterprise AI Architecture
 - AI Gateway
@@ -871,7 +1021,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 65–66: Enterprise AI Agents & Multi-Agent Systems**
+### 🗓 **Day 73–74: Enterprise AI Agents & Multi-Agent Systems**
 
 - Enterprise Agent Design
 - DevOps Agents
@@ -888,7 +1038,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-### 🗓 **Day 67: Production-Ready Agentic System Design**
+### 🗓 **Day 75: Production-Ready Agentic System Design**
 
 - End-to-End Agentic System Design
 - Production Deployment
@@ -915,7 +1065,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 68–69: AI Security Fundamentals**
+## 🗓 **Day 76–77: AI Security Fundamentals**
 
 - AI Security Principles
 - AI Threat Landscape
@@ -934,7 +1084,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 70–71: AI Red Teaming & Defensive Techniques**
+## 🗓 **Day 78–79: AI Red Teaming & Defensive Techniques**
 
 - AI Red Teaming Fundamentals
 - Adversarial Prompt Testing
@@ -953,7 +1103,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 72: AI Governance & Compliance**
+## 🗓 **Day 80: AI Governance & Compliance**
 
 - Responsible AI
 - AI Governance Frameworks
@@ -982,7 +1132,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 73–74: GPU Computing Fundamentals**
+## 🗓 **Day 81–82: GPU Computing Fundamentals**
 
 - AI Infrastructure Overview
 - GPU Architecture
@@ -1001,7 +1151,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 75–76: Production AI Serving**
+## 🗓 **Day 83–84: Production AI Serving**
 
 - vLLM
 - TensorRT
@@ -1020,7 +1170,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 77: Distributed AI Infrastructure**
+## 🗓 **Day 85: Distributed AI Infrastructure**
 
 - Ray Fundamentals
 - Ray Serve
@@ -1049,7 +1199,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 78–79: Fine-Tuning Fundamentals**
+## 🗓 **Day 86–87: Fine-Tuning Fundamentals**
 
 - Transfer Learning
 - Fine-Tuning Fundamentals
@@ -1068,7 +1218,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 80–81: Parameter-Efficient Fine-Tuning (PEFT)**
+## 🗓 **Day 88–89: Parameter-Efficient Fine-Tuning (PEFT)**
 
 - PEFT Fundamentals
 - LoRA
@@ -1087,7 +1237,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 82: Human Feedback & Alignment**
+## 🗓 **Day 90: Human Feedback & Alignment**
 
 - RLHF
 - DPO
@@ -1105,6 +1255,21 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
+## 🗓 **Day 91: RAG vs Fine-Tuning & Knowledge Distillation**
+
+- Knowledge vs Behavior Problems
+- RAG vs Fine-Tuning
+- Choosing the Right Approach
+- Knowledge Distillation
+- Teacher & Student Models
+- Soft Labels & Temperature
+- Distilling an LLM Step by Step
+- Distillation vs Quantization vs Pruning
+
+---
+
+
+
 # 📅 **Week 15 – Multimodal AI Engineering**
 
 
@@ -1115,7 +1280,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 83–84: Computer Vision & Image Models**
+## 🗓 **Day 92–93: Computer Vision & Image Models**
 
 - Multimodal AI Fundamentals
 - Vision Transformers (ViT)
@@ -1134,7 +1299,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 85–86: Audio & Video AI**
+## 🗓 **Day 94–95: Audio & Video AI**
 
 - Speech-to-Text
 - Text-to-Speech
@@ -1153,7 +1318,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 87: Production Multimodal Systems**
+## 🗓 **Day 96: Production Multimodal Systems**
 
 - Vision-Language Models
 - Retrieval-Augmented Vision
@@ -1180,7 +1345,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 88–89: AI Product Development**
+## 🗓 **Day 97–98: AI Product Development**
 
 - AI Product Lifecycle
 - Product Requirements
@@ -1199,7 +1364,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 90–91: Building Enterprise AI Applications**
+## 🗓 **Day 99–100: Building Enterprise AI Applications**
 
 - AI Chatbots
 - AI Copilots
@@ -1218,7 +1383,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 92: Production Deployment & Scaling**
+## 🗓 **Day 101: Production Deployment & Scaling**
 
 - AI Deployment Strategies
 - Load Balancing
@@ -1245,7 +1410,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 93–94: Customer Problem Discovery & Technical Scoping**
+## 🗓 **Day 102–103: Customer Problem Discovery & Technical Scoping**
 
 - Forward Deployed Engineering Fundamentals
 - Customer Discovery
@@ -1262,7 +1427,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 95–96: Rapid Prototyping & AI Solution Development**
+## 🗓 **Day 104–105: Rapid Prototyping & AI Solution Development**
 
 - Rapid Prototyping
 - Proof of Concept (PoC) Development
@@ -1281,7 +1446,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 97–98: Production Deployment & Customer Integration**
+## 🗓 **Day 106–107: Production Deployment & Customer Integration**
 
 - Production Readiness
 - Cloud Deployment
@@ -1300,7 +1465,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 99: Customer Engineering & Communication**
+## 🗓 **Day 108: Customer Engineering & Communication**
 
 - Technical Communication
 - Explaining AI Systems to Customers
@@ -1329,7 +1494,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 100–101: Enterprise AI System Design**
+## 🗓 **Day 109–110: Enterprise AI System Design**
 
 - AI System Design Fundamentals
 - Enterprise AI Architecture
@@ -1348,7 +1513,7 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 102–103: Enterprise AI Case Studies**
+## 🗓 **Day 111–112: Enterprise AI Case Studies**
 
 - AI Platform Case Study
 - AI Copilot Case Study
@@ -1365,11 +1530,14 @@ A comprehensive **104-day AI Platform Engineering Handbook**, progressing from D
 
 
 
-## 🗓 **Day 104: Interview Preparation & Capstone**
+## 🗓 **Day 113: Interview Preparation & Capstone**
 
-- AI Engineering Interview Questions
-- LLMOps Interview Questions
-- Agentic AI Interview Questions
+- GenAI Interview Questions & Answers
+- Transformers, Embeddings & Chunking Questions
+- RAG vs Fine-Tuning & Distillation Questions
+- MCP, Agents & Agentic Workflow Questions
+- Evals, Guardrails, Latency & Cost Questions
+- Context Window Optimization Questions
 - AI System Design Interviews
 - Architecture Trade-Offs
 - Debugging Production AI Systems

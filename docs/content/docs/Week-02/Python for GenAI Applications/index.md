@@ -561,4 +561,4 @@ Evaluations are a different discipline from unit tests, because LLM output varie
 
 The key idea: **a GenAI application is mostly ordinary, well-engineered Python around a model call.** Validation, error handling, async I/O, and tests are what turn a demo into a service people can rely on.
 
-That wraps up Week 2. You can now write Python, use its advanced features, work with data, and build a small AI-powered API. In **Week 3**, we'll put a machine learning model through its full production life: tracking experiments with MLflow, packaging and serving it with FastAPI and containers, automating it with CI/CD for ML, and monitoring it with data validation and drift detection.
+That wraps up Week 2. You can now write Python, query databases, work with data, explain how models learn, and build a small AI-powered API. In **Week 3**, we'll put a machine learning model through its full production life: tracking experiments with MLflow, packaging and serving it with FastAPI and containers, automating it with CI/CD for ML, and monitoring it with data validation and drift detection.

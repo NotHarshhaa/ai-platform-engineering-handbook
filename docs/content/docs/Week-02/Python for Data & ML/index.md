@@ -7,7 +7,7 @@ toc: true
 
 ## The Big Picture First
 
-The previous two pages covered Python as a general-purpose language. This page introduces the three libraries that almost every data and machine learning project is built on:
+The previous pages covered Python as a general-purpose language, and SQL for getting data out of databases. This page introduces the three libraries that almost every data and machine learning project is built on:
 
 | Library | What it does | Think of it as… |
 |---|---|---|
@@ -27,7 +27,7 @@ A helpful analogy: if data is the raw ingredients, **Pandas** is the prep statio
 raw CSV / database ──► Pandas: load, clean, transform ──► NumPy arrays ──► scikit-learn: train, evaluate ──► predictions
 ```
 
-Install everything inside a virtual environment (previous page):
+Install everything inside a virtual environment (first page this week):
 
 ```bash
 pip install numpy pandas scikit-learn
@@ -438,4 +438,4 @@ Week 3 goes much deeper: confusion matrices worked through by hand, overfitting 
 
 The key idea: **good models come from good data and honest evaluation.** Pandas and NumPy get the data right; scikit-learn pipelines keep preprocessing consistent; a held-out test set tells you the truth about how the model will behave on new data.
 
-Next, in **Python for GenAI Applications**, we'll switch from tables to text: building APIs with FastAPI, calling LLMs, getting structured output, working with embeddings, and testing it all with pytest.
+Next, in **Math & Machine Learning Foundations**, we'll open the box and see what actually happens inside `fit()`: loss, gradients, and the ideas behind the main algorithms.

@@ -9,11 +9,12 @@ toc: true
 
 In Weeks 6 to 9 you learned how to **build** AI applications: calling LLM APIs, writing prompts, building RAG systems, creating agents, and giving them memory and tools. Week 10 is about what happens **after** you ship: how to see what your AI system is doing, keep it safe, and change it without breaking things.
 
-This page is about **seeing**. Week 10 has three pages:
+This page is about **seeing**. Week 10 has four pages:
 
 1. **AI Observability & Production Monitoring** (this page): seeing what your AI system is actually doing.
 2. **AI Safety, Guardrails & Governance**: stopping it from doing harmful things.
 3. **LLMOps Foundations & AI Delivery**: changing and improving it safely over time.
+4. **LLM & Agent Evaluation**: measuring whether it's actually good, and whether a change helped.
 
 Why does AI need its own kind of monitoring? In Week 1 you learned traditional observability: metrics, logs, and traces that answer questions like *"Is the server up?"* and *"How long do requests take?"* Those questions still matter. But AI systems have a new kind of failure that traditional tools can't see:
 

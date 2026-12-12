@@ -204,4 +204,4 @@ Production deployment is where a proven idea becomes something a customer's busi
 - **Handle problems well,** through good diagnostics, honest incident communication, and postmortems.
 - **Keep supporting and improving** the solution after launch.
 
-There is one more piece that holds all of this together: the human side. Even the best-built system only succeeds if the customer understands it, trusts it, and can keep it running. That is the subject of the final explanation of the course, Customer Engineering & Communication.
+There is one more piece that holds all of this together: the human side. Even the best-built system only succeeds if the customer understands it, trusts it, and can keep it running. That is the subject of the final explanation of this week, Customer Engineering & Communication.

@@ -21,6 +21,7 @@ Basic RAG struggles with all of these. **Advanced RAG** is a toolbox of techniqu
 | **Answer** | Users can't verify claims | Citation generation |
 | **Whole pipeline** | Fixed steps can't adapt | Agentic RAG |
 | **Measuring** | "Is it actually working?" | RAG evaluation |
+| **Choosing** | "Which kind of RAG do I need?" | Types of RAG compared |
 
 You don't need every technique. Start with basic RAG, **measure** it (Section 11), and add techniques that fix the problems you actually see.
 
@@ -311,6 +312,34 @@ Why it matters so much: chunking, embedding model, retrieval method, re-ranking,
 
 ---
 
+## 12. Types of RAG at a Glance
+
+People often talk about "types of RAG." Most are combinations of the techniques above, packaged under a name:
+
+| Type | How it works | Choose it when |
+|---|---|---|
+| **Naive RAG** | Embed, search, answer | You need a baseline, or have a simple FAQ |
+| **Advanced RAG** | Adds query rewriting, hybrid search, and re-ranking | Most production systems |
+| **Modular RAG** | Separate, swappable steps, with a router choosing between sources | You have several data sources |
+| **Graph RAG** | Follows relationships between entities | Questions connect many documents |
+| **Agentic RAG** | An agent decides what to search, and whether to search again | Questions need several steps |
+| **Corrective RAG (CRAG)** | Grades the retrieved chunks, and tries another source if they're poor | Search often misses, and wrong answers are costly |
+| **Self-RAG** | The model decides whether it needs to search, and checks its own answer | You want to skip needless searches (the original version uses a specially trained model) |
+| **Multimodal RAG** | Also searches images, charts, and tables | Manuals, slides, scanned files |
+
+The corrective idea is easy to add to any pipeline:
+
+```text
+question ──► search ──► are these chunks relevant?
+                          ├─ yes ──► answer with sources
+                          └─ no ───► rewrite the question, or try another source
+                                        └─ still nothing ──► say "I don't know"
+```
+
+Going down the table generally adds cost, delay, and things that can break. Start with **advanced RAG**, and move on only when evaluation shows a type of question it can't handle.
+
+---
+
 ## Putting It All Together
 
 | Technique | Fixes | One-line idea |
@@ -326,6 +355,7 @@ Why it matters so much: chunking, embedding model, retrieval method, re-ranking,
 | **Graph RAG** | "How are these connected?" questions | Follow relationships in a knowledge graph |
 | **Agentic RAG** | Fixed pipelines can't adapt | Let an agent decide when and how to retrieve |
 | **RAG evaluation** | "Is it working?" | Measure retrieval, faithfulness, and relevance |
+| **Types of RAG** | "Which one do I need?" | Start with advanced RAG, and add more only when evals demand it |
 
 The key idea: **start simple, measure, then add the technique that fixes the problem you actually see.**
 

@@ -243,3 +243,5 @@ Both halves are needed:
 - An engineer with deep technical skills but weak discovery and communication skills will struggle to build the right thing, or to get the customer to trust and adopt it.
 
 Real-world impact comes from combining the two: understanding a real human problem well, building something useful to solve it, deploying it reliably, and continuing to care for it, and for the people who depend on it, over time. That is the most important idea to carry forward from this course.
+
+One step remains. In **Week 18**, you'll turn everything you've learned into clear interview answers, practice system design, and plan a capstone project that proves your skills.
