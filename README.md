@@ -1,6 +1,6 @@
 # 🚀 **AI Platform Engineering Handbook**
 
-A comprehensive **113-day AI Platform Engineering Handbook**, progressing from DevOps → Python for AI → MLOps → Platform Engineering → GenAI → RAG → Agentic AI → MCP → LLMOps → AI Security → AI Infrastructure → Fine-Tuning → Multimodal AI → AI Product Engineering → Forward Deployed Engineering → Enterprise AI System Design. This is a progression that closely matches the skills expected for modern AI platform and GenAI engineering roles.
+A comprehensive **122-day AI Platform Engineering Handbook**, progressing from DevOps → Python for AI → MLOps → Platform Engineering → GenAI → RAG → Agentic AI → MCP → LLMOps → AI Security → AI Infrastructure → Fine-Tuning → Multimodal AI → AI Product Engineering → Forward Deployed Engineering → Enterprise AI System Design. This is a progression that closely matches the skills expected for modern AI platform and GenAI engineering roles.
 
 ![AI Platform Engineering Handbook](./docs/assets/images/banner.png)
 
@@ -52,6 +52,54 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 ---
 
+## ⚙️ **AI DevOps Engineer Learning Path**
+
+Do you want to **run** AI systems: deploy them, keep them reliable and secure, and control their cost? Follow this order:
+
+| Step | Skill | Where to learn it |
+|---|---|---|
+| 1 | Linux, networking & scripting | [Linux, Shell & Networking Fundamentals](./Week-01/Linux%2C%20Shell%20%26%20Networking%20Fundamentals/README.md) |
+| 2 | Git, CI/CD, containers, Kubernetes & observability | The rest of Week 1 |
+| 3 | Python for automation & APIs | Week 2: [Python Programming Fundamentals](./Week-02/Python%20Programming%20Fundamentals/README.md) and [Advanced Python for AI](./Week-02/Advanced%20Python%20for%20AI/README.md) |
+| 4 | Cloud platforms | [Cloud Platforms for AI](./Week-04/Cloud%20Platforms%20for%20AI/README.md) |
+| 5 | Terraform, GitOps & internal platforms | The rest of Week 4 |
+| 6 | Running ML models | Week 3, mainly [Model Packaging & Serving](./Week-03/Model%20Packaging%20%26%20Serving/README.md) and [CI/CD for Machine Learning](./Week-03/CICD%20for%20Machine%20Learning/README.md) |
+| 7 | Safe releases & security | Week 5 |
+| 8 | How LLMs and RAG work | Weeks 6–7 (the foundations are enough) |
+| 9 | LLMOps, observability & evals | Week 10 |
+| 10 | AI gateways & AIOps | Week 11, including [AIOps & AI-Assisted DevOps](./Week-11/AIOps%20%26%20AI-Assisted%20DevOps/README.md) |
+| 11 | AI security | Week 12 |
+| 12 | GPUs, serving, clusters & cost | Week 13, including [GPU Cluster Operations & AI FinOps](./Week-13/GPU%20Cluster%20Operations%20%26%20AI%20FinOps/README.md) |
+| 13 | System design & interviews | [Enterprise AI System Design](./Week-18/Enterprise%20AI%20System%20Design/README.md) and [AI DevOps Engineer Interview Guide](./Week-18/AI%20DevOps%20Engineer%20Interview%20Guide/README.md) |
+
+---
+
+## 📊 **ML & MLOps Engineer Learning Path**
+
+Do you want to **train models** and keep them working in production? Follow this order:
+
+| Step | Skill | Where to learn it |
+|---|---|---|
+| 1 | Python, SQL & data | Week 2, including [SQL & Databases for AI](./Week-02/SQL%20%26%20Databases%20for%20AI/README.md) and [Python for Data & ML](./Week-02/Python%20for%20Data%20%26%20ML/README.md) |
+| 2 | Maths & ML foundations | [Math & Machine Learning Foundations](./Week-02/Math%20%26%20Machine%20Learning%20Foundations/README.md) |
+| 3 | Solving real ML problems | [Applied Machine Learning](./Week-02/Applied%20Machine%20Learning/README.md) |
+| 4 | Deep learning | [Deep Learning with PyTorch](./Week-02/Deep%20Learning%20with%20PyTorch/README.md) |
+| 5 | Git, Docker & Kubernetes | Week 1 |
+| 6 | Experiment tracking & model registry | [ML Lifecycle & Experiment Tracking](./Week-03/ML%20Lifecycle%20%26%20Experiment%20Tracking/README.md) |
+| 7 | Serving & CI/CD for ML | [Model Packaging & Serving](./Week-03/Model%20Packaging%20%26%20Serving/README.md) and [CI/CD for Machine Learning](./Week-03/CICD%20for%20Machine%20Learning/README.md) |
+| 8 | Data pipelines & orchestration | [Data Engineering & Orchestration for ML](./Week-03/Data%20Engineering%20%26%20Orchestration%20for%20ML/README.md) |
+| 9 | Drift, feature stores & monitoring | [Data Validation & Monitoring](./Week-03/Data%20Validation%20%26%20Monitoring/README.md) |
+| 10 | Cloud & infrastructure | Week 4, including [Cloud Platforms for AI](./Week-04/Cloud%20Platforms%20for%20AI/README.md) |
+| 11 | A/B tests, canary & shadow releases | Week 5 |
+| 12 | GPUs & distributed training | Week 13 |
+| 13 | LLMs & fine-tuning | Weeks 6 and 14 |
+| 14 | ML system design | [Machine Learning System Design](./Week-18/Machine%20Learning%20System%20Design/README.md) |
+| 15 | Interviews | [ML & MLOps Engineer Interview Guide](./Week-18/ML%20%26%20MLOps%20Engineer%20Interview%20Guide/README.md) |
+
+💡 Leaning towards **ML Engineer**? Spend more time on steps 1–4 and 14. Leaning towards **MLOps Engineer**? Spend more time on steps 5–12.
+
+---
+
 
 
 # 📅 **Week 1 – Advanced DevOps Engineering**
@@ -64,7 +112,24 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 1–2: Advanced Git & CI/CD Engineering**
+## 🗓 **Day 1: Linux, Shell & Networking Fundamentals**
+
+- Linux Files, Users & Permissions
+- Processes & systemd Services
+- Logs & journalctl
+- Memory, CPU & Disk Troubleshooting
+- Text Tools: grep, awk, sed, jq
+- Safe Bash Scripting
+- IP Addresses, Ports & CIDR
+- DNS, HTTP & TLS
+- SSH & Tunnels
+- Troubleshooting Method
+
+---
+
+
+
+## 🗓 **Day 2–3: Advanced Git & CI/CD Engineering**
 
 
 
@@ -107,7 +172,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 3–4: Docker & Container Security Engineering**
+## 🗓 **Day 4–5: Docker & Container Security Engineering**
 
 - Containerization Fundamentals
 - Dockerfile Best Practices
@@ -128,7 +193,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 5–6: Kubernetes Production Concepts**
+## 🗓 **Day 6–7: Kubernetes Production Concepts**
 
 - Kubernetes Architecture Overview
 - Control Plane Components
@@ -151,7 +216,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 7: Observability & Monitoring**
+## 🗓 **Day 8: Observability & Monitoring**
 
 - Observability Principles
 - Metrics vs Logs vs Traces
@@ -182,7 +247,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 8–9: Python Programming Fundamentals**
+## 🗓 **Day 9–10: Python Programming Fundamentals**
 
 - Python Syntax & Data Types
 - Lists, Tuples, Sets & Dictionaries
@@ -198,7 +263,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 10–11: Advanced Python for AI**
+## 🗓 **Day 11–12: Advanced Python for AI**
 
 - Object-Oriented Programming
 - Dataclasses
@@ -213,7 +278,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 12: SQL & Databases for AI**
+## 🗓 **Day 13: SQL & Databases for AI**
 
 - Tables, Keys & Relationships
 - Filtering, Grouping & Aggregation
@@ -230,7 +295,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 13–14: Python for Data & ML**
+## 🗓 **Day 14–15: Python for Data & ML**
 
 - NumPy Fundamentals
 - Arrays & Vectorization
@@ -244,7 +309,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 15: Math & Machine Learning Foundations**
+## 🗓 **Day 16: Math & Machine Learning Foundations**
 
 - Vectors, Matrices & the Dot Product
 - Probability & Softmax
@@ -260,7 +325,24 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 16: Deep Learning with PyTorch**
+## 🗓 **Day 17: Applied Machine Learning**
+
+- Problem Framing & Baselines
+- Gradient Boosting (XGBoost, LightGBM)
+- Feature Preparation & Pipelines
+- Imbalanced Data
+- Hyperparameter Tuning
+- Cost-Based Decision Thresholds
+- Probability Calibration
+- Time-Series Forecasting
+- Recommendation Systems
+- Data Leakage
+
+---
+
+
+
+## 🗓 **Day 18: Deep Learning with PyTorch**
 
 - Neurons, Layers & Activation Functions
 - Tensors & GPU Devices
@@ -275,7 +357,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 17: Python for GenAI Applications**
+## 🗓 **Day 19: Python for GenAI Applications**
 
 - FastAPI
 - REST API Integration
@@ -300,7 +382,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 18–19: ML Lifecycle & Experiment Tracking**
+## 🗓 **Day 20–21: ML Lifecycle & Experiment Tracking**
 
 - Machine Learning Lifecycle Overview
 - Problem Framing & Business Understanding
@@ -322,7 +404,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 20–21: Model Packaging & Serving**
+## 🗓 **Day 22–23: Model Packaging & Serving**
 
 - Model Serialization Techniques
 - Model Packaging Strategies
@@ -343,7 +425,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 22–23: CI/CD for Machine Learning**
+## 🗓 **Day 24–25: CI/CD for Machine Learning**
 
 - ML Pipeline Architecture
 - Training Pipeline Automation
@@ -364,7 +446,23 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 24: Data Validation & Monitoring**
+## 🗓 **Day 26: Data Engineering & Orchestration for ML**
+
+- Warehouses, Lakes & Lakehouses
+- Parquet, Iceberg & Delta Lake
+- Bronze, Silver & Gold Layers
+- Data Contracts & Lineage
+- Spark & dbt
+- Streaming with Kafka
+- Workflow Orchestration with Airflow
+- Idempotent Pipelines & Backfills
+- Point-in-Time Correct Features
+
+---
+
+
+
+## 🗓 **Day 27: Data Validation & Monitoring**
 
 - Data Quality Validation Concepts
 - Schema Validation
@@ -394,7 +492,23 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 25–26: Infrastructure as Code (Terraform Advanced)**
+## 🗓 **Day 28: Cloud Platforms for AI**
+
+- AWS, Azure & Google Cloud Compared
+- Regions, Zones & GPU Quotas
+- IAM & Workload Identity
+- VPCs & Private Endpoints
+- Storage for AI
+- Compute Options & Spot
+- Managed AI Services (Bedrock, Microsoft Foundry, Google Agent Platform)
+- Managed vs Self-Hosted
+- Cloud Reference Architecture
+
+---
+
+
+
+## 🗓 **Day 29–30: Infrastructure as Code (Terraform Advanced)**
 
 - Infrastructure as Code Principles
 - Declarative vs Imperative Infrastructure
@@ -417,7 +531,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 27–28: GitOps & Continuous Delivery**
+## 🗓 **Day 31–32: GitOps & Continuous Delivery**
 
 - GitOps Principles
 - Declarative Infrastructure & Deployments
@@ -439,7 +553,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 29–30: Internal Developer Platform (IDP)**
+## 🗓 **Day 33–34: Internal Developer Platform (IDP)**
 
 - Platform Engineering Fundamentals
 - DevOps vs Platform Engineering
@@ -472,7 +586,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 31–33: End-to-End AI Platform Architecture**
+## 🗓 **Day 35–37: End-to-End AI Platform Architecture**
 
 - Cloud-Native AI System Architecture
 - Microservices Architecture for ML Systems
@@ -495,7 +609,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 34–35: Advanced Deployment Strategies**
+## 🗓 **Day 38–39: Advanced Deployment Strategies**
 
 - Blue-Green Deployment Strategy
 - Canary Deployment Strategy
@@ -515,7 +629,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 36–37: Security & Governance**
+## 🗓 **Day 40–41: Security & Governance**
 
 - DevSecOps Principles
 - Secure CI/CD Pipelines
@@ -537,7 +651,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 38: Documentation & Architecture Design**
+## 🗓 **Day 42: Documentation & Architecture Design**
 
 - Technical Documentation Standards
 - Architecture Decision Records (ADR)
@@ -556,7 +670,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 39: Career Positioning & Branding**
+## 🗓 **Day 43: Career Positioning & Branding**
 
 - Resume Structuring for AI Infrastructure Roles
 - Highlighting DevOps + MLOps Experience
@@ -572,7 +686,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 40: Interview Preparation & System Design**
+## 🗓 **Day 44: Interview Preparation & System Design**
 
 - DevOps Scenario-Based Questions
 - MLOps Architecture Interview Questions
@@ -599,7 +713,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 41–42: Foundations of Generative AI**
+### 🗓 **Day 45–46: Foundations of Generative AI**
 
 - Evolution of AI → ML → Deep Learning → Generative AI
 - Transformer Architecture
@@ -622,7 +736,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 43–44: Prompt Engineering**
+### 🗓 **Day 47–48: Prompt Engineering**
 
 - Prompt Engineering Fundamentals
 - Zero-shot Prompting
@@ -646,7 +760,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 45: LLM APIs**
+### 🗓 **Day 49: LLM APIs**
 
 - OpenAI APIs
 - Anthropic APIs
@@ -665,7 +779,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 46: Context Engineering & Reasoning Models**
+### 🗓 **Day 50: Context Engineering & Reasoning Models**
 
 - Prompt vs Context Engineering
 - Context Rot & Lost in the Middle
@@ -681,7 +795,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 47: Open-Source Models with Hugging Face**
+### 🗓 **Day 51: Open-Source Models with Hugging Face**
 
 - Hugging Face Hub
 - Model Cards & Licenses
@@ -705,7 +819,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 48–49: RAG Foundations**
+### 🗓 **Day 52–53: RAG Foundations**
 
 - What is RAG
 - Why RAG Exists
@@ -724,7 +838,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 50–51: Vector Databases**
+### 🗓 **Day 54–55: Vector Databases**
 
 - Vector Database Architecture
 - Pinecone
@@ -742,7 +856,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 52: Advanced RAG**
+### 🗓 **Day 56: Advanced RAG**
 
 - Multi-document RAG
 - Parent-Child Retrieval
@@ -761,7 +875,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 53: Document Processing & Data Ingestion**
+### 🗓 **Day 57: Document Processing & Data Ingestion**
 
 - PDF & Document Parsing
 - OCR & Layout-Aware Extraction
@@ -785,7 +899,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 54–55: AI Agent Fundamentals**
+### 🗓 **Day 58–59: AI Agent Fundamentals**
 
 - What is an AI Agent
 - AI Agent Architecture
@@ -805,7 +919,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 56–57: Agent Frameworks**
+### 🗓 **Day 60–61: Agent Frameworks**
 
 - LangChain
 - LangGraph
@@ -825,7 +939,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 58: Agent Patterns**
+### 🗓 **Day 62: Agent Patterns**
 
 - ReAct Pattern
 - Planner Pattern
@@ -852,7 +966,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 59–60: Memory Systems**
+### 🗓 **Day 63–64: Memory Systems**
 
 - Short-term Memory
 - Long-term Memory
@@ -869,7 +983,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 61–62: Tool Calling**
+### 🗓 **Day 65–66: Tool Calling**
 
 - Function Calling
 - Tool Selection
@@ -888,7 +1002,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 63: Model Context Protocol (MCP)**
+### 🗓 **Day 67: Model Context Protocol (MCP)**
 
 - MCP Fundamentals
 - MCP Architecture
@@ -908,7 +1022,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 64: Agent Interoperability & Computer Use**
+### 🗓 **Day 68: Agent Interoperability & Computer Use**
 
 - API vs Function Calling vs MCP vs Agents
 - Agent2Agent Protocol (A2A)
@@ -930,7 +1044,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 65–66: LLMOps Foundations & AI Delivery**
+### 🗓 **Day 69–70: LLMOps Foundations & AI Delivery**
 
 - LLMOps Fundamentals
 - Prompt Versioning
@@ -947,7 +1061,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 67–68: AI Observability & Production Monitoring**
+### 🗓 **Day 71–72: AI Observability & Production Monitoring**
 
 - AI Observability
 - LangSmith
@@ -965,7 +1079,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 69: AI Safety, Guardrails & Governance**
+### 🗓 **Day 73: AI Safety, Guardrails & Governance**
 
 - AI Guardrails
 - Toxicity Detection
@@ -981,7 +1095,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 70: LLM & Agent Evaluation**
+### 🗓 **Day 74: LLM & Agent Evaluation**
 
 - Error Analysis
 - Golden Datasets & Synthetic Data
@@ -1005,7 +1119,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 71–72: Enterprise AI Platform Architecture**
+### 🗓 **Day 75–76: Enterprise AI Platform Architecture**
 
 - Enterprise AI Architecture
 - AI Gateway
@@ -1022,7 +1136,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 73–74: Enterprise AI Agents & Multi-Agent Systems**
+### 🗓 **Day 77–78: Enterprise AI Agents & Multi-Agent Systems**
 
 - Enterprise Agent Design
 - DevOps Agents
@@ -1039,7 +1153,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-### 🗓 **Day 75: Production-Ready Agentic System Design**
+### 🗓 **Day 79: Production-Ready Agentic System Design**
 
 - End-to-End Agentic System Design
 - Production Deployment
@@ -1056,6 +1170,22 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
+### 🗓 **Day 80: AIOps & AI-Assisted DevOps**
+
+- AIOps Fundamentals
+- Anomaly Detection
+- Alert Grouping & Noise Reduction
+- AI Root Cause Analysis
+- Safe Automatic Fixes
+- AI Coding Assistants for Infrastructure
+- AI in CI/CD Pipelines
+- SRE, Toil & Postmortems
+- Measuring AIOps
+
+---
+
+
+
 # 📅 **Week 12 – AI Security & AI Red Teaming**
 
 
@@ -1066,7 +1196,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 76–77: AI Security Fundamentals**
+## 🗓 **Day 81–82: AI Security Fundamentals**
 
 - AI Security Principles
 - AI Threat Landscape
@@ -1085,7 +1215,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 78–79: AI Red Teaming & Defensive Techniques**
+## 🗓 **Day 83–84: AI Red Teaming & Defensive Techniques**
 
 - AI Red Teaming Fundamentals
 - Adversarial Prompt Testing
@@ -1104,7 +1234,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 80: AI Governance & Compliance**
+## 🗓 **Day 85: AI Governance & Compliance**
 
 - Responsible AI
 - AI Governance Frameworks
@@ -1133,7 +1263,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 81–82: GPU Computing Fundamentals**
+## 🗓 **Day 86–87: GPU Computing Fundamentals**
 
 - AI Infrastructure Overview
 - GPU Architecture
@@ -1152,7 +1282,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 83–84: Production AI Serving**
+## 🗓 **Day 88–89: Production AI Serving**
 
 - vLLM
 - TensorRT
@@ -1171,7 +1301,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 85: Distributed AI Infrastructure**
+## 🗓 **Day 90: Distributed AI Infrastructure**
 
 - Ray Fundamentals
 - Ray Serve
@@ -1190,6 +1320,21 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
+## 🗓 **Day 91: GPU Cluster Operations & AI FinOps**
+
+- GPU Utilization Metrics
+- MIG, Time-Slicing & MPS
+- Job Queues with Kueue
+- GPU Autoscaling with Karpenter
+- Spot GPUs & Checkpoints
+- GPU Node Health & Upgrades
+- Cost Allocation & Unit Costs
+- Cost Optimization Priorities
+
+---
+
+
+
 # 📅 **Week 14 – Fine-Tuning & LLM Customization**
 
 
@@ -1200,7 +1345,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 86–87: Fine-Tuning Fundamentals**
+## 🗓 **Day 92–93: Fine-Tuning Fundamentals**
 
 - Transfer Learning
 - Fine-Tuning Fundamentals
@@ -1219,7 +1364,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 88–89: Parameter-Efficient Fine-Tuning (PEFT)**
+## 🗓 **Day 94–95: Parameter-Efficient Fine-Tuning (PEFT)**
 
 - PEFT Fundamentals
 - LoRA
@@ -1238,7 +1383,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 90: Human Feedback & Alignment**
+## 🗓 **Day 96: Human Feedback & Alignment**
 
 - RLHF
 - DPO
@@ -1256,7 +1401,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 91: RAG vs Fine-Tuning & Knowledge Distillation**
+## 🗓 **Day 97: RAG vs Fine-Tuning & Knowledge Distillation**
 
 - Knowledge vs Behavior Problems
 - RAG vs Fine-Tuning
@@ -1281,7 +1426,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 92–93: Computer Vision & Image Models**
+## 🗓 **Day 98–99: Computer Vision & Image Models**
 
 - Multimodal AI Fundamentals
 - Vision Transformers (ViT)
@@ -1300,7 +1445,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 94–95: Audio & Video AI**
+## 🗓 **Day 100–101: Audio & Video AI**
 
 - Speech-to-Text
 - Text-to-Speech
@@ -1319,7 +1464,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 96: Production Multimodal Systems**
+## 🗓 **Day 102: Production Multimodal Systems**
 
 - Vision-Language Models
 - Retrieval-Augmented Vision
@@ -1346,7 +1491,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 97–98: AI Product Development**
+## 🗓 **Day 103–104: AI Product Development**
 
 - AI Product Lifecycle
 - Product Requirements
@@ -1365,7 +1510,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 99–100: Building Enterprise AI Applications**
+## 🗓 **Day 105–106: Building Enterprise AI Applications**
 
 - AI Chatbots
 - AI Copilots
@@ -1384,7 +1529,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 101: Production Deployment & Scaling**
+## 🗓 **Day 107: Production Deployment & Scaling**
 
 - AI Deployment Strategies
 - Load Balancing
@@ -1411,7 +1556,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 102–103: Customer Problem Discovery & Technical Scoping**
+## 🗓 **Day 108–109: Customer Problem Discovery & Technical Scoping**
 
 - Forward Deployed Engineering Fundamentals
 - Customer Discovery
@@ -1428,7 +1573,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 104–105: Rapid Prototyping & AI Solution Development**
+## 🗓 **Day 110–111: Rapid Prototyping & AI Solution Development**
 
 - Rapid Prototyping
 - Proof of Concept (PoC) Development
@@ -1447,7 +1592,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 106–107: Production Deployment & Customer Integration**
+## 🗓 **Day 112–113: Production Deployment & Customer Integration**
 
 - Production Readiness
 - Cloud Deployment
@@ -1466,7 +1611,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 108: Customer Engineering & Communication**
+## 🗓 **Day 114: Customer Engineering & Communication**
 
 - Technical Communication
 - Explaining AI Systems to Customers
@@ -1495,7 +1640,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 109–110: Enterprise AI System Design**
+## 🗓 **Day 115–116: Enterprise AI System Design**
 
 - AI System Design Fundamentals
 - Enterprise AI Architecture
@@ -1515,7 +1660,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 111–112: Enterprise AI Case Studies**
+## 🗓 **Day 117–118: Enterprise AI Case Studies**
 
 - AI Platform Case Study
 - AI Copilot Case Study
@@ -1532,7 +1677,49 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 🗓 **Day 113: Interview Preparation & Capstone**
+## 🗓 **Day 119: Machine Learning System Design**
+
+- ML System Design Method
+- Offline vs Online Metrics
+- Batch vs Live Predictions
+- Recommendation System Design
+- Fraud Detection Design
+- Demand Forecasting Design
+- MLOps Maturity Levels
+- Combining ML & LLMs
+
+---
+
+
+
+## 🗓 **Day 120: AI DevOps Engineer Interview Guide**
+
+- Linux, Networking & Kubernetes Questions
+- CI/CD for Prompts & Models
+- GPU & Model Serving Questions
+- Incident Scenarios
+- LLM Platform Design
+- Hands-On Tests
+- Portfolio Project & Study Plan
+
+---
+
+
+
+## 🗓 **Day 121: ML & MLOps Engineer Interview Guide**
+
+- Machine Learning Basics Questions
+- Coding & SQL Questions
+- MLOps Questions
+- Production ML Scenarios
+- ML System Design Interviews
+- Portfolio Project & Study Plan
+
+---
+
+
+
+## 🗓 **Day 122: Interview Preparation & Capstone**
 
 - GenAI Interview Questions & Answers
 - Transformers, Embeddings & Chunking Questions
@@ -1552,17 +1739,15 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 
 
 
-## 💡 One recommendation
-
-After Week 18, you could add a final section instead of another week:
-
 # 🎓 **Capstone Projects**
 
-Include 10–15 enterprise-grade projects such as:
+Finish the course by building one or two of these enterprise-style projects:
 
 - Enterprise RAG Platform
 - AI DevOps Incident Response Agent
 - AI SRE Assistant
+- Self-Retraining Forecasting Pipeline
+- GPU Cluster with Fair Sharing & Cost Reports
 - AI Platform Observability Dashboard
 - AI Security Scanner
 - AI Documentation Generator

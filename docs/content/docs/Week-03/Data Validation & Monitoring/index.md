@@ -7,7 +7,7 @@ toc: true
 
 ## The Big Picture First
 
-You've now trained a model, packaged it as an API, and automated its training and deployment. This last page of Week 3 is about the part that never ends: **keeping a model healthy once it's live**.
+You've now trained a model, packaged it as an API, automated its training and deployment, and built the pipelines that feed it. This last page of Week 3 is about the part that never ends: **keeping a model healthy once it's live**.
 
 Here's the uncomfortable truth about ML in production: a model can be completely "up" (no errors, fast responses, green dashboards) and still be **quietly wrong**. Bad input data, a changing world, or a slowly drifting user population can all ruin predictions without a single error message. Normal monitoring from Week 1 (latency, errors, CPU) can't see this. You need ML-specific checks.
 
@@ -574,4 +574,4 @@ Both frameworks use LLMs as judges — using language models to evaluate languag
 
 The key idea: **trust has to be checked continuously.** Data, features, models, and (later) LLM outputs can all go wrong silently, so production ML needs automated checks at every stage, not just a green uptime dashboard.
 
-That wraps up Week 3. You've followed a model through its whole life: training and tracking, packaging and serving, automated pipelines, and production monitoring. In **Week 4**, we'll build the platform underneath it all: **Infrastructure as Code with Terraform**, **GitOps** deployments with Argo CD and Helm, and an **Internal Developer Platform** that makes all of it self-service.
+That wraps up Week 3. You've followed a model through its whole life: training and tracking, packaging and serving, automated pipelines, data engineering, and production monitoring. In **Week 4**, we'll build the platform underneath it all: **Infrastructure as Code with Terraform**, **GitOps** deployments with Argo CD and Helm, and an **Internal Developer Platform** that makes all of it self-service.

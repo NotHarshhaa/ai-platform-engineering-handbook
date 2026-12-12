@@ -13,14 +13,15 @@ First, a one-paragraph definition. A **machine learning model** is a program who
 
 A helpful analogy: ML development is like **running a science lab**. Scientists run many experiments, carefully record every condition (ingredients, temperature, timing), compare results, and only publish what they can reproduce. Without a lab notebook, a great result you can't reproduce is worthless. **Experiment tracking** is the ML engineer's lab notebook.
 
-Week 3 has four pages that follow a model's journey:
+Week 3 has five pages that follow a model's journey:
 
 | Page | Stage of the journey | Main tools |
 |---|---|---|
 | **1. ML Lifecycle & Experiment Tracking** (this page) | Build and track the model | scikit-learn, MLflow, DVC |
 | **2. Model Packaging & Serving** | Turn it into an API | FastAPI, BentoML, Docker |
 | **3. CI/CD for Machine Learning** | Automate training and deployment | Kubeflow Pipelines, GitHub Actions |
-| **4. Data Validation & Monitoring** | Keep it healthy in production | Great Expectations, feature stores, drift detection |
+| **4. Data Engineering & Orchestration for ML** | Feed it with reliable data | Spark, dbt, Kafka, Airflow |
+| **5. Data Validation & Monitoring** | Keep it healthy in production | Great Expectations, feature stores, drift detection |
 
 ---
 

@@ -15,7 +15,7 @@ That brings a new set of engineering challenges:
 - How do you manage all that hardware reliably?
 - How do you make the system scale up when demand rises, and back down when it falls, without someone adjusting it by hand?
 
-This final explanation of Week 13 covers the tools and ideas built to solve exactly these problems. They fall into two broad groups:
+This explanation covers the tools and ideas built to solve exactly these problems. They fall into two broad groups:
 
 - **Ray and its libraries** (sections 1–3): a Python-friendly way to spread work across many machines.
 - **Kubernetes and its AI tools** (sections 6–10): the industry-standard way to run and manage software across a cluster, extended for GPUs and AI.
@@ -241,6 +241,6 @@ Here's how the pieces of this explanation fit together:
 | Match capacity to demand | Autoscaling (mindful of cold starts) |
 | See what the hardware is doing | Infrastructure monitoring |
 
-This completes Week 13's picture of AI infrastructure, from a single GPU, to serving engines, to whole clusters. A good AI system isn't only about getting it to work once. It's about the ongoing discipline of keeping it working well at every layer, from the prompt all the way down to the physical chip.
+You've now seen AI infrastructure at every size, from a single GPU, to serving engines, to whole clusters. A good AI system isn't only about getting it to work once. It's about the ongoing discipline of keeping it working well at every layer, from the prompt all the way down to the physical chip.
 
-Next, in Week 14, we'll use this infrastructure for something new: **changing the model itself**, through fine-tuning.
+Next, in **GPU Cluster Operations & AI FinOps**, we'll run such a cluster day to day: sharing GPUs fairly, keeping nodes healthy, and controlling the bill.

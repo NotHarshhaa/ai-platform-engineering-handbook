@@ -2152,4 +2152,4 @@ spec:
 
 The key idea: **ML needs everything software CI/CD has, plus automation for data and model quality.** Code is tested for correctness, but data must be validated and models must be tested for quality, deployed gradually, and retrained when the world changes.
 
-Next, in **Data Validation & Monitoring**, we'll go deeper into the "keep it healthy" side: data quality, drift, feature stores, monitoring models in production, explainability, and responsible AI.
+Next, in **Data Engineering & Orchestration for ML**, we'll follow the data itself: where it lives, how Spark, dbt, and Kafka prepare it, and how Airflow runs it all on schedule.

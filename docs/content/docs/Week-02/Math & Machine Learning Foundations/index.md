@@ -272,4 +272,4 @@ Always split your data into three parts: **training** (to learn), **validation**
 
 The key idea: **training a model means nothing more mysterious than measuring how wrong it is and nudging its numbers to be a little less wrong, many times.**
 
-Next, in **Deep Learning with PyTorch**, we'll connect many of these simple pieces into a neural network, and let PyTorch work out all the gradients for us.
+Next, in **Applied Machine Learning**, we'll use these algorithms on realistic problems: rare events, choosing thresholds, forecasting, and recommendations.

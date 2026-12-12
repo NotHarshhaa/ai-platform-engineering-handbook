@@ -1,7 +1,7 @@
 ---
 title: "Interview Preparation & Capstone"
 description: "Prepare for GenAI and AI engineer interviews with clear answers, system design practice, debugging scenarios, and a portfolio capstone."
-weight: 173
+weight: 176
 toc: true
 ---
 
@@ -25,6 +25,8 @@ For most questions, this shape works:
 Step 4 is what most candidates skip, and it's what shows real experience.
 
 > **How to practice:** cover the answer, say yours **out loud** in under two minutes, then compare. Don't memorize the wording. Interviewers notice, and their next question will be a follow-up.
+
+> **Applying for a specific role?** This page covers GenAI and AI Engineer questions. This week also has an **AI DevOps Engineer Interview Guide** and an **ML & MLOps Engineer Interview Guide**.
 
 ### Topic map
 

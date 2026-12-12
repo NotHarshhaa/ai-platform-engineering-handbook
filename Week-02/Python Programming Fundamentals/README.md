@@ -12,7 +12,7 @@ Python became the main language of AI for practical reasons:
 
 A helpful analogy: learning Python is like learning to cook before opening a restaurant. This page teaches you the basic techniques (chopping, heating, seasoning). Later pages and weeks show you how to combine them into full dishes.
 
-Week 2 has seven pages, each building on the last:
+Week 2 has eight pages, each building on the last:
 
 | Page | What you'll learn |
 |---|---|
@@ -21,6 +21,7 @@ Week 2 has seven pages, each building on the last:
 | **SQL & Databases for AI** | Queries, joins, indexes, logging LLM calls, safe text-to-SQL |
 | **Python for Data & ML** | NumPy, Pandas, scikit-learn, and a first ML model |
 | **Math & Machine Learning Foundations** | Vectors, probability, loss, gradient descent, the main algorithms |
+| **Applied Machine Learning** | Boosting, rare events, thresholds, forecasting, recommendations |
 | **Deep Learning with PyTorch** | Neural networks, backpropagation, and a full training loop |
 | **Python for GenAI Applications** | FastAPI, calling APIs and LLMs, structured outputs, embeddings, pytest |
 

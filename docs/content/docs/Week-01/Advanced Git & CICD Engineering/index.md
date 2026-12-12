@@ -22,10 +22,11 @@ A helpful analogy: think of a team writing a book together.
                                                merge to main ──► CD: deploy to staging ──► production
 ```
 
-Week 1 has four pages, each one a layer of the foundation:
+Week 1 has five pages, each one a layer of the foundation:
 
 | Page | What you'll learn |
 |---|---|
+| **Linux, Shell & Networking Fundamentals** | The terminal, processes, logs, scripts, DNS, and troubleshooting |
 | **Advanced Git & CI/CD Engineering** (this page) | How Git works, team workflows, releases, and automated pipelines |
 | **Docker & Container Security Engineering** | Packaging applications into secure, portable containers |
 | **Kubernetes Production Concepts** | Running containers reliably at scale |

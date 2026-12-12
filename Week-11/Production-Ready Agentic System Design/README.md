@@ -2,7 +2,7 @@
 
 ## The Big Picture First
 
-The first page this week covered enterprise agents. The second covered the shared platform under them. This final page of Week 11 asks: **how do you take an agentic system from "it works on my laptop" to "it runs safely in production, every day, for thousands of users"?**
+The first page this week covered enterprise agents. The second covered the shared platform under them. This page asks: **how do you take an agentic system from "it works on my laptop" to "it runs safely in production, every day, for thousands of users"?**
 
 The tricky part is that agents behave differently from normal software:
 
@@ -396,4 +396,4 @@ Many great projects get ignored because their README is one line long.
 
 The thread through all of this is **readiness**. Getting an agent to work is becoming easy. What separates production systems from impressive demos is the engineering discipline around them. The capstone and portfolio are how you **prove** you have that discipline.
 
-That wraps up Week 11. In **Week 12**, we switch to thinking like an attacker: how AI systems get attacked (prompt injection, jailbreaks, data poisoning), how to test and defend against those attacks, and the governance and compliance rules that keep AI responsible and legal.
+Next, in **AIOps & AI-Assisted DevOps**, we'll point these skills at our own daily work: using AI to group alerts, investigate incidents, and review changes, safely.

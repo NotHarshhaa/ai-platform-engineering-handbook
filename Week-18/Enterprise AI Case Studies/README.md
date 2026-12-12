@@ -375,4 +375,4 @@ For each one, write down one thing you'd **leave out** of the first version.
 
 The key idea: **in almost every case, the winning move wasn't a smarter model. It was understanding the real problem, choosing the simpler design, and measuring honestly.**
 
-Next, in **Interview Preparation & Capstone**, you'll learn to tell stories like these clearly, answer the most common GenAI interview questions, and plan a project of your own.
+Next, in **Machine Learning System Design**, we'll apply the same thinking to systems without an LLM at their centre: recommendations, fraud detection, and forecasting.

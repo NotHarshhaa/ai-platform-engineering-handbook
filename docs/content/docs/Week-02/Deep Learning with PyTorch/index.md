@@ -7,7 +7,7 @@ toc: true
 
 ## The Big Picture First
 
-The previous page trained a model with two numbers, `w` and `b`. A modern LLM has billions. **Deep learning** is the set of ideas that makes it possible to train models that big, and **PyTorch** is the Python library most AI models are built with.
+In **Math & Machine Learning Foundations**, we trained a model with two numbers, `w` and `b`. A modern LLM has billions. **Deep learning** is the set of ideas that makes it possible to train models that big, and **PyTorch** is the Python library most AI models are built with.
 
 Here's the surprising part: the training loop barely changes.
 
