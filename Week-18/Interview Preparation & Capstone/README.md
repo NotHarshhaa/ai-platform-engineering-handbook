@@ -270,7 +270,7 @@ First I'd set a budget for each part: system prompt, tools, documents, history, 
 
 **"Design a support assistant for a company with 50,000 documents."**
 
-Use the same steps every time:
+Use the same steps every time (the first page this week explains them in depth, with the sizing maths):
 
 ```text
 1. Clarify    Who uses it? How many requests? What must never go wrong?

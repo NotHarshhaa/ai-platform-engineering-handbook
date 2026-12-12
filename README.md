@@ -45,7 +45,8 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 | 8 | Evals, guardrails & LLMOps | Week 10, including [LLM & Agent Evaluation](./Week-10/LLM%20%26%20Agent%20Evaluation/README.md) |
 | 9 | Fine-tuning & distillation | Week 14, including [RAG vs Fine-Tuning & Knowledge Distillation](./Week-14/RAG%20vs%20Fine-Tuning%20%26%20Knowledge%20Distillation/README.md) |
 | 10 | Security, products & projects | Weeks 12 and 16 |
-| 11 | Interviews & capstone | [Interview Preparation & Capstone](./Week-18/Interview%20Preparation%20%26%20Capstone/README.md) |
+| 11 | System design & case studies | [Enterprise AI System Design](./Week-18/Enterprise%20AI%20System%20Design/README.md) and [Enterprise AI Case Studies](./Week-18/Enterprise%20AI%20Case%20Studies/README.md) |
+| 12 | Interviews & capstone | [Interview Preparation & Capstone](./Week-18/Interview%20Preparation%20%26%20Capstone/README.md) |
 
 💡 Add **Docker, Git and CI/CD** from Week 1 before you deploy your first project.
 
@@ -1508,6 +1509,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 - High Availability
 - Disaster Recovery
 - Performance Engineering
+- Capacity & Cost Estimation
 
 ---
 
