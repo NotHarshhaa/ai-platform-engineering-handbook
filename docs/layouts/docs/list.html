@@ -17,14 +17,14 @@
     <div class="course-index__shell course-index__hero-grid">
       <div>
         <p class="course-index__eyebrow"><span></span> AI Platform Engineering Handbook</p>
-        <h1>Build the systems behind <em>production AI.</em></h1>
-        <p>Move through the complete path—from cloud-native delivery and MLOps to RAG, agentic systems, AI security, infrastructure, and product engineering.</p>
-        {{ with $firstLesson }}<a class="course-index__button" href="{{ .RelPermalink }}">Begin the handbook <span aria-hidden="true">→</span></a>{{ end }}
+        <h1>{{ partial "t" "Build the systems behind <em>production AI.</em>" | safeHTML }}</h1>
+        <p>{{ partial "t" "Move through the complete path—from cloud-native delivery and MLOps to RAG, agentic systems, AI security, infrastructure, and product engineering." }}</p>
+        {{ with $firstLesson }}<a class="course-index__button" href="{{ .RelPermalink }}">{{ partial "t" "Begin the handbook" }} <span aria-hidden="true">→</span></a>{{ end }}
       </div>
       <div class="course-index__progress sera-panel" aria-label="Handbook coverage">
         <div class="course-index__progress-head"><span>Curriculum stages</span><strong>{{ len $weeks }} weeks</strong></div>
         <div class="docs-progress docs-progress--standalone" data-handbook-progress data-progress="total" data-total-modules="{{ $allModules }}"></div>
-        <p class="course-index__progress-meta">{{ $allModules }} modules · ≈ {{ int $hours }} h of material</p>
+        <p class="course-index__progress-meta">{{ $allModules }} modules · {{ printf (partial "t" "≈ %d h of material") (int $hours) }}</p>
         <div class="course-index__stages">
           <div class="course-index__stage"><span class="course-index__stage-num">01</span><span class="course-index__stage-name">DevOps &amp; MLOps</span></div>
           <div class="course-index__stage"><span class="course-index__stage-num">02</span><span class="course-index__stage-name">AI Platform</span></div>
@@ -41,22 +41,22 @@
   <section class="course-index__catalogue">
     <div class="course-index__shell">
       <div class="course-index__section-head">
-        <div><p class="course-index__eyebrow course-index__eyebrow--dark"><span></span> Explore the curriculum</p><h2>Choose a stage. Build the capability.</h2></div>
-        <p>Each week connects a practical engineering discipline to the systems you will deploy and operate next.</p>
+        <div><p class="course-index__eyebrow course-index__eyebrow--dark"><span></span> {{ partial "t" "Explore the curriculum" }}</p><h2>{{ partial "t" "Choose a stage. Build the capability." }}</h2></div>
+        <p>{{ partial "t" "Each week connects a practical engineering discipline to the systems you will deploy and operate next." }}</p>
       </div>
 
       <div class="course-index__toolbar" data-catalogue-toolbar>
         <div class="course-index__filters" role="group" aria-label="Filter weeks by track">
-          <button type="button" class="course-index__filter-btn is-active" data-track-filter="all" aria-pressed="true">All weeks</button>
+          <button type="button" class="course-index__filter-btn is-active" data-track-filter="all" aria-pressed="true">{{ partial "t" "All weeks" }}</button>
           <button type="button" class="course-index__filter-btn" data-track-filter="foundations" aria-pressed="false">01–04 Foundations</button>
           <button type="button" class="course-index__filter-btn" data-track-filter="genai" aria-pressed="false">05–07 GenAI &amp; RAG</button>
           <button type="button" class="course-index__filter-btn" data-track-filter="agents" aria-pressed="false">08–11 Agents &amp; LLMOps</button>
           <button type="button" class="course-index__filter-btn" data-track-filter="scale" aria-pressed="false">12–18 Enterprise &amp; Scale</button>
         </div>
         <div class="course-index__filter-right">
-          <label class="visually-hidden" for="catalogueSearch">Filter weeks and modules</label>
-          <input id="catalogueSearch" type="search" class="course-index__search" placeholder="Filter weeks or modules…" autocomplete="off" data-catalogue-search />
-          <span class="course-index__filter-status" data-catalogue-status aria-live="polite">{{ len $weeks }} of {{ len $weeks }} weeks</span>
+          <label class="visually-hidden" for="catalogueSearch">{{ partial "t" "Filter weeks and modules" }}</label>
+          <input id="catalogueSearch" type="search" class="course-index__search" placeholder="{{ partial "t" "Filter weeks or modules…" }}" autocomplete="off" data-catalogue-search />
+          <span class="course-index__filter-status" data-catalogue-status aria-live="polite">{{ printf (partial "t" "%[1]d of %[2]d weeks") (len $weeks) (len $weeks) }}</span>
         </div>
       </div>
 
@@ -81,25 +81,25 @@
           <ul>
             {{ range $topics }}<li><a href="{{ .RelPermalink }}">{{ .Title }}<span class="course-index__check" aria-hidden="true"></span><span aria-hidden="true">↗</span></a></li>{{ end }}
           </ul>
-          <a class="course-index__explore" href="{{ .RelPermalink }}">View week <span aria-hidden="true">→</span></a>
+          <a class="course-index__explore" href="{{ .RelPermalink }}">{{ partial "t" "View week" }} <span aria-hidden="true">→</span></a>
         </article>
         {{ end }}
       </div>
 
       <div class="course-index__empty" data-catalogue-empty hidden>
-        <p>No weeks or modules match your current filter.</p>
-        <button type="button" class="course-index__filter-btn" data-catalogue-reset>Reset filters</button>
+        <p>{{ partial "t" "No weeks or modules match your current filter." }}</p>
+        <button type="button" class="course-index__filter-btn" data-catalogue-reset>{{ partial "t" "Reset filters" }}</button>
       </div>
     </div>
   </section>
 
   <section class="course-index__bottom">
     <div class="course-index__shell">
-      <div><p class="course-index__eyebrow course-index__eyebrow--dark"><span></span> Learn by building</p><h2>Use the handbook as your platform engineering field guide.</h2></div>
+      <div><p class="course-index__eyebrow course-index__eyebrow--dark"><span></span> {{ partial "t" "Learn by building" }}</p><h2>{{ partial "t" "Use the handbook as your platform engineering field guide." }}</h2></div>
       <div class="course-index__bottom-links">
-        <a href="/docs/week-07/advanced-rag/"><span>01</span><strong>Design grounded RAG systems</strong><b aria-hidden="true">→</b></a>
-        <a href="/docs/week-09/model-context-protocol-mcp/"><span>02</span><strong>Connect agents with MCP</strong><b aria-hidden="true">→</b></a>
-        <a href="/docs/week-13/production-ai-serving/"><span>03</span><strong>Operate performant AI services</strong><b aria-hidden="true">→</b></a>
+        <a href="{{ site.LanguagePrefix }}/docs/week-07/advanced-rag/"><span>01</span><strong>{{ partial "t" "Design grounded RAG systems" }}</strong><b aria-hidden="true">→</b></a>
+        <a href="{{ site.LanguagePrefix }}/docs/week-09/model-context-protocol-mcp/"><span>02</span><strong>{{ partial "t" "Connect agents with MCP" }}</strong><b aria-hidden="true">→</b></a>
+        <a href="{{ site.LanguagePrefix }}/docs/week-13/production-ai-serving/"><span>03</span><strong>{{ partial "t" "Operate performant AI services" }}</strong><b aria-hidden="true">→</b></a>
       </div>
     </div>
   </section>
@@ -115,18 +115,18 @@
     <div class="course-index__shell course-index__hero-grid">
       <div>
         <nav class="course-index__crumb" aria-label="Breadcrumb">
-          <a href="/docs/">Curriculum</a>
+          <a href="{{ site.LanguagePrefix }}/docs/">Curriculum</a>
           <span aria-hidden="true">/</span>
           <span>Week {{ printf "%02d" (int $weekNum) }}{{ with .Parent }} of {{ len .Sections }}{{ end }}</span>
         </nav>
         <h1>{{ replaceRE "^Week [0-9]+ - " "" .Title }}</h1>
-        <p>{{ with .Description }}{{ . }}{{ else }}Work through each module below to build and operate the systems introduced this week.{{ end }}</p>
-        {{ with index $modules 0 }}<a class="course-index__button" href="{{ .RelPermalink }}">Start the first module <span aria-hidden="true">→</span></a>{{ end }}
+        <p>{{ with .Description }}{{ . }}{{ else }}{{ partial "t" "Work through each module below to build and operate the systems introduced this week." }}{{ end }}</p>
+        {{ with index $modules 0 }}<a class="course-index__button" href="{{ .RelPermalink }}">{{ partial "t" "Start the first module" }} <span aria-hidden="true">→</span></a>{{ end }}
       </div>
       <div class="course-index__progress sera-panel" aria-label="Week coverage">
-        <div class="course-index__progress-head"><span>This week</span><strong>{{ len $modules }} modules</strong></div>
+        <div class="course-index__progress-head"><span>{{ partial "t" "This week" }}</span><strong>{{ len $modules }} modules</strong></div>
         <div class="docs-progress docs-progress--standalone" data-handbook-progress data-progress="week" data-total-modules="{{ len $modules }}"></div>
-        <p class="course-index__progress-meta">{{ len $modules }} modules · ≈ {{ $weekMinutes }} min total</p>
+        <p class="course-index__progress-meta">{{ len $modules }} modules · {{ printf (partial "t" "≈ %d min total") $weekMinutes }}</p>
         <div class="course-index__stages">
           {{ range $i, $m := $modules }}
           <div class="course-index__stage"><span class="course-index__stage-num">{{ printf "%02d" (add $i 1) }}</span><a class="course-index__stage-name" href="{{ $m.RelPermalink }}">{{ $m.Title }}</a></div>
@@ -139,8 +139,8 @@
   <section class="course-index__catalogue">
     <div class="course-index__shell">
       <div class="course-index__section-head">
-        <div><p class="course-index__eyebrow course-index__eyebrow--dark"><span></span> Modules</p><h2>What you will build this week.</h2></div>
-        <p>Each module connects the concepts to hands-on systems you will deploy and operate.</p>
+        <div><p class="course-index__eyebrow course-index__eyebrow--dark"><span></span> Modules</p><h2>{{ partial "t" "What you will build this week." }}</h2></div>
+        <p>{{ partial "t" "Each module connects the concepts to hands-on systems you will deploy and operate." }}</p>
       </div>
       <div class="course-index__grid">
         {{ range $i, $m := $modules }}
@@ -148,7 +148,7 @@
           <div class="course-index__card-top"><span class="course-index__week">Module {{ printf "%02d" (add $i 1) }}</span><span class="course-index__count">{{ $m.ReadingTime }} min</span></div>
           <h3><a href="{{ $m.RelPermalink }}">{{ $m.Title }}</a></h3>
           {{ $desc := $m.Description }}{{ if and $desc (not (hasPrefix $desc "AI Platform Engineering Handbook - Week")) }}<p class="course-index__module-desc">{{ $desc }}</p>{{ end }}
-          <a class="course-index__explore" href="{{ $m.RelPermalink }}">Open module <span aria-hidden="true">→</span></a>
+          <a class="course-index__explore" href="{{ $m.RelPermalink }}">{{ partial "t" "Open module" }} <span aria-hidden="true">→</span></a>
         </article>
         {{ end }}
       </div>
@@ -157,7 +157,7 @@
 
   <section class="course-index__bottom">
     <div class="course-index__shell">
-      <div><p class="course-index__eyebrow course-index__eyebrow--dark"><span></span> Keep going</p><h2>Continue the curriculum.</h2></div>
+      <div><p class="course-index__eyebrow course-index__eyebrow--dark"><span></span> {{ partial "t" "Keep going" }}</p><h2>{{ partial "t" "Continue the curriculum." }}</h2></div>
       <div class="course-index__bottom-links">
         {{ $prevWeek := false }}
         {{ $nextWeek := false }}
@@ -170,9 +170,9 @@
             {{ end }}
           {{ end }}
         {{ end }}
-        {{ with $nextWeek }}<a href="{{ .RelPermalink }}"><span>Next</span><strong>{{ .Title }}</strong><b aria-hidden="true">→</b></a>{{ end }}
-        {{ with $prevWeek }}<a href="{{ .RelPermalink }}"><span>Prev</span><strong>{{ .Title }}</strong><b aria-hidden="true">←</b></a>{{ end }}
-        <a href="/docs/"><span>All</span><strong>Back to all {{ with .Parent }}{{ len .Sections }} {{ end }}weeks</strong><b aria-hidden="true">↑</b></a>
+        {{ with $nextWeek }}<a href="{{ .RelPermalink }}"><span>{{ i18n "chapter_next" }}</span><strong>{{ .Title }}</strong><b aria-hidden="true">→</b></a>{{ end }}
+        {{ with $prevWeek }}<a href="{{ .RelPermalink }}"><span>{{ i18n "chapter_previous" }}</span><strong>{{ .Title }}</strong><b aria-hidden="true">←</b></a>{{ end }}
+        <a href="{{ site.LanguagePrefix }}/docs/"><span>All</span><strong>{{ with .Parent }}{{ printf (partial "t" "Back to all %d weeks") (len .Sections) }}{{ end }}</strong><b aria-hidden="true">↑</b></a>
       </div>
     </div>
   </section>

@@ -1,0 +1,6 @@
+{{- /* A /te/ page without a Telugu version shows the English text, so point search engines to the English page. */ -}}
+{{- $permalink := .Permalink }}
+{{- if and (eq site.Language.Lang "te") (not .Params.telugu) }}
+  {{- range .Translations }}{{ if eq .Lang "en" }}{{ $permalink = .Permalink }}{{ end }}{{ end }}
+{{- end }}
+<link rel="canonical" href="{{ .Params.seo.canonical | default $permalink }}">

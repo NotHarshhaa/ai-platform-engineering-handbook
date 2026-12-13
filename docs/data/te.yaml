@@ -1,0 +1,172 @@
+# Telugu interface text, looked up by the English text (see layouts/_partials/t.html).
+# Style: everyday spoken Telugu. Keep technical words in English.
+"Engineer the platforms that power <em>AI at scale.</em>":
+  "<em>Production AI</em> ని నడిపే platforms మీరే build చేయండి."
+"A practical handbook for moving from cloud-native foundations to MLOps, RAG, agentic systems, AI security, and production infrastructure.":
+  "Cloud, DevOps basics నుంచి మొదలుపెట్టి MLOps, RAG, AI agents, AI security, production infrastructure వరకు step by step నేర్పించే practical handbook."
+"Start with DevOps":
+  "DevOps తో మొదలుపెట్టండి"
+"weeks of curriculum":
+  "weeks"
+"deep-dive modules":
+  "modules"
+"reading material":
+  "చదవడానికి పట్టే టైమ్"
+"A connected curriculum":
+  "ఒకదానికొకటి link అయిన topics"
+"From reliable delivery to <span>intelligent systems.</span>":
+  "DevOps నుంచి <span>AI systems దాకా.</span>"
+"The handbook follows the work of a modern platform engineer: establish secure delivery foundations, operationalize machine learning, build knowledge-aware applications, then run trusted AI services in production.":
+  "ఒక platform engineer రోజూ చేసే పని ఏ order లో ఉంటుందో, ఈ handbook కూడా అదే order లో ఉంటుంది. ముందు code ని safe గా deploy చేయడం, తర్వాత ML models ని production లో నడపడం, ఆ తర్వాత మన data తో జవాబులు చెప్పే AI apps కట్టడం, చివరికి వాటిని నమ్మకంగా production లో run చేయడం."
+"Browse all documentation":
+  "అన్ని modules చూడండి"
+"The roadmap":
+  "Roadmap"
+"Build capability in the right order.":
+  "సరైన order లో నేర్చుకోండి."
+"Each stage connects core engineering practices to the systems you will design and operate next.":
+  "ప్రతి stage లో నేర్చుకున్నది, తర్వాత stage లో మీకు పనికొస్తుంది."
+"Master dependable delivery, container security, Kubernetes operations, MLOps workflows, IaC, GitOps, and internal platforms.":
+  "Code ని safe గా deploy చేయడం, container security, Kubernetes, MLOps, IaC, GitOps, internal platforms బాగా నేర్చుకోండి."
+"Explore Weeks 1–4":
+  "Weeks 1–4 చూడండి"
+"Learn the building blocks behind grounded AI applications, from model APIs and prompting to retrieval and evaluation.":
+  "నిజమైన data ఆధారంగా జవాబు చెప్పే AI apps ఎలా పనిచేస్తాయో నేర్చుకోండి: model APIs, prompting నుంచి retrieval, evaluation వరకు."
+"Explore Weeks 5–7":
+  "Weeks 5–7 చూడండి"
+"Design agentic workflows with memory, tools, MCP, observability, governance, and enterprise architecture.":
+  "Memory, tools, MCP వాడి, సొంతంగా పనులు చేసే AI agents ని design చేయండి. వాటిని monitor, control చేయడం కూడా నేర్చుకోండి."
+"Explore Weeks 8–11":
+  "Weeks 8–11 చూడండి"
+"Take AI systems to production with security, GPU infrastructure, optimized serving, fine-tuning, multimodal AI, and forward deployed delivery.":
+  "AI systems ని production కి తీసుకెళ్లండి: security, GPU infrastructure, fast serving, fine-tuning, multimodal AI, customer delivery."
+"Explore Weeks 12–18":
+  "Weeks 12–18 చూడండి"
+"What you will practice":
+  "మీరు practice చేసేవి"
+"Work with the systems behind useful AI.":
+  "AI వెనక ఉన్న systems తో పని చేయండి."
+"This is not a collection of isolated tools. The material connects architecture, operations, security, and product decisions into an engineering discipline.":
+  "ఇది విడివిడి tools గురించి చెప్పే list కాదు. Architecture, operations, security, product decisions అన్నీ కలిసి ఎలా పనిచేస్తాయో ఇక్కడ అర్థమవుతుంది."
+"See the platform architecture track":
+  "Platform architecture module చూడండి"
+"Deploy models with confidence":
+  "Models ని ధైర్యంగా deploy చేయండి"
+"Version, package, test, scale, and monitor ML inference services.":
+  "ML services ని version, package, test, scale, monitor చేయడం నేర్చుకోండి."
+"Ground AI in knowledge":
+  "AI కి మీ data ఇవ్వండి"
+"Use retrieval, re-ranking, citations, and evaluation to earn trust.":
+  "Retrieval, re-ranking, citations, evaluation తో నమ్మదగిన జవాబులు తెప్పించండి."
+"Build agents with real tools":
+  "నిజమైన tools వాడే agents కట్టండి"
+"Connect memory, structured outputs, tool calling, and MCP safely.":
+  "Memory, structured outputs, tool calling, MCP ని safe గా connect చేయండి."
+"Run performant AI infrastructure":
+  "AI infrastructure ని fast గా నడపండి"
+"Understand GPU capacity, continuous batching, KV cache, and serving engines.":
+  "GPU capacity, continuous batching, KV cache, serving engines అర్థం చేసుకోండి."
+"Start a deep dive":
+  "లోతుగా నేర్చుకోండి"
+"Choose your next system.":
+  "తర్వాత ఏం నేర్చుకుంటారు?"
+"View all modules":
+  "అన్ని modules చూడండి"
+"Design declarative, self-healing delivery systems for modern platforms.":
+  "Git లో రాసింది cluster లో ఆటోమేటిక్ గా అమలయ్యే, తప్పు జరిగితే తనే సరిచేసుకునే systems కట్టండి."
+"Trace, measure, diagnose, and improve systems after they reach users.":
+  "Users వాడటం మొదలుపెట్టాక system ఎలా పనిచేస్తుందో చూసి, సమస్యలు కనిపెట్టి, improve చేయండి."
+"Understand the LLM attack surface, prompt injection, and AI risk management.":
+  "LLM apps మీద ఎలా attack చేస్తారు, prompt injection అంటే ఏంటి, risk ఎలా తగ్గించాలి అనేది తెలుసుకోండి."
+"About the author":
+  "Author గురించి"
+"Creator of the AI Platform Engineering Handbook":
+  "AI Platform Engineering Handbook creator"
+"This handbook is built to help engineers connect dependable DevOps foundations with modern MLOps, platform engineering, and production AI systems—one practical capability at a time.":
+  "DevOps తెలిసిన engineers, MLOps, platform engineering, production AI systems వైపు ఒక్కో skill నేర్చుకుంటూ ముందుకు వెళ్లడానికి ఈ handbook తయారైంది."
+"Follow @NotHarshhaa on GitHub":
+  "GitHub లో @NotHarshhaa ని follow అవ్వండి"
+"Build your path":
+  "మీ దారి మీరే వేసుకోండి"
+"Start with the foundations.<br />Grow into AI platform engineering.":
+  "Basics తో మొదలుపెట్టండి.<br />AI platform engineer గా ఎదగండి."
+"Begin Week 1":
+  "Week 1 మొదలుపెట్టండి"
+"%d-week production curriculum":
+  "%d weeks practical curriculum"
+"View all %d weeks":
+  "మొత్తం %d weeks చూడండి"
+"Resume module:":
+  "ఆపిన చోట నుంచి:"
+"Start anywhere · Progress saved locally":
+  "ఎక్కడి నుంచైనా మొదలుపెట్టొచ్చు · Progress మీ browser లోనే save అవుతుంది"
+"Build the systems behind <em>production AI.</em>":
+  "<em>Production AI</em> వెనక ఉన్న systems కట్టండి."
+"Move through the complete path—from cloud-native delivery and MLOps to RAG, agentic systems, AI security, infrastructure, and product engineering.":
+  "DevOps, MLOps నుంచి మొదలుపెట్టి RAG, AI agents, AI security, infrastructure, product engineering వరకు పూర్తి దారి ఇక్కడ ఉంది."
+"Begin the handbook":
+  "Handbook మొదలుపెట్టండి"
+"Explore the curriculum":
+  "Curriculum చూడండి"
+"Choose a stage. Build the capability.":
+  "ఒక stage ఎంచుకోండి. నేర్చుకోవడం మొదలుపెట్టండి."
+"Each week connects a practical engineering discipline to the systems you will deploy and operate next.":
+  "ప్రతి week లో ఒక practical skill నేర్చుకుంటారు. తర్వాత వచ్చే weeks లో అది మీకు పనికొస్తుంది."
+"All weeks":
+  "అన్ని weeks"
+"Filter weeks and modules":
+  "Weeks, modules వెతకండి"
+"View week":
+  "ఈ week చూడండి"
+"No weeks or modules match your current filter.":
+  "మీరు వెతికినదానికి ఏ week కానీ, module కానీ దొరకలేదు."
+"Reset filters":
+  "Filters తీసేయండి"
+"Learn by building":
+  "చేస్తూ నేర్చుకోండి"
+"Use the handbook as your platform engineering field guide.":
+  "పని చేసేటప్పుడు డౌట్ వస్తే ఈ handbook తెరవండి."
+"Design grounded RAG systems":
+  "మీ data తో పనిచేసే RAG systems కట్టండి"
+"Connect agents with MCP":
+  "Agents ని MCP తో connect చేయండి"
+"Operate performant AI services":
+  "AI services ని fast గా నడపండి"
+"Start the first module":
+  "మొదటి module మొదలుపెట్టండి"
+"This week":
+  "ఈ week"
+"What you will build this week.":
+  "ఈ week లో ఏం నేర్చుకుంటారు?"
+"Each module connects the concepts to hands-on systems you will deploy and operate.":
+  "ప్రతి module లో concept తో పాటు, నిజంగా చేసి చూసే examples ఉంటాయి."
+"Open module":
+  "Module తెరవండి"
+"Keep going":
+  "ఆపకండి"
+"Continue the curriculum.":
+  "తర్వాత week కి వెళ్లండి."
+"Filter weeks or modules…":
+  "Week లేదా module వెతకండి…"
+"≈ %d h of material":
+  "చదవడానికి ≈ %d గంటలు"
+"≈ %d min total":
+  "మొత్తం ≈ %d నిమిషాలు"
+"%[1]d of %[2]d weeks":
+  "%[2]d weeks లో %[1]d"
+"Work through each module below to build and operate the systems introduced this week.":
+  "కింద ఉన్న modules ని ఒక్కొక్కటిగా చదవండి."
+"Back to all %d weeks":
+  "మొత్తం %d weeks కి తిరిగి వెళ్లండి"
+"This blueprint coordinate doesn’t exist.":
+  "ఈ page దొరకలేదు."
+"The page you requested may have moved or the URL may be mistyped. Jump back to the handbook curriculum or search across all 77 modules.":
+  "ఈ page వేరే చోటికి మారి ఉండొచ్చు, లేదా URL తప్పుగా type చేసి ఉండొచ్చు. Curriculum కి వెళ్లండి, లేదా 77 modules లో వెతకండి."
+"Browse 18-week curriculum":
+  "18 weeks curriculum చూడండి"
+"Return home":
+  "Home కి వెళ్లండి"
+"Search modules":
+  "Modules వెతకండి"
+"%d min read":
+  "చదవడానికి %d నిమిషాలు"

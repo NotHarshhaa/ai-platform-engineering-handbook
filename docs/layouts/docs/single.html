@@ -42,7 +42,7 @@
 						{{ $weekNum = replaceRE "^Week ([0-9]+).*" "$1" .Title }}
 					{{ end }}
 					<nav class="page-header-crumb" aria-label="Breadcrumb">
-						<a href="/docs/">Curriculum</a>
+						<a href="{{ site.LanguagePrefix }}/docs/">Curriculum</a>
 						{{ if and $weekPage (not $weekPage.IsHome) }}
 							<span aria-hidden="true">/</span>
 							<a href="{{ $weekPage.RelPermalink }}">{{ $weekPage.Title }}</a>
@@ -56,7 +56,7 @@
 					<p class="page-header-meta">
 						{{ with $weekNum }}<span>Week {{ printf "%02d" (int .) }}</span>{{ end }}
 						{{ if gt $moduleNum 0 }}<span>Module {{ printf "%02d" $moduleNum }}</span>{{ end }}
-						<span>{{ .ReadingTime }} min read</span>
+						<span>{{ printf (partial "t" "%d min read") .ReadingTime }}</span>
 					</p>
 				</div>
 				{{ if site.Params.doks.aiButtons -}}
@@ -65,11 +65,17 @@
 				</div>
 				{{ end -}}
 			</div>
+			{{ $isFallback := and (eq site.Language.Lang "te") (not .Params.telugu) -}}
+			{{ if $isFallback -}}
+			<div class="lang-fallback" role="note">ఈ module ఇంకా తెలుగులో రాలేదు. అప్పటిదాకా English లో చదవండి.</div>
+			<div lang="en">
+			{{ end -}}
 			{{ if site.Params.doks.headlineHash -}}
 				{{ partial "main/headline-hash" .Content }}
 			{{ else -}}
 				{{ .Content }}
 			{{ end -}}
+			{{ if $isFallback }}</div>{{ end }}
 			<div class="page-footer-meta d-flex flex-column flex-md-row justify-content-between">
 				{{ if site.Params.doks.lastMod -}}
 					{{ partial "main/last-modified.html" . }}

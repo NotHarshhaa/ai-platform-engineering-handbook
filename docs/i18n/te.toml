@@ -1,0 +1,65 @@
+# Simple spoken Telugu. Keep technical words in English.
+
+[404_text]
+other = "మీరు వెతికే page లేదు, లేదా వేరే చోటికి మారింది."
+
+[404_title]
+other = "Page దొరకలేదు :("
+
+[browse]
+other = "చూడండి"
+
+[chapter_next]
+other = "తర్వాత"
+
+[chapter_previous]
+other = "ముందు"
+
+[edit_page]
+other = "ఈ page ని edit చేయండి:"
+
+[get_started]
+other = "మొదలుపెట్టండి"
+
+[get-started]
+other = "మొదలుపెట్టండి"
+
+[home]
+other = "Home"
+
+[in]
+other = "in"
+
+[by]
+other = "by"
+
+[last_updated]
+other = "చివరిసారి update చేసింది:"
+
+[minute]
+one = "నిమిషం"
+other = "నిమిషాలు"
+
+[on_this_page]
+other = "ఈ page లో"
+
+[reading_time]
+other = "చదవడానికి పట్టే టైమ్"
+
+[search_loading]
+other = "Search load అవుతోంది…"
+
+[search_no_recent]
+other = "ఇంకా ఏమీ వెతకలేదు"
+
+[search_no_results]
+other = "ఏమీ దొరకలేదు"
+
+[search_placeholder]
+other = "వెతకండి"
+
+[search_title]
+other = "వెతకండి"
+
+[video_unsupported]
+other = "మీ browser లో ఈ video play అవ్వదు. <a href=\"{{ .RelPermalink }}\">Download చేసి</a> చూడండి."

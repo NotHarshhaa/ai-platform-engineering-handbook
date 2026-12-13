@@ -11,6 +11,22 @@
 [[mounts]]
   source = "content"
   target = "content"
+  [mounts.sites.matrix]
+    languages = ["en"]
+
+# Telugu pages. The first mount that has a file wins, so a module without a
+# Telugu version falls back to its English page inside /te/.
+[[mounts]]
+  source = "content-te"
+  target = "content"
+  [mounts.sites.matrix]
+    languages = ["te"]
+
+[[mounts]]
+  source = "content"
+  target = "content"
+  [mounts.sites.matrix]
+    languages = ["te"]
 
 ## data
 [[mounts]]
@@ -89,6 +105,11 @@
 [[mounts]]
   source = "assets"
   target = "assets"
+
+# The theme loads a per-language search script for non-default languages.
+[[mounts]]
+  source = "assets/js/flexsearch.js"
+  target = "assets/js/flexsearch.te.js"
 
 ## static
 [[mounts]]

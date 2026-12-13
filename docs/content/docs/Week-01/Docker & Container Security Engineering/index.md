@@ -355,7 +355,9 @@ The operational tradeoff is debugging difficulty. When something goes wrong in a
 | Full distribution | `ubuntu:24.04`, `python:3.12` | 30MB to 400MB+ | Yes | Build stages, debugging |
 | Slim | `python:3.12-slim` | ~45MB | Yes | Most Python services |
 | Alpine | `python:3.12-alpine` | ~20MB | Yes | Small services without tricky native deps |
-| Distroless / Chainguard | `gcr.io/distroless/python3-debian12` | ~20–50MB | No | Hardened production images | Reducing from 8GB to 3GB still represents a massive improvement in pull time, attack surface, and storage cost, even if you can't reach the 50MB distroless ideal.
+| Distroless / Chainguard | `gcr.io/distroless/python3-debian12` | ~20–50MB | No | Hardened production images |
+
+Reducing from 8GB to 3GB still represents a massive improvement in pull time, attack surface, and storage cost, even if you can't reach the 50MB distroless ideal.
 
 ---
 

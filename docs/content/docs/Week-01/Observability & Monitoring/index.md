@@ -354,7 +354,9 @@ log = structlog.get_logger(service="model-server")
 log.error("inference_failed", request_id="req-9f7c3e2a", model_version="v2.1", error="CUDA out of memory")
 # {"service": "model-server", "request_id": "req-9f7c3e2a", "model_version": "v2.1",
 #  "error": "CUDA out of memory", "event": "inference_failed", "level": "error", "timestamp": "..."}
-``` The difference in reliability and speed is enormous.
+```
+
+The difference in reliability and speed is enormous.
 
 ---
 

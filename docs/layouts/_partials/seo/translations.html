@@ -1,0 +1,13 @@
+{{- /* Lists a Telugu alternate only when the page is really written in Telugu. */ -}}
+{{- $pages := slice }}
+{{- range .AllTranslations }}
+  {{- if or (ne .Lang "te") .Params.telugu }}{{ $pages = $pages | append . }}{{ end }}
+{{- end }}
+{{- if gt (len $pages) 1 }}
+  {{- with index $pages 0 }}
+    <link rel="alternate" hreflang="x-default" href="{{ .Permalink }}">
+  {{- end }}
+  {{- range $pages }}
+    <link rel="alternate" hreflang="{{ .Lang }}" href="{{ .Permalink }}">
+  {{- end }}
+{{- end }}

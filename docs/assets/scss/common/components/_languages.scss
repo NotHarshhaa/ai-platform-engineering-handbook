@@ -1,0 +1,50 @@
+// Language switcher and Telugu pages (/te/).
+// Telugu letters have parts above and below the line, so
+// they need more line height than Latin text, and tight letter spacing breaks them.
+html:lang(te) {
+  --bs-body-font-family: "Instrument Sans", "Noto Sans Telugu", "Nirmala UI", system-ui, sans-serif;
+  --bs-font-sans-serif: var(--bs-body-font-family);
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .eyebrow,
+  .section-kicker,
+  .course-index__eyebrow {
+    letter-spacing: 0 !important;
+    line-height: 1.4 !important;
+  }
+
+  .docs-content {
+    p,
+    li,
+    td,
+    th {
+      line-height: 1.85;
+    }
+  }
+
+  .handbook-hero h1,
+  .course-index__hero h1 {
+    font-size: clamp(2rem, 4.2vw, 3.5rem);
+  }
+}
+
+// Shown on a Telugu page whose module is still only in English.
+.lang-fallback {
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-left: 3px solid var(--bs-primary);
+}
+
+// Between 992px and 1280px the navbar has no room left for the language
+// name, so show only the icon.
+@media (min-width: 992px) and (max-width: 1279.98px) {
+  #doks-language-current {
+    display: none;
+  }
+}

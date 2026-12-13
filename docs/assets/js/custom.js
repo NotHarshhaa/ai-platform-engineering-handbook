@@ -18,8 +18,46 @@
   const STAR_SVG =
     '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.75l-6.172 3.655l1.179 -6.873l-5.004 -4.867l6.9 -1.002l3.097 -6.163l3.096 6.163l6.9 1.002l-5.004 4.867l1.179 6.873z" /></svg>';
 
-  const isModulePath = (path) => /^\/docs\/week-\d+\/[^/]+\/$/.test(path || '');
-  const isWeekPath = (path) => /^\/docs\/week-\d+\/$/.test(path || '');
+  // Telugu pages live under /te/. Progress, bookmarks and the last module are
+  // stored by the English path, so they are shared between the two languages.
+  const IS_TELUGU = /^te\b/.test(document.documentElement.lang);
+  const LANG_PREFIX = IS_TELUGU ? '/te' : '';
+  const pathKey = (path) => String(path || '').replace(/^\/te(?=\/)/, '');
+
+  const TELUGU = {
+    'Show navigation': 'Menu చూపించు',
+    'Hide navigation': 'Menu దాచు',
+    'Show course navigation sidebar': 'Course menu చూపించు',
+    'Hide course navigation sidebar': 'Course menu దాచు',
+    '{done} of {total} modules': '{total} modules లో {done} పూర్తి',
+    '{done} of {total} weeks': '{total} weeks లో {done}',
+    '{done} of {total} modules complete': '{total} modules లో {done} పూర్తి',
+    'Handbook progress': 'మీ progress',
+    '/ {total} done': '/ {total} పూర్తి',
+    Completed: 'పూర్తయింది',
+    'Mark complete': 'పూర్తి చేశాను',
+    'Module completed; select to mark as not complete': 'ఈ module పూర్తయింది. మళ్లీ నొక్కితే mark పోతుంది',
+    'Mark this module as complete': 'ఈ module పూర్తయిందని mark చేయండి',
+    'Continue reading': 'చదవడం కొనసాగించండి',
+    'Continue where you left off:': 'ఆపిన చోట నుంచి:',
+    'Your bookmarks': 'మీ bookmarks',
+    'Remove bookmark:': 'Bookmark తీసేయండి:',
+    'Saved to bookmarks; select to remove': 'Bookmark చేశారు. మళ్లీ నొక్కితే తీసేస్తుంది',
+    'Bookmark this module': 'ఈ module ని bookmark చేయండి',
+    'Remove from bookmarks': 'Bookmark తీసేయండి',
+    Saved: 'Save అయింది',
+    'Previous module (← or K)': 'ముందు module (← లేదా K)',
+    'Next module (→ or J)': 'తర్వాత module (→ లేదా J)',
+    'Switch to light theme': 'Light theme కి మార్చండి',
+    'Switch to dark theme': 'Dark theme కి మార్చండి',
+    'Copied!': 'Copy అయింది!'
+  };
+
+  const t = (text, values = {}) =>
+    ((IS_TELUGU && TELUGU[text]) || text).replace(/\{(\w+)\}/g, (match, name) => (name in values ? values[name] : match));
+
+  const isModulePath = (path) => /^\/docs\/week-\d+\/[^/]+\/$/.test(pathKey(path));
+  const isWeekPath = (path) => /^\/docs\/week-\d+\/$/.test(pathKey(path));
 
   const normalizePath = (raw = window.location.pathname) => {
     let path = raw || '/';
@@ -101,8 +139,8 @@
     const applyState = (isHidden) => {
       document.body.classList.toggle('docs-sidebar-hidden', isHidden);
       button.setAttribute('aria-expanded', String(!isHidden));
-      button.setAttribute('aria-label', isHidden ? 'Show course navigation sidebar' : 'Hide course navigation sidebar');
-      label.textContent = isHidden ? 'Show navigation' : 'Hide navigation';
+      button.setAttribute('aria-label', t(isHidden ? 'Show course navigation sidebar' : 'Hide course navigation sidebar'));
+      label.textContent = t(isHidden ? 'Show navigation' : 'Hide navigation');
     };
 
     applyState(getStored());
@@ -160,7 +198,7 @@
         [...nav.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')).filter(isModulePath)
       );
       if (validHrefs.size > 0) {
-        return [...validHrefs].filter((h) => Boolean(state[h])).length;
+        return [...validHrefs].filter((h) => Boolean(state[pathKey(h)])).length;
       }
     }
     const rawDone = Object.keys(state).filter((k) => Boolean(state[k]) && isModulePath(k)).length;
@@ -179,7 +217,7 @@
 
       let done = 0;
       links.forEach((a) => {
-        const complete = Boolean(state[a.getAttribute('href')]);
+        const complete = Boolean(state[pathKey(a.getAttribute('href'))]);
         a.classList.toggle('is-complete', complete);
         if (complete) done += 1;
       });
@@ -191,7 +229,7 @@
           isModulePath(a.getAttribute('href'))
         );
         if (!summary || !weekLinks.length) return;
-        const weekDone = weekLinks.filter((a) => Boolean(state[a.getAttribute('href')])).length;
+        const weekDone = weekLinks.filter((a) => Boolean(state[pathKey(a.getAttribute('href'))])).length;
         let countEl = summary.querySelector('.sidebar-week-count');
         if (!countEl) {
           countEl = document.createElement('span');
@@ -211,10 +249,8 @@
       const pct = Math.round((done / links.length) * 100);
       box.innerHTML =
         '<div class="docs-progress__head"><span>' +
-        done +
-        ' of ' +
-        links.length +
-        ' modules</span><strong>' +
+        t('{done} of {total} modules', { done, total: links.length }) +
+        '</span><strong>' +
         pct +
         '%</strong></div>' +
         '<div class="docs-progress__track" role="progressbar" aria-label="Handbook progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
@@ -234,7 +270,7 @@
         const links = [...box.parentElement.querySelectorAll('a[href]')].filter((a) =>
           isModulePath(a.getAttribute('href'))
         );
-        done = links.filter((a) => Boolean(state[a.getAttribute('href')])).length;
+        done = links.filter((a) => Boolean(state[pathKey(a.getAttribute('href'))])).length;
         total = total || links.length;
       } else {
         done = countCompletedTotal(state);
@@ -242,10 +278,8 @@
       const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
       box.innerHTML =
         '<div class="docs-progress__head"><span>' +
-        done +
-        ' of ' +
-        total +
-        ' modules</span><strong>' +
+        t('{done} of {total} modules', { done, total }) +
+        '</span><strong>' +
         pct +
         '%</strong></div>' +
         '<div class="docs-progress__track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
@@ -261,7 +295,7 @@
     document.querySelectorAll('.course-index a[href]').forEach((a) => {
       const href = a.getAttribute('href');
       if (!isModulePath(href)) return;
-      const complete = Boolean(state[href]);
+      const complete = Boolean(state[pathKey(href)]);
       a.classList.toggle('is-complete', complete);
       const stage = a.closest('.course-index__stage');
       if (stage) stage.classList.toggle('is-complete', complete);
@@ -282,8 +316,8 @@
       const label = ring.querySelector('.handbook-ring__label');
       if (label) label.textContent = pct + '%';
       const text = total
-        ? 'Handbook progress: ' + pct + '% (' + done + ' of ' + total + ' modules complete)'
-        : 'Handbook progress';
+        ? t('Handbook progress') + ': ' + pct + '% (' + t('{done} of {total} modules complete', { done, total }) + ')'
+        : t('Handbook progress');
       ring.title = text;
       ring.setAttribute('aria-label', text);
     });
@@ -293,7 +327,7 @@
     const buildRing = () => {
       const ring = document.createElement('a');
       ring.className = 'handbook-ring';
-      ring.href = '/docs/';
+      ring.href = LANG_PREFIX + '/docs/';
       ring.innerHTML =
         '<svg class="handbook-ring__svg" viewBox="0 0 36 36" aria-hidden="true">' +
         '<circle class="handbook-ring__track" cx="18" cy="18" r="15.5"></circle>' +
@@ -350,24 +384,24 @@
         if (!total) return;
         const moduleList = card.dataset.weekModules ? card.dataset.weekModules.split('|').filter(Boolean) : null;
         const doneRaw = moduleList
-          ? moduleList.filter((h) => Boolean(state[h])).length
-          : Object.keys(state).filter((h) => Boolean(state[h]) && h.startsWith(weekHref) && isModulePath(h)).length;
+          ? moduleList.filter((h) => Boolean(state[pathKey(h)])).length
+          : Object.keys(state).filter((h) => Boolean(state[h]) && h.startsWith(pathKey(weekHref)) && isModulePath(h)).length;
         const done = Math.min(doneRaw, total);
         const complete = done === total;
         const badge = ensureBadge();
         if (!badge) return;
-        badge.innerHTML = '<b>' + done + '</b>&#8202;/&#8202;' + total + ' done';
+        badge.innerHTML = '<b>' + done + '</b>&#8202;' + t('/ {total} done', { total }).replace('/ ', '/&#8202;');
         badge.dataset.state = complete ? 'done' : 'open';
-        badge.setAttribute('aria-label', done + ' of ' + total + ' modules complete');
+        badge.setAttribute('aria-label', t('{done} of {total} modules complete', { done, total }));
         card.classList.toggle('is-complete', complete);
       } else if (isModulePath(moduleHref)) {
-        const complete = Boolean(state[moduleHref]);
+        const complete = Boolean(state[pathKey(moduleHref)]);
         card.classList.toggle('is-complete', complete);
         const badge = card.querySelector(':scope > .course-index__card-top > .course-index__badge');
         if (complete) {
           const target = badge || ensureBadge();
           if (!target) return;
-          target.innerHTML = BADGE_CHECK_SVG + '<span>Completed</span>';
+          target.innerHTML = BADGE_CHECK_SVG + '<span>' + t('Completed') + '</span>';
           target.dataset.state = 'done';
         } else if (badge) {
           badge.remove();
@@ -386,10 +420,10 @@
       });
       return;
     }
-    const title = escapeHtml(last.title || 'Continue reading');
-    const href = escapeHtml(last.href);
+    const title = escapeHtml(last.title || t('Continue reading'));
+    const href = escapeHtml(LANG_PREFIX + pathKey(last.href));
     slots.forEach((slot) => {
-      const prefix = slot.dataset.continueLabel || 'Continue where you left off:';
+      const prefix = slot.dataset.continueLabel || t('Continue where you left off:');
       slot.innerHTML =
         '<a class="course-index__continue" href="' +
         href +
@@ -405,7 +439,7 @@
     const path = normalizePath();
     if (!isModulePath(path)) return;
     writeJson(LAST_KEY, {
-      href: path,
+      href: pathKey(path),
       title: getCurrentModuleTitle()
     });
   };
@@ -420,7 +454,7 @@
       return;
     }
     slot.innerHTML =
-      '<div class="course-index__bookmarks"><div class="course-index__bookmarks-head">Your bookmarks</div>' +
+      '<div class="course-index__bookmarks"><div class="course-index__bookmarks-head">' + t('Your bookmarks') + '</div>' +
       entries
         .map(
           ([href, title]) =>
@@ -428,13 +462,15 @@
             escapeHtml(href) +
             '">' +
             '<a href="' +
-            escapeHtml(href) +
+            escapeHtml(LANG_PREFIX + href) +
             '"><span class="course-index__bookmark-star">' +
             STAR_SVG +
             '</span><strong>' +
             escapeHtml(title || href) +
             '</strong></a>' +
-            '<button type="button" class="course-index__bookmark-remove" aria-label="Remove bookmark: ' +
+            '<button type="button" class="course-index__bookmark-remove" aria-label="' +
+            t('Remove bookmark:') +
+            ' ' +
             escapeHtml(title || href) +
             '">&times;</button>' +
             '</div>'
@@ -456,7 +492,7 @@
 
   const initModuleActions = () => {
     const header = document.querySelector('.docs-content .page-header');
-    const path = normalizePath();
+    const path = pathKey(normalizePath());
     if (!header || !isModulePath(path)) return;
 
     const actions =
@@ -488,9 +524,9 @@
         completeBtn.setAttribute('aria-pressed', String(done));
         completeBtn.setAttribute(
           'aria-label',
-          done ? 'Module completed; select to mark as not complete' : 'Mark this module as complete'
+          t(done ? 'Module completed; select to mark as not complete' : 'Mark this module as complete')
         );
-        label.textContent = done ? 'Completed' : 'Mark complete';
+        label.textContent = t(done ? 'Completed' : 'Mark complete');
       };
 
       setDone(Boolean(readJson(PROGRESS_KEY, {})[path]));
@@ -530,10 +566,10 @@
         bookmarkBtn.setAttribute('aria-pressed', String(saved));
         bookmarkBtn.setAttribute(
           'aria-label',
-          saved ? 'Saved to bookmarks; select to remove' : 'Bookmark this module'
+          t(saved ? 'Saved to bookmarks; select to remove' : 'Bookmark this module')
         );
-        bookmarkBtn.title = saved ? 'Remove from bookmarks' : 'Bookmark this module';
-        label.textContent = saved ? 'Saved' : 'Bookmark';
+        bookmarkBtn.title = t(saved ? 'Remove from bookmarks' : 'Bookmark this module');
+        label.textContent = t(saved ? 'Saved' : 'Bookmark');
       };
 
       setSaved(Boolean(readJson(BOOKMARKS_KEY, {})[path]));
@@ -596,7 +632,7 @@
       });
 
       if (statusEl) {
-        statusEl.textContent = visibleCount + ' of ' + cards.length + ' weeks';
+        statusEl.textContent = t('{done} of {total} weeks', { done: visibleCount, total: cards.length });
       }
       if (emptyEl) {
         emptyEl.hidden = visibleCount > 0;
@@ -686,8 +722,8 @@
     const next = nav.querySelector('.card.text-end a');
     if (!prev && !next) return;
 
-    if (prev) prev.setAttribute('title', 'Previous module (← or K)');
-    if (next) next.setAttribute('title', 'Next module (→ or J)');
+    if (prev) prev.setAttribute('title', t('Previous module (← or K)'));
+    if (next) next.setAttribute('title', t('Next module (→ or J)'));
 
     document.addEventListener('keydown', (event) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -734,7 +770,7 @@
 
     const syncButtonState = () => {
       const isDark = resolveTheme() === 'dark';
-      const label = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+      const label = t(isDark ? 'Switch to light theme' : 'Switch to dark theme');
       button.setAttribute('aria-label', label);
       button.setAttribute('aria-pressed', String(isDark));
       button.title = label;
@@ -819,7 +855,7 @@
         const onSuccess = () => {
           if (resetTimer) clearTimeout(resetTimer);
           button.classList.add('is-copied');
-          if (label) label.textContent = 'Copied!';
+          if (label) label.textContent = t('Copied!');
           resetTimer = setTimeout(() => {
             button.classList.remove('is-copied');
             if (label) label.textContent = 'Copy';

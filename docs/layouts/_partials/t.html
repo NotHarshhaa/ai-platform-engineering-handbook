@@ -1,0 +1,8 @@
+{{- /* Returns the interface text for the current language.
+  Usage: {{ partial "t" "English text" }}
+  Looks the English text up in data/<lang>.yaml, and returns it unchanged when there is no entry. */ -}}
+{{- $text := . -}}
+{{- with index hugo.Data site.Language.Lang -}}
+  {{- with index . $ -}}{{- $text = . -}}{{- end -}}
+{{- end -}}
+{{- return $text -}}

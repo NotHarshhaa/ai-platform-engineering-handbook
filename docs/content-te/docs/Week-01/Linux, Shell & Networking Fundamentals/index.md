@@ -1,0 +1,364 @@
+---
+title: "Linux, Shell & Networking Fundamentals"
+description: "ప్రతి container, server, AI platform వెనక ఉండే Linux, shell scripting, networking, DNS, TLS, SSH ని సింపుల్ గా నేర్చుకోండి. సమస్య వస్తే ఎలా కనిపెట్టాలో కూడా తెలుసుకోండి."
+weight: 5
+toc: true
+telugu: true
+---
+
+## ముందు అసలు విషయం ఏంటో చూద్దాం {#the-big-picture-first}
+
+Containers, Kubernetes nodes, CI runners, GPU servers... ఇవన్నీ దాదాపు **Linux** మీదే నడుస్తాయి. రాత్రి 3 గంటలకి ఏదైనా పాడైతే, dashboard "పాడైంది" అని *మాత్రమే* చెప్తుంది. *ఎందుకు* పాడైందో చాలాసార్లు terminal లోనే తెలుస్తుంది.
+
+ఒక చిన్న ఉదాహరణ: Docker, Kubernetes లాంటి tools అంటే కారులో ఉండే steering, dashboard లాంటివి. Linux, networking అంటే **bonnet కింద ఉండే engine**. దాన్ని చూడకుండానే కారు నడపొచ్చు. కానీ ఒక రోజు కారు start అవ్వకపోతే, bonnet తెరవాల్సిందే.
+
+ఈ course లో మిగతా అన్నిటికీ కావాల్సిన రోజువారీ skills ఈ page లో ఉన్నాయి:
+
+| Sections | Topic | ఎప్పుడు పనికొస్తుంది? |
+|---|---|---|
+| 1–4 | Files, permissions, processes, logs | ఏదైనా service start అవ్వనప్పుడు |
+| 5–6 | Text tools, shell scripts | Logs లో వెతకాలన్నా, ఒక పనిని automate చేయాలన్నా |
+| 7–9 | Networking, DNS, TLS, SSH | "నా laptop లో పనిచేస్తోంది, అక్కడి నుంచి పనిచేయట్లేదు" అన్నప్పుడు |
+| 10 | Troubleshooting పద్ధతి | అన్నీ ఒకేసారి పాడైనప్పుడు |
+
+> **Practice ఎలా చేయాలి?** Windows లో అయితే **WSL** install చేయండి (`wsl --install`). Mac లో terminal దాదాపు ఇలాగే ఉంటుంది, కానీ కొన్ని commands వేరుగా ఉంటాయి. Docker ఉంటే `docker run -it --rm ubuntu bash` కొట్టండి. ఆడుకోవడానికి ఒక Linux దొరుకుతుంది. పాడైనా పర్లేదు, బయటికి రాగానే అదే delete అయిపోతుంది.
+
+---
+
+## 1. Linux లో ఏది ఎక్కడ ఉంటుంది? {#1-finding-your-way-around}
+
+Linux లో folders అన్నీ ఒకే చెట్టులా ఉంటాయి. ఆ చెట్టు `/` దగ్గర మొదలవుతుంది:
+
+| Folder | లోపల ఏముంటుంది? |
+|---|---|
+| `/etc` | Configuration files |
+| `/var/log` | Logs |
+| `/home/asha` | Asha సొంత files (దీన్నే `~` అని కూడా రాస్తారు) |
+| `/tmp` | Temporary files. ఇవి ఎప్పుడైనా delete అయిపోవచ్చు |
+| `/usr/bin` | Install చేసిన programs |
+| `/proc` | System, processes గురించి ఇప్పటికిప్పుడు ఉన్న information |
+
+```bash
+pwd                         # నేను ఇప్పుడు ఏ folder లో ఉన్నాను?
+ls -lah                     # ఇక్కడున్న files అన్నీ, size తో సహా చూపించు
+cd /var/log                 # వేరే folder కి వెళ్లు
+less syslog                 # పెద్ద file చదువు (బయటికి రావాలంటే q, వెతకాలంటే /)
+tail -f app.log             # కొత్త lines వస్తుంటే live గా చూపించు
+find . -name "*.yaml"       # పేరుతో files వెతుకు
+df -h                       # ప్రతి disk లో ఎంత ఖాళీ ఉంది?
+du -sh * | sort -h          # ఏ folder ఎక్కువ space తింటోంది?
+```
+
+`rm -rf` తో జాగ్రత్త. ఇక్కడ recycle bin ఉండదు, పోయింది అంటే పోయినట్టే. ముందు అదే path మీద `ls` కొట్టి, ఏం delete అవ్వబోతోందో చూసుకోండి.
+
+---
+
+## 2. Users & Permissions {#2-users--permissions}
+
+ప్రతి file కి ఒక owner, ఒక group ఉంటారు. అలాగే మూడు రకాల permissions ఉంటాయి:
+
+```text
+-rwxr-x---  1 asha  devops  2048  deploy.sh
+ │  │  │
+ │  │  └── మిగతా అందరూ: ఏమీ చేయలేరు
+ │  └───── group (devops): చదవొచ్చు, run చేయొచ్చు
+ └──────── owner (asha): చదవొచ్చు, మార్చొచ్చు, run చేయొచ్చు
+```
+
+ప్రతి permission కి ఒక number ఉంటుంది: read = 4, write = 2, execute = 1. వీటిని కలిపితే చాలు. ఉదాహరణకి read + write = 4 + 2 = 6.
+
+| Command | అర్థం | దేనికి వాడతాం? |
+|---|---|---|
+| `chmod 600 key.pem` | Owner మాత్రమే చదవగలరు, మార్చగలరు | Private keys |
+| `chmod 644 app.conf` | Owner మార్చగలరు, అందరూ చదవగలరు | మామూలు files |
+| `chmod 755 deploy.sh` | Owner అన్నీ చేయగలరు, మిగతావాళ్లు చదవగలరు, run చేయగలరు | Scripts |
+
+**`chmod 777` వాడకండి.** అలా చేస్తే ఆ file ని ఎవరైనా మార్చేయొచ్చు. Permission error పోతుంది నిజమే, కానీ అది తలుపు తాళం పట్టేసిందని తలుపునే పీకేసినట్టు ఉంటుంది. అసలు ఏ user కి access కావాలో చూసి, `chown` కానీ, group కానీ వాడండి.
+
+`sudo` ఒక command ని administrator (**root**) గా run చేస్తుంది. అవసరమైనప్పుడు మాత్రమే వాడండి. "ఎంత అవసరమో అంతే access ఇవ్వాలి" అనే ఈ idea ని **least privilege** అంటారు. ఇదే idea మళ్లీ containers లో (ఈ week లోనే), cloud permissions లో (Week 4) కనిపిస్తుంది.
+
+---
+
+## 3. Processes & Services {#3-processes--services}
+
+**Process** అంటే run అవుతున్న program. ప్రతి process కి ఒక number ఉంటుంది. దాన్ని **PID** అంటారు:
+
+```bash
+ps aux | grep uvicorn       # ఇది run అవుతోందా?
+top                         # CPU, memory ఎంత వాడుతున్నాయో live గా చూపించు (htop ఇంకా బాగుంటుంది)
+kill 4512                   # "దయచేసి ఆగు" అని చెప్పు (SIGTERM)
+kill -9 4512                # బలవంతంగా ఆపు (SIGKILL). వేరే దారి లేనప్పుడే వాడండి, సర్దుకునే టైమ్ కూడా ఇవ్వదు
+```
+
+Kubernetes కూడా ఒక Pod ని ఆపేటప్పుడు ఇదే చేస్తుంది. ముందు SIGTERM పంపుతుంది, కొంతసేపు ఆగుతుంది, అప్పటికీ ఆగకపోతే SIGKILL పంపుతుంది.
+
+ఒక program ఎలా ముగిసిందో దాని **exit code** చెప్తుంది. `0` అంటే success. ఇంకేదైనా అయితే fail అయినట్టు. ఈ రెండూ గుర్తుపెట్టుకోండి:
+
+| Code | అర్థం | మామూలుగా కారణం ఏంటి? |
+|---|---|---|
+| `137` | 128 + 9: SIGKILL తో ఆపేశారు | చాలాసార్లు **memory అయిపోవడం** (out of memory) |
+| `143` | 128 + 15: SIGTERM తో ఆగింది | మామూలుగా ఆపమని అడిగారు, ఆగింది |
+
+### systemd తో Services {#services-with-systemd}
+
+Server on అవ్వగానే services ని start చేసేది, crash అయితే మళ్లీ start చేసేది **systemd**. దానికి ఇలా ఒక file రాసి చెప్తాం:
+
+```ini
+# /etc/systemd/system/model-api.service
+[Unit]
+Description=Model API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=modelapi
+WorkingDirectory=/opt/model-api
+ExecStart=/opt/model-api/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload            # కొత్త file ని చదువు
+sudo systemctl enable --now model-api   # ఇప్పుడే start చెయ్, server on అయిన ప్రతిసారీ కూడా start చెయ్
+systemctl status model-api              # బాగానే నడుస్తోందా?
+journalctl -u model-api -f              # దీని logs live గా చూపించు
+journalctl -u model-api --since "1 hour ago" -p err   # గత గంటలో వచ్చిన errors మాత్రమే
+```
+
+---
+
+## 4. Memory, CPU & Disk {#4-memory-cpu--disk}
+
+| డౌట్ | Command | ఏం చూడాలి? |
+|---|---|---|
+| Machine మీద load ఎక్కువైందా? | `uptime` | Load average, CPU cores సంఖ్య (`nproc`) కంటే బాగా ఎక్కువ ఉందా |
+| Memory అయిపోతోందా? | `free -h` | **available** అనే column చూడండి, "free" కాదు |
+| Linux ఏదైనా process ని చంపేసిందా? | `sudo dmesg -T \| grep -i "killed process"` | మీ service పేరు ఉందా |
+| Disk నిండిపోయిందా? | `df -h` | దాదాపు 90% దాటినది ఏదైనా |
+| Space ఉంది, కానీ file save అవ్వట్లేదా? | `df -i` | **Inodes** అయిపోయి ఉంటాయి (చిన్న చిన్న files మరీ ఎక్కువైతే ఇలా అవుతుంది) |
+| GPU ఏం చేస్తోంది? | `nvidia-smi` | Memory, utilization, temperature |
+
+కొత్తవాళ్లు "free" memory తక్కువ ఉందని కంగారు పడుతుంటారు. నిజానికి ఖాళీగా ఉన్న memory ని Linux, files ని cache చేయడానికి వాడుకుంటుంది. Programs కి అవసరమైతే వెంటనే తిరిగి ఇచ్చేస్తుంది. అందుకే **available** అనే number చూడాలి.
+
+---
+
+## 5. Text తో పని చేయడం {#5-working-with-text}
+
+**Pipe** (`|`) ఒక command output ని తీసుకెళ్లి తర్వాత command కి ఇస్తుంది. చిన్న చిన్న tools ని ఇలా కలిపితే పెద్ద ప్రశ్నలకి కూడా జవాబు దొరుకుతుంది.
+
+ఉదాహరణకి ఈ access log చూడండి. ఇందులో time, method, path, status, ఎన్ని milliseconds పట్టింది అనేవి ఉన్నాయి:
+
+```text
+10:00:01 POST /predict 200 120
+10:00:02 POST /predict 500 30
+10:00:03 GET /health 200 2
+10:00:04 POST /predict 200 340
+10:00:05 POST /embed 500 25
+```
+
+```bash
+grep " 500 " access.log                                 # errors మాత్రమే చూపించు
+
+awk '{print $4}' access.log | sort | uniq -c            # ఏ status code ఎన్నిసార్లు వచ్చింది?
+#   3 200
+#   2 500
+
+awk '$3 == "/predict" {sum += $5; n++} END {print sum/n}' access.log   # /predict కి సగటున ఎంత టైమ్ పట్టింది?
+# 163.333
+```
+
+| Tool | ఏం చేస్తుంది? |
+|---|---|
+| `grep` | Lines వెతుకుతుంది (`-i`: capital, small letters తేడా చూడదు, `-r`: folders లో కూడా వెతుకుతుంది, `-C 3`: చుట్టుపక్కల lines కూడా చూపిస్తుంది) |
+| `awk` | Columns తో పని చేస్తుంది |
+| `sed` | ఒక పదాన్ని వెతికి మారుస్తుంది: `sed 's/old/new/g' file` |
+| `sort`, `uniq -c` | వరుసలో పెడుతుంది, ఒకే line ఎన్నిసార్లు వచ్చిందో లెక్కపెడుతుంది |
+| `jq` | JSON చదువుతుంది: `kubectl get pods -o json \| jq -r '.items[].metadata.name'` |
+
+Output ఎక్కడికి వెళ్లాలో కూడా మీరే చెప్పొచ్చు. `> file` అంటే పాతది తీసేసి రాస్తుంది. `>> file` అంటే చివర్లో కలుపుతుంది. `2>&1` అంటే errors ని కూడా మామూలు output వెళ్లే చోటికే పంపుతుంది.
+
+---
+
+## 6. Shell Scripts ని safe గా రాయడం {#6-writing-safe-shell-scripts}
+
+మామూలుగా shell script లో **ఒక error వచ్చినా ఆగదు, తర్వాత line కి వెళ్లిపోతుంది**. ఇది ప్రమాదం. అందుకే ప్రతి script ని ఇలా మొదలుపెట్టండి:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+```
+
+| Setting | ఏం చేస్తుంది? |
+|---|---|
+| `-e` | ఏదైనా command fail అయితే ఆగిపోతుంది (`if` లోపల లాంటి కొన్ని చోట్ల తప్ప) |
+| `-u` | Value ఇవ్వని variable వాడితే ఆగిపోతుంది |
+| `-o pipefail` | Pipe లో **ఏ ఒక్క** command fail అయినా, మొత్తం fail అయినట్టే |
+
+ఇప్పుడు ఒక పూర్తి example. Deploy చేశాక, service సరిగ్గా పనిచేసే వరకు ఈ script wait చేస్తుంది:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+url="${1:?Usage: wait-healthy.sh <url> [attempts]}"
+attempts="${2:-10}"
+
+for ((i = 1; i <= attempts; i++)); do
+  if curl --fail --silent --max-time 3 "$url" > /dev/null; then
+    echo "Healthy after $i attempt(s)"
+    exit 0
+  fi
+  echo "Attempt $i/$attempts: not ready yet"
+  sleep 2
+done
+
+echo "Not healthy after $attempts attempts" >&2
+exit 1
+```
+
+Fail అయితే చివర్లో `exit 1` ఇస్తోంది కదా, అది చూసి CI pipeline కూడా ఆగిపోతుంది.
+
+**మంచి అలవాట్లు:**
+
+- **Variables ని ఎప్పుడూ quotes లో పెట్టండి:** `$file` కాదు, `"$file"`. లేకపోతే పేరులో space ఉన్న ఒక file, రెండు files లా కనిపిస్తుంది.
+- **ShellCheck తో scripts ని check చేయండి.** కొత్తవాళ్లు చేసే తప్పులు చాలావరకు అదే పట్టేస్తుంది.
+- **Passwords, keys ని script లో కానీ, command line లో కానీ పెట్టకండి.** Process list లో, shell history లో అవి వేరేవాళ్లకి కనిపించొచ్చు.
+- **Script లో logic పెరిగినా, 100 lines దాటినా Python కి మారిపోండి.**
+
+---
+
+## 7. Networking Basics {#7-networking-basics}
+
+Network లో data పంపడం అంటే ఒక ఉత్తరం post చేయడం లాంటిది:
+
+| Network లో | దేనిలాంటిది? | Example |
+|---|---|---|
+| **IP address** | Building address | `10.0.2.15` |
+| **Port** | Flat number | HTTPS కి `443` |
+| **DNS** | Phone లో contacts list | `api.example.com` → `203.0.113.10` |
+| **Firewall** | Gate దగ్గర watchman | "Port 443 కి వచ్చేవాళ్లనే లోపలికి పంపు" |
+| **Load balancer** | వచ్చినవాళ్లని ఖాళీగా ఉన్న counter కి పంపే receptionist | ఒకటే address, వెనక చాలా servers |
+
+**Private addresses** (`10.x.x.x`, `172.16–31.x.x`, `192.168.x.x`) ఒక network లోపల మాత్రమే పనిచేస్తాయి. Internet నుంచి నేరుగా వాటికి చేరుకోలేం.
+
+**CIDR** అంటే కొన్ని addresses ని కలిపి ఒక range గా రాసే పద్ధతి. Slash తర్వాత ఉన్న number, ఎన్ని bits మారకుండా ఉంటాయో చెప్తుంది. అందుకే **number పెద్దదైతే network చిన్నది**:
+
+| Range | ఎన్ని addresses? |
+|---|---|
+| `10.0.0.0/16` | 65,536 |
+| `10.0.1.0/24` | 256 |
+| `10.0.1.5/32` | ఒక్కటే |
+
+Week 4 లో cloud networks create చేసేటప్పుడు ఇవి వాడతాం. మామూలుగా load balancers ని **public subnets** లో పెడతారు. మిగతావన్నీ, ముఖ్యంగా databases ని, **private** subnets లో పెడతారు.
+
+ఈ ports గుర్తుపెట్టుకోండి: `22` SSH, `80` HTTP, `443` HTTPS, `5432` PostgreSQL, `6379` Redis, `6443` Kubernetes API.
+
+**TCP, UDP తేడా ఏంటి?** TCP, data అంతా సరైన వరుసలో చేరిందో లేదో check చేస్తుంది (websites, databases). UDP పంపేసి ఊరుకుంటుంది. అది fast, కానీ చేరుతుందని guarantee లేదు (చాలావరకు DNS, live video).
+
+---
+
+## 8. DNS, HTTP & TLS {#8-dns-http--tls}
+
+మీరు `https://api.example.com` open చేస్తే వెనక ఇదంతా జరుగుతుంది:
+
+```text
+1. DNS     "దీని address ఏంటి?"              → 203.0.113.10
+2. TCP     "Port 443 కి connect అవ్వొచ్చా?"    → అవ్వొచ్చు
+3. TLS     "నువ్వు ఎవరో prove చెయ్"           → certificate check అయింది, encryption మొదలైంది
+4. HTTP    "GET /health"                    → 200 OK
+```
+
+ప్రతి step fail అయితే వేరే error వస్తుంది. కాబట్టి error message చూస్తేనే **ఏ step** లో సమస్య ఉందో తెలిసిపోతుంది:
+
+| Error | Step | మామూలుగా కారణం ఏంటి? |
+|---|---|---|
+| `Could not resolve host` | DNS | పేరు తప్పు, లేదా DNS పనిచేయట్లేదు |
+| `Connection refused` | TCP | Server ఉంది, కానీ ఆ port మీద ఏ program వినట్లేదు |
+| `Connection timed out` | TCP | చాలాసార్లు firewall ఏమీ చెప్పకుండా traffic ని ఆపేస్తుంది |
+| `certificate has expired` | TLS | Certificate ని renew చేయండి. ఇకమీదట అది automatic గా అయ్యేలా పెట్టండి |
+| `401` / `403` | HTTP | Login అవ్వలేదు / permission లేదు |
+| `502` / `503` / `504` | HTTP | Proxy బాగానే ఉంది, కానీ దాని వెనక app పాడైంది / అందుబాటులో లేదు / మరీ slow గా ఉంది |
+
+**Refused** కి, **timed out** కి తేడా తెలిస్తే చాలు, మీకు గంటల టైమ్ ఆదా అవుతుంది.
+
+```bash
+dig +short api.example.com                     # DNS పనిచేస్తోందా?
+nc -zv api.example.com 443                     # ఆ port కి చేరుకోగలనా?
+curl -v https://api.example.com/health         # ప్రతి step చూపించు
+ss -tlnp                                       # ఈ machine లో ఏ programs ఏ ports మీద వింటున్నాయి?
+curl -o /dev/null -s -w "dns %{time_namelookup}  connect %{time_connect}  first byte %{time_starttransfer}\n" https://api.example.com
+```
+
+ఇంకో common సమస్య: ఒక service `127.0.0.1` మీద వింటుంటే, **అదే machine లేదా అదే container** లోంచి మాత్రమే దాన్ని చేరుకోగలం. బయటి నుంచి కూడా రావాలంటే అది `0.0.0.0` మీద వినాలి. అప్పుడు ఎవరు connect అవ్వొచ్చో firewall తో control చేయాలి.
+
+---
+
+## 9. SSH {#9-ssh}
+
+**SSH** తో వేరే machine లో terminal ని secure గా open చేయొచ్చు. Passwords కాకుండా keys వాడండి:
+
+```bash
+ssh-keygen -t ed25519 -C "asha laptop"        # ఒక private key, ఒక .pub public key తయారుచేస్తుంది
+ssh-copy-id asha@server.example.com           # PUBLIC key ని server లో పెట్టు
+ssh asha@server.example.com
+```
+
+**Public** key అంటే తాళం కప్ప లాంటిది, ఎవరికైనా ఇవ్వొచ్చు. **Private** key అంటే దాన్ని తెరిచే తాళంచెవి. అది మీ machine దాటి బయటికి వెళ్లకూడదు.
+
+Tunnel తో, internet కి open చేయకుండానే ఒక private service ని మీ laptop నుంచి వాడుకోవచ్చు:
+
+```bash
+ssh -L 5433:db.internal:5432 asha@bastion.example.com   # ఇప్పుడు localhost:5433 కి వెళ్తే database కి చేరుతుంది
+```
+
+ఇప్పటి modern platforms లో servers లోకి SSH చేయాల్సిన అవసరం చాలా తక్కువ ఉండాలి. ఎందుకంటే చేత్తో చేసిన మార్పులని ఎవరూ review చేయలేరు, మళ్లీ అదేలా చేయడం కూడా కష్టం. **ఏం జరిగిందో చూడటానికి** SSH వాడండి, **మార్చడానికి** code వాడండి (Week 4). చాలా clouds లో keys లేకుండానే, ఎవరు ఏం చేశారో record అయ్యేలా access ఇచ్చే tools కూడా ఉన్నాయి. ఉదాహరణకి AWS Session Manager.
+
+---
+
+## 10. సమస్యని ఎలా కనిపెట్టాలి? {#10-a-troubleshooting-method}
+
+ఏదో ఒకటి మార్చి చూద్దాం అని గుడ్డిగా try చేయకండి. ఒక detective లా ఆలోచించండి:
+
+```text
+1. అసలు ఏం కనిపిస్తోంది?           ("పాడైంది" కాదు, నిజమైన error message ఏంటి)
+2. ఈమధ్య ఏం మారింది?              (deploys, config, certificates, traffic)
+3. ఎక్కడి దాకా పనిచేస్తోంది?          (దారిలో ప్రతి step ని test చేయండి)
+4. ఒకసారికి ఒకటే అనుమానం, ఒకటే test
+5. సరిచేయండి, సరైందో లేదో చూడండి, రాసిపెట్టుకోండి
+```
+
+**ఒక example చూద్దాం: "Model API పనిచేయట్లేదు."**
+
+| ఏం check చేశాం? | ఏం వచ్చింది? | దాని అర్థం ఏంటి? |
+|---|---|---|
+| `curl -v https://api.example.com/health` | `502` | DNS, network, TLS బాగానే ఉన్నాయి. Proxy వెనక ఉన్న app లోనే సమస్య |
+| `systemctl status model-api` | Failed, exit code 137 | దాన్ని ఎవరో బలవంతంగా ఆపేశారు |
+| `dmesg -T \| grep -i "killed process"` | `Killed process 4512 (uvicorn)` | Memory అయిపోయింది, అందుకే Linux దాన్ని ఆపేసింది |
+| `journalctl -u model-api` | దానికి కొంచెం ముందే "Loading model v7" | ఈరోజే ఇంకా పెద్ద model release చేశారు |
+
+**ఇప్పటికి ఏం చేయాలి?** పాత model కి తిరిగి వెళ్లండి. **మళ్లీ జరగకుండా ఏం చేయాలి?** CI లోనే memory ఎంత వాడుతోందో test చేయండి. Memory నిండబోతుంటే alert వచ్చేలా పెట్టండి.
+
+ఐదు నిమిషాలు, నాలుగు commands. ఊహించి చేసింది ఏమీ లేదు.
+
+---
+
+## అన్నీ కలిపి చూద్దాం {#putting-it-all-together}
+
+| Concept | ఒక్క line లో |
+|---|---|
+| **Permissions** | ఎంత అవసరమో అంతే access ఇవ్వండి, `777` ఎప్పుడూ వద్దు |
+| **Processes** | SIGTERM అడుగుతుంది, SIGKILL బలవంతంగా ఆపుతుంది. 137 అంటే చాలాసార్లు memory అయిపోయినట్టు |
+| **systemd, journalctl** | Services ని నడపడానికి, వాటి logs చదవడానికి |
+| **Pipes** | చిన్న tools కలిపితే పెద్ద పనులు అవుతాయి |
+| **Safe scripts** | `set -euo pipefail` పెట్టండి, variables ని quotes లో రాయండి |
+| **Networking** | Address, port, DNS, firewall |
+| **DNS → TCP → TLS → HTTP** | ఏ step fail అయిందో error చెప్తుంది |
+| **Troubleshooting** | దారి వెంట ఒక్కో step చూడండి, ఒకసారికి ఒకటే test చేయండి |
+
+ముఖ్యంగా గుర్తుపెట్టుకోవాల్సింది: **production లో "అస్సలు అర్థం కావట్లేదు" అనిపించే సమస్యలు చాలావరకు, మనం ఇంకా చూడని చిన్న విషయాలే.** వాటిని చూడటానికే ఈ tools.
+
+తర్వాత **Advanced Git & CI/CD Engineering** లో, మీ code ని version control లో పెడతాం. Code మారిన ప్రతిసారీ ఈ commands ని automatic గా run చేసే pipelines కూడా కడతాం.
