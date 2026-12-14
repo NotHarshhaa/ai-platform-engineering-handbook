@@ -11,22 +11,19 @@
 [[mounts]]
   source = "content"
   target = "content"
-  [mounts.sites.matrix]
-    languages = ["en"]
+  lang = "en"
 
 # Telugu pages. The first mount that has a file wins, so a module without a
 # Telugu version falls back to its English page inside /te/.
 [[mounts]]
   source = "content-te"
   target = "content"
-  [mounts.sites.matrix]
-    languages = ["te"]
+  lang = "te"
 
 [[mounts]]
   source = "content"
   target = "content"
-  [mounts.sites.matrix]
-    languages = ["te"]
+  lang = "te"
 
 ## data
 [[mounts]]
