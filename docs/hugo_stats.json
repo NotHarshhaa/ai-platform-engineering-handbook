@@ -265,7 +265,6 @@
       "justify-content-end",
       "lang-bash",
       "lang-dockerfile",
-      "lang-fallback",
       "lang-hcl",
       "lang-ini",
       "lang-json",
