@@ -7,6 +7,8 @@
   const LAST_KEY = 'handbook-last';
   const SIDEBAR_KEY = 'docs-sidebar-hidden';
   const THEME_KEY = 'theme';
+  const READING_KEY = 'handbook-reading'; // also read in head/custom-head.html
+  const POSITIONS_KEY = 'handbook-positions';
   const RING_CIRCUMFERENCE = 97.4; // r = 15.5 on a 36x36 viewBox
 
   const ICON_SIDEBAR =
@@ -50,7 +52,25 @@
     'Next module (→ or J)': 'తర్వాత module (→ లేదా J)',
     'Switch to light theme': 'Light theme కి మార్చండి',
     'Switch to dark theme': 'Dark theme కి మార్చండి',
-    'Copied!': 'Copy అయింది!'
+    'Copied!': 'Copy అయింది!',
+    'Text settings': 'Text settings',
+    'Text size': 'అక్షరాల size',
+    'Line width': 'Line width',
+    'Line spacing': 'Lines మధ్య gap',
+    Small: 'చిన్నవి',
+    Medium: 'మామూలు',
+    Large: 'పెద్దవి',
+    'Extra large': 'ఇంకా పెద్దవి',
+    Comfortable: 'చదవడానికి వీలుగా',
+    Wide: 'Full width',
+    Normal: 'మామూలు',
+    Relaxed: 'ఎక్కువ',
+    'Continue from': 'ఆపిన చోట నుంచి:',
+    Dismiss: 'మూసేయండి',
+    '{min} min left': 'ఇంకా {min} నిమిషాలు',
+    'Finished this module?': 'ఈ module చదవడం అయిపోయిందా?',
+    'Mark it complete to keep track of your progress.': 'పూర్తయిందని mark చేస్తే మీ progress తెలుస్తుంది.',
+    'Module complete': 'Module పూర్తయింది'
   };
 
   const t = (text, values = {}) =>
@@ -712,6 +732,266 @@
   };
 
   // ---------------------------------------------------------------------------
+  // Text settings: size, line width, line spacing
+  // ---------------------------------------------------------------------------
+  const READING_OPTIONS = [
+    {
+      name: 'size',
+      legend: 'Text size',
+      fallback: 'medium',
+      options: [
+        ['small', 'Small', '0.75rem'],
+        ['medium', 'Medium', '0.9rem'],
+        ['large', 'Large', '1.1rem'],
+        ['xlarge', 'Extra large', '1.3rem']
+      ]
+    },
+    { name: 'width', legend: 'Line width', fallback: 'comfortable', options: [['comfortable', 'Comfortable'], ['wide', 'Wide']] },
+    { name: 'spacing', legend: 'Line spacing', fallback: 'normal', options: [['normal', 'Normal'], ['relaxed', 'Relaxed']] }
+  ];
+
+  const initReadingSettings = () => {
+    const header = document.querySelector('.docs-content .page-header');
+    const actions = header && header.querySelector('.docs-page-actions');
+    if (!actions || actions.querySelector('.reader-settings')) return;
+
+    const saved = readJson(READING_KEY, {});
+    const root = document.createElement('div');
+    root.className = 'reader-settings';
+    root.innerHTML =
+      '<button type="button" class="reader-settings__toggle" aria-expanded="false" aria-controls="reader-settings-panel" aria-label="' +
+      t('Text settings') +
+      '" title="' +
+      t('Text settings') +
+      '"><span aria-hidden="true">Aa</span></button>' +
+      '<div class="reader-settings__panel" id="reader-settings-panel" hidden>' +
+      READING_OPTIONS.map(
+        (group) =>
+          '<fieldset><legend>' +
+          t(group.legend) +
+          '</legend><div class="reader-settings__options">' +
+          group.options
+            .map(([value, label, size]) => {
+              const checked = (saved[group.name] || group.fallback) === value ? ' checked' : '';
+              const input =
+                '<input type="radio" name="reading-' + group.name + '" value="' + value + '" aria-label="' + t(label) + '"' + checked + '>';
+              const face = size ? '<span aria-hidden="true" style="font-size:' + size + '">A</span>' : '<span>' + t(label) + '</span>';
+              return '<label' + (size ? ' title="' + t(label) + '"' : '') + '>' + input + face + '</label>';
+            })
+            .join('') +
+          '</div></fieldset>'
+      ).join('') +
+      '</div>';
+
+    const dropdown = actions.querySelector('#ai-dropdown');
+    if (dropdown) dropdown.before(root);
+    else actions.append(root);
+
+    const toggle = root.querySelector('.reader-settings__toggle');
+    const panel = root.querySelector('.reader-settings__panel');
+    const setOpen = (open) => {
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+
+    toggle.addEventListener('click', () => setOpen(panel.hidden));
+    document.addEventListener('click', (event) => {
+      if (!root.contains(event.target)) setOpen(false);
+    });
+    root.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || panel.hidden) return;
+      setOpen(false);
+      toggle.focus();
+    });
+    panel.addEventListener('change', (event) => {
+      const name = event.target.name.replace('reading-', '');
+      const state = readJson(READING_KEY, {});
+      state[name] = event.target.value;
+      writeJson(READING_KEY, state);
+      document.documentElement.setAttribute('data-reading-' + name, event.target.value);
+    });
+  };
+
+  // ---------------------------------------------------------------------------
+  // Reading position: time left, current section, resume bar
+  // ---------------------------------------------------------------------------
+  const initReadingPosition = () => {
+    const content = document.querySelector('body.docs .docs-content');
+    const path = normalizePath();
+    if (!content || !isModulePath(path)) return;
+
+    const headings = [...content.querySelectorAll(':scope > h2[id], :scope > h3[id]')];
+    const minutes = parseInt(content.dataset.readingMinutes || '0', 10) || 0;
+    const headingText = (heading) => {
+      const clone = heading.cloneNode(true);
+      clone.querySelectorAll('.anchor, .visually-hidden').forEach((el) => el.remove());
+      return clone.textContent.replace(/\s*#\s*$/, '').trim();
+    };
+
+    const makeTimeLeft = (parent) => {
+      const el = document.createElement('span');
+      el.className = 'reader-left';
+      parent.append(el);
+      return el;
+    };
+
+    const timeLeft = [];
+    const tocTitle = document.querySelector('.docs-toc .page-links h3');
+    if (tocTitle) timeLeft.push(makeTimeLeft(tocTitle));
+
+    const mobileToc = content.querySelector('.toc-mobile details');
+    let sectionLabel = null;
+    if (mobileToc) {
+      const summary = mobileToc.querySelector('summary');
+      summary.append(' ');
+      timeLeft.push(makeTimeLeft(summary));
+      sectionLabel = document.createElement('span');
+      sectionLabel.className = 'reader-section';
+      summary.append(sectionLabel);
+      // Otherwise the open list keeps covering the section just jumped to.
+      mobileToc.addEventListener('click', (event) => {
+        if (event.target.closest('a')) mobileToc.open = false;
+      });
+    }
+
+    // Resume bar. Positions are kept per language: heading ids and lengths differ.
+    const saved = readJson(POSITIONS_KEY, {})[path];
+    const savedHeading = saved && headings.find((h) => h.id === saved.id);
+    let resumeBar = null;
+    const closeResume = () => {
+      if (resumeBar) resumeBar.remove();
+      resumeBar = null;
+    };
+    if (savedHeading && !window.location.hash) {
+      resumeBar = document.createElement('div');
+      resumeBar.className = 'reader-resume';
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'reader-resume__go';
+      const name = document.createElement('strong');
+      name.textContent = headingText(savedHeading);
+      go.append(t('Continue from') + ' ', name, ' · ' + saved.pct + '%');
+      go.addEventListener('click', () => {
+        closeResume();
+        savedHeading.scrollIntoView({ behavior: 'instant', block: 'start' });
+        savedHeading.setAttribute('tabindex', '-1');
+        savedHeading.focus({ preventScroll: true });
+      });
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'reader-resume__close';
+      close.setAttribute('aria-label', t('Dismiss'));
+      close.textContent = '×';
+      close.addEventListener('click', closeResume);
+      resumeBar.append(go, close);
+      content.querySelector('.page-header').after(resumeBar);
+    }
+
+    const savePosition = (heading, pct) => {
+      const state = readJson(POSITIONS_KEY, {});
+      if (pct >= 97) delete state[path];
+      else state[path] = { id: heading.id, pct };
+      writeJson(POSITIONS_KEY, state);
+    };
+
+    // Replaces Bootstrap ScrollSpy, which keeps the old section highlighted after
+    // a long jump and stops contents links from updating the URL.
+    const tocLinks = [...document.querySelectorAll('#toc a, .toc-mobile a')];
+    const toc = document.querySelector('.docs-toc');
+    const highlightToc = (heading) => {
+      tocLinks.forEach((link) => {
+        const active = Boolean(heading) && decodeURIComponent(link.hash.slice(1)) === heading.id;
+        link.classList.toggle('active', active);
+        if (active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+        // Keep the active link visible when the contents list itself scrolls.
+        if (active && toc && toc.contains(link) && toc.scrollHeight > toc.clientHeight) {
+          const offset = link.getBoundingClientRect().top - toc.getBoundingClientRect().top;
+          if (offset < 40 || offset > toc.clientHeight - 60) toc.scrollTop += offset - toc.clientHeight / 2;
+        }
+      });
+    };
+
+    let ticking = false;
+    let saveTimer = null;
+    let current = null;
+    const update = () => {
+      ticking = false;
+      const rect = content.getBoundingClientRect();
+      const total = rect.height - window.innerHeight;
+      const ratio = total > 0 ? Math.min(Math.max(-rect.top / total, 0), 1) : 0;
+      let heading = null;
+      for (const h of headings) {
+        if (h.getBoundingClientRect().top > 180) break;
+        heading = h;
+      }
+      if (ratio === 1 && headings.length) heading = headings[headings.length - 1];
+
+      if (minutes) {
+        const left = Math.ceil(minutes * (1 - ratio));
+        timeLeft.forEach((el) => {
+          el.textContent = left > 0 ? t('{min} min left', { min: left }) : '';
+        });
+      }
+
+      if (heading !== current) {
+        current = heading;
+        highlightToc(heading);
+        if (sectionLabel) sectionLabel.textContent = heading ? headingText(heading) : '';
+      }
+
+      // Passing the first section means reading has started; before that, keep
+      // the position from the previous visit.
+      if (heading && heading !== headings[0]) {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(savePosition, 300, heading, Math.round(ratio * 100));
+      }
+    };
+    const requestUpdate = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate, { passive: true });
+    update();
+  };
+
+  // ---------------------------------------------------------------------------
+  // End-of-module card: finish a long page without scrolling back to the top
+  // ---------------------------------------------------------------------------
+  const initModuleEnd = () => {
+    const headerButton = document.querySelector('.docs-content .page-header .docs-complete-toggle');
+    const nav = document.querySelector('.docs-content .page-nav');
+    if (!headerButton || !nav) return;
+
+    const card = document.createElement('div');
+    card.className = 'reader-end';
+    card.innerHTML =
+      '<div><p class="reader-end__title"></p><p class="reader-end__text" aria-live="polite"></p></div>' +
+      '<button type="button" class="docs-complete-toggle"><span class="docs-complete-toggle__icon" aria-hidden="true">' +
+      CHECK_SVG +
+      '</span><span class="docs-complete-toggle__label"></span></button>';
+    nav.before(card);
+
+    const button = card.querySelector('button');
+    const sync = () => {
+      const state = readJson(PROGRESS_KEY, {});
+      const done = headerButton.classList.contains('is-complete');
+      button.classList.toggle('is-complete', done);
+      button.setAttribute('aria-pressed', String(done));
+      button.querySelector('.docs-complete-toggle__label').textContent = t(done ? 'Completed' : 'Mark complete');
+      card.querySelector('.reader-end__title').textContent = t(done ? 'Module complete' : 'Finished this module?');
+      card.querySelector('.reader-end__text').textContent = done
+        ? t('{done} of {total} modules complete', { done: countCompletedTotal(state), total: getTotalModules() })
+        : t('Mark it complete to keep track of your progress.');
+    };
+    button.addEventListener('click', () => headerButton.click());
+    document.addEventListener('handbook:progress', sync);
+    sync();
+  };
+
+  // ---------------------------------------------------------------------------
   // Keyboard navigation between modules
   // ---------------------------------------------------------------------------
   const initKeyNav = () => {
@@ -813,27 +1093,6 @@
   };
 
   // ---------------------------------------------------------------------------
-  // TOC ScrollSpy fallback highlight
-  // ---------------------------------------------------------------------------
-  const initTocHighlight = () => {
-    document.addEventListener('activate.bs.scrollspy', (event) => {
-      const target = event.relatedTarget;
-      if (!target) return;
-      if (target.matches && target.matches('#toc a, #TableOfContents a') && target.classList.contains('active')) {
-        return;
-      }
-      const id = target.id || (target.hash ? target.hash.slice(1) : '');
-      if (!id) return;
-      document.querySelectorAll('#toc a.active, #TableOfContents a.active').forEach((link) => {
-        link.classList.remove('active');
-      });
-      const selectorId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id;
-      const link = document.querySelector(`#toc a[href="#${selectorId}"], #TableOfContents a[href="#${selectorId}"]`);
-      if (link) link.classList.add('active');
-    });
-  };
-
-  // ---------------------------------------------------------------------------
   // Code block copy button
   // ---------------------------------------------------------------------------
   const initCodeCopy = () => {
@@ -917,6 +1176,9 @@
     initSidebarToggle();
     initOffcanvasScrollLock();
     initModuleActions();
+    initModuleEnd();
+    initReadingSettings();
+    initReadingPosition();
     rememberLastModule();
     initNavbarRings();
     syncProgressUI();
@@ -927,7 +1189,6 @@
     initCatalogueFilter();
     initReadingProgress();
     initKeyNav();
-    initTocHighlight();
     initCodeCopy();
   };
 

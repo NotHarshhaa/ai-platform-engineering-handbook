@@ -18,6 +18,9 @@ const purgecss = purgeCSSPlugin({
         'data-dark-mode',
         'data-global-alert',
         'data-pane', // tabs.js
+        'data-reading-size', // text settings (custom.js)
+        'data-reading-spacing',
+        'data-reading-width',
         'data-popper-placement',
         'data-sizes',
         'data-state', // course card badges (custom.js)
@@ -131,6 +134,7 @@ const purgecss = purgeCSSPlugin({
             /^docs-progress/,
             /is-complete/,
             /reading-progress/,
+            /reader-/,
             /^code-block/,
             /is-copied/,
             /is-diagram/,

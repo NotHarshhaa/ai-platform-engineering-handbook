@@ -1,8 +1,19 @@
 <!-- Custom head -->
 <script>
-// Bootstrap ScrollSpy resolves TOC links with querySelector(), which rejects
+// Apply saved text settings before first paint so the page does not jump.
+(function () {
+  try {
+    var saved = JSON.parse(localStorage.getItem('handbook-reading') || '{}') || {};
+    ['size', 'width', 'spacing'].forEach(function (name) {
+      if (typeof saved[name] === 'string') document.documentElement.setAttribute('data-reading-' + name, saved[name]);
+    });
+  } catch (e) {}
+})();
+</script>
+<script>
+// Selectors such as querySelector("#1-intro") reject
 // IDs that start with a digit (e.g. headings like "1. Git Internals" -> #1-git-internals).
-// Normalize those IDs and every matching anchor before ScrollSpy initializes.
+// Normalize those IDs and every matching anchor (shared links use the "s" form).
 (function () {
   function normalizeHeadingAnchors() {
     var renamed = {};

@@ -53,7 +53,7 @@ mathEngine = "KaTeX" # "KaTeX" (default) or "MathJax"
   toTopButton = true # false or true (default)
   breadcrumbTrail = false # false (default) or true
   headlineHash = true # true (default) or false
-  scrollSpy = true # true (default) or false
+  scrollSpy = true # only sets the TOC markup; highlighting is in assets/js/custom.js
 
   # Multilingual
   multilingualMode = true # false (default) or true

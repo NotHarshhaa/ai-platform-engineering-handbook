@@ -7,7 +7,7 @@
     {{ range .Sections }}{{ $handbookTotal = add $handbookTotal (len .RegularPages) }}{{ end }}
   {{ end }}
   {{ $wrapInner := and (not (or .IsHome (and (eq .Section "docs") .IsSection))) (eq site.Params.doks.containerBreakpoint "fluid") (or (not (in .Site.Params.mainSections .Type)) (.IsNode)) }}
-  <body class="{{ delimit (.Scratch.Get "class") " " }}" data-handbook-total-modules="{{ $handbookTotal }}"{{ if eq site.Params.doks.scrollSpy true }} data-bs-spy="scroll" data-bs-target="#toc" data-bs-root-margin="0px 0px -60%" data-bs-smooth-scroll="true" tabindex="0"{{ end }}>
+  <body class="{{ delimit (.Scratch.Get "class") " " }}" data-handbook-total-modules="{{ $handbookTotal }}">
     {{ partial "header/header" . }}
     <div class="wrap container-{{ site.Params.doks.containerBreakpoint | default "lg" }}" role="document">
       <div class="content">
