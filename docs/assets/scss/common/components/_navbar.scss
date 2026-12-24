@@ -143,6 +143,7 @@
     font-size: 0.8rem;
     font-weight: 650;
     letter-spacing: 0.04em;
+    white-space: nowrap;
     transition: color 0.15s ease;
   }
 
@@ -179,6 +180,16 @@
     opacity: 1;
   }
 
+  // A module page is inside "Curriculum" and can also be the "Start Week 1" page.
+  // Highlight only the more specific item.
+  .navbar-nav .nav-item:has(~ .nav-item > .nav-link.active) > .nav-link.active:not(:hover) {
+    color: var(--sera-muted);
+
+    &::before {
+      opacity: 0;
+    }
+  }
+
   .navbar-nav .nav-item .nav-link > * {
     position: relative;
     z-index: 1;
@@ -204,7 +215,7 @@
   }
 
   #searchToggleDesktop.search-toggle--with-kbd {
-    @include media-breakpoint-up(lg) {
+    @include media-breakpoint-up(xl) {
       width: auto;
       gap: 0.45rem;
       padding: 0 0.55rem !important;
@@ -214,8 +225,9 @@
   .search-toggle__kbd {
     display: none;
 
-    @include media-breakpoint-up(lg) {
+    @include media-breakpoint-up(xl) {
       display: inline-block;
+      white-space: nowrap;
       padding: 0.14rem 0.35rem;
       border: 1px solid var(--sera-border);
       border-radius: 0;

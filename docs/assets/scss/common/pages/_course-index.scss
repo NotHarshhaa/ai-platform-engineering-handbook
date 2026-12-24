@@ -81,16 +81,17 @@
     color: var(--sera-muted);
   }
 
-  .course-index h1 {
+  h1 {
     max-width: 740px;
     margin: 0 0 1.15rem;
-    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    font-size: clamp(2.1rem, 4.2vw, 3.6rem);
     font-weight: 700;
-    letter-spacing: -0.055em;
-    line-height: 1;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    text-wrap: balance;
   }
 
-  .course-index h1 em {
+  h1 em {
     color: var(--sera-muted);
     font-style: normal;
   }
@@ -389,8 +390,8 @@
     margin: 0;
     font-size: clamp(1.85rem, 3.2vw, 2.85rem);
     font-weight: 700;
-    letter-spacing: -0.045em;
-    line-height: 1.05;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
   }
 
   .course-index__section-head > p {
@@ -768,13 +769,14 @@
   @media (max-width: 991.98px) {
     .course-index__hero-grid,
     .course-index__bottom > .course-index__shell {
-      grid-template-columns: 1fr;
+      // minmax(0, …): a long "Continue" title must truncate, not widen the column
+      grid-template-columns: minmax(0, 1fr);
       gap: 1.75rem;
     }
 
     .course-index__hero-grid {
       min-height: auto;
-      padding: 3.5rem 0;
+      padding-block: 3.5rem;
     }
 
     .course-index__progress {

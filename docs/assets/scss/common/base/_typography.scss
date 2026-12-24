@@ -55,10 +55,10 @@
     max-width: none;
     margin: 0;
     color: var(--sera-fg);
-    font-size: clamp(1.85rem, 3vw, 2.85rem);
+    font-size: clamp(1.85rem, 3vw, 2.7rem);
     font-weight: 700;
-    letter-spacing: -0.04em;
-    line-height: 1.08;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
     overflow-wrap: break-word;
     text-wrap: balance;
   }
@@ -198,7 +198,9 @@
 
   // Content already separates sections with `---`; without this the h2's own
   // border-top stacks with the hr into a doubled-rule "empty box" look.
-  > hr + h2 {
+  > hr + h2,
+  > .page-header + h2,
+  > .page-header + .reader-resume + h2 {
     margin-top: 1.85rem;
     padding-top: 0;
     border-top: 0;
@@ -442,8 +444,8 @@
   color: var(--sera-fg);
   font-size: clamp(2rem, 4vw, 3.1rem);
   font-weight: 700;
-  letter-spacing: -0.045em;
-  line-height: 1.05;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 
 .error-page__lede {

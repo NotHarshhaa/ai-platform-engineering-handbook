@@ -1,0 +1,58 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import Pagination from '@astrojs/starlight/components/Pagination.astro';
+import { tracks } from '~/lib/curriculum';
+import { localeOf, prefixOf, translator } from '~/lib/i18n';
+
+const { id, entry, hasSidebar } = Astro.locals.starlightRoute;
+const locale = localeOf(Astro.url);
+const t = translator(locale);
+const prefix = prefixOf(locale);
+const isModule = /^(te\/)?docs\/week-\d+\/[^/]+$/.test(id) && !entry.data.hero;
+const pad = (n: number) => String(n).padStart(2, '0');
+const columns = [
+  { label: t('Learn'), title: 'Handbook', links: [[t('Home'), `${prefix}/`], [t('Curriculum'), `${prefix}/docs/`], [t('Privacy Policy'), `${prefix}/privacy/`]] },
+  { label: 'Weeks', title: 'Tracks', links: tracks.map((track) => [track.name, `${prefix}/docs/week-${pad(track.from)}/`]) },
+  { label: t('Languages'), title: 'Read in', links: [['English', '/'], ['తెలుగు', '/te/']] },
+  { label: t('Follow'), title: 'Harshhaa', links: [['GitHub profile', 'https://github.com/NotHarshhaa'], ['Source code', 'https://github.com/NotHarshhaa/ai-platform-engineering-handbook']] },
+];
+---
+
+{hasSidebar ? (
+  <footer class="mt-14" data-pagefind-ignore>
+    {isModule && (
+      <>
+        <div class="panel mb-6 flex flex-wrap items-center justify-between gap-4 p-6 print:hidden" data-module-end>
+          <div>
+            <p class="heading text-[1.9rem]!" data-end-title>{t('Finished this module?')}</p>
+            <p class="mt-1 text-sm" data-end-text aria-live="polite">{t('Mark it complete to keep track of your progress.')}</p>
+          </div>
+          <button type="button" class="btn btn-white" data-complete aria-pressed="false">
+            <Icon name="approve-check" /><span data-label>{t('Mark complete')}</span>
+          </button>
+        </div>
+        <Pagination />
+      </>
+    )}
+    <div class="mt-12 flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-solid border-line py-6 text-sm text-soft">
+      <p>Built by <a class="text-soft" href="https://github.com/NotHarshhaa">Harshhaa</a></p>
+      <a class="text-soft" href={`${prefix}/privacy/`}>{t('Privacy Policy')}</a>
+    </div>
+  </footer>
+) : (
+  <footer class="panel fit relative mt-24 overflow-hidden print:hidden" data-pagefind-ignore>
+    <p class="font-display pointer-events-none absolute inset-x-0 top-6 text-center text-[17cqw] leading-none font-light whitespace-nowrap text-white/12 select-none" aria-hidden="true">AI Platform</p>
+    <div class="wrap relative grid gap-x-8 gap-y-12 pt-[clamp(6rem,14cqw,12rem)] pb-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.3fr_1fr_1fr]">
+      <img src="/favicon.svg" alt="" width="64" height="64" class="size-16 max-lg:hidden" />
+      {columns.map((column) => (
+        <div>
+          <p class="label text-white/75">{column.label}</p>
+          <p class="mt-2 font-display text-[2rem] leading-tight font-light">{column.title}</p>
+          <ul class="mt-3 list-none space-y-2.5 p-0">
+            {column.links.map(([label, href]) => <li><a class="label text-paper no-underline underline-offset-4 hover:underline" href={href}>{label}</a></li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </footer>
+)}

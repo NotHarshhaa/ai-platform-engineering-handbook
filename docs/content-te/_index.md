@@ -5,4 +5,7 @@ date: 2026-06-14T22:45:30+05:30
 lastmod: 2026-06-14T22:45:30+05:30
 draft: false
 telugu: true
+params:
+  seo:
+    title: "AI Platform Engineering Handbook"
 ---

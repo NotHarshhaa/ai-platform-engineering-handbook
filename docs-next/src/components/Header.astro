@@ -1,0 +1,61 @@
+---
+// Main pages: banner, centred menu and search bar. Module pages: top of the course menu.
+import Search from '@astrojs/starlight/components/Search.astro';
+import { Icon } from '@astrojs/starlight/components';
+import { getCurriculum } from '~/lib/curriculum';
+import { localeOf, prefixOf, translator } from '~/lib/i18n';
+
+const { hasSidebar } = Astro.locals.starlightRoute;
+const locale = localeOf(Astro.url);
+const t = translator(locale);
+const prefix = prefixOf(locale);
+const path = Astro.url.pathname;
+const notFound = path.includes('404');
+const total = (await getCurriculum(locale)).reduce((sum, week) => sum + week.modules.length, 0);
+const other =
+  locale === 'te'
+    ? { href: path.replace(/^\/te(?=\/|$)/, '') || '/', label: 'English', short: 'EN', lang: 'en' }
+    : { href: `/te${path}`, label: 'తెలుగు', short: 'తె', lang: 'te' };
+const navLink = 'label p-2 tracking-[0.1em]! text-title no-underline underline-offset-8 hover:underline aria-[current=page]:underline';
+const github = 'https://github.com/NotHarshhaa/ai-platform-engineering-handbook';
+---
+
+{hasSidebar ? (
+  <div class="flex h-full items-center gap-2 md:grid md:h-auto md:grid-cols-[1fr_auto_auto] md:gap-y-5">
+    <a href={`${prefix}/`} class="mr-auto flex items-center gap-2.5 text-title no-underline" aria-label="AI Platform Engineering Handbook">
+      <img src="/favicon.svg" alt="" width="38" height="38" class="size-9.5 flex-none" />
+      <span class="font-display text-[1.05rem] leading-[1.1] font-light whitespace-nowrap uppercase" aria-hidden="true">AI Platform<br />Handbook</span>
+    </a>
+    <div class="md:order-last md:col-span-3 print:hidden"><Search /></div>
+    <a href={other.href} hreflang={other.lang} lang={other.lang} class="btn btn-tool print:hidden" aria-label={other.label}>
+      <span class="max-[73.75rem]:hidden">{other.label}</span><span class="min-[73.75rem]:hidden">{other.short}</span>
+    </a>
+    <button type="button" class="btn btn-tool btn-icon print:hidden" data-theme-toggle aria-label={t('Change theme')}>
+      <Icon name="sun" class="in-data-[theme=light]:hidden" />
+      <Icon name="moon" class="hidden in-data-[theme=light]:block" />
+    </button>
+  </div>
+) : (
+  <div data-total-modules={total}>
+    {path === `${prefix}/` && (
+      <div class="flex min-h-11 flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-electric px-4 pt-2 pb-1.5 text-center text-[0.8rem] font-medium text-paper uppercase print:hidden">
+        <span>{locale === 'te' ? 'మొత్తం course English లో కూడా ఉంది' : 'The whole handbook is also in Telugu'}</span>
+        <a href={other.href} hreflang={other.lang} class="btn btn-white min-h-7! px-2.5! py-0.5! text-[0.8rem]!"><span lang={other.lang}>{other.label}</span></a>
+      </div>
+    )}
+    <nav class="wrap flex items-center gap-2 pt-7 pb-6 md:grid md:grid-cols-[1fr_1fr_auto_1fr_1fr] md:pt-10 md:pb-8 print:hidden" aria-label="Main">
+      <a href={`${prefix}/`} class={`${navLink} max-md:hidden md:justify-self-start`} aria-current={path === `${prefix}/` ? 'page' : undefined}>{t('Home')}</a>
+      <a href={`${prefix}/docs/`} class={`${navLink} max-md:order-2 max-md:ml-auto md:justify-self-center`} aria-current={path === `${prefix}/docs/` ? 'page' : undefined}>{t('Curriculum')}</a>
+      <a href={`${prefix}/`} aria-label="AI Platform Engineering Handbook" class="max-md:order-1"><img src="/favicon.svg" alt="" width="52" height="52" class="block size-13" /></a>
+      <a href={github} class={`${navLink} max-md:hidden md:justify-self-center`}>GitHub</a>
+      <div class="flex items-center gap-1 max-md:order-3 md:justify-self-end">
+        {!notFound && <a href={other.href} hreflang={other.lang} lang={other.lang} class={navLink}>{other.label}</a>}
+        <button type="button" class="btn btn-tool btn-icon" data-theme-toggle aria-label={t('Change theme')}>
+          <Icon name="sun" class="in-data-[theme=light]:hidden" />
+          <Icon name="moon" class="hidden in-data-[theme=light]:block" />
+        </button>
+      </div>
+    </nav>
+    <div class="mx-auto w-full max-w-[48rem] px-6 print:hidden"><Search /></div>
+  </div>
+)}

@@ -1,0 +1,23 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+---
+
+<Default />
+<script is:inline>
+  // Runs before first paint: saved settings, and old "#s1-..." heading links.
+  (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('handbook-reading') || '{}') || {};
+      for (const name of ['size', 'width', 'spacing'])
+        if (typeof saved[name] === 'string') document.documentElement.setAttribute('data-reading-' + name, saved[name]);
+      if (localStorage.getItem('docs-sidebar-hidden') === 'true') document.documentElement.setAttribute('data-nav-hidden', '');
+      // Keep the theme chosen on the previous site
+      const oldTheme = localStorage.getItem('theme');
+      if (!localStorage.getItem('starlight-theme') && /^(light|dark)$/.test(oldTheme || '')) localStorage.setItem('starlight-theme', oldTheme);
+    } catch {}
+    if (/^#s\d/.test(location.hash)) history.replaceState(null, '', '#' + location.hash.slice(2));
+  })();
+</script>
+<script>
+  import '~/scripts/handbook';
+</script>

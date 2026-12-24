@@ -1,0 +1,135 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCurriculum, tracks } from '~/lib/curriculum';
+import { localeOf, prefixOf, translator } from '~/lib/i18n';
+import heroArt from '~/assets/art/hero.png';
+import foundations from '~/assets/art/foundations.png';
+import genai from '~/assets/art/genai.png';
+import agents from '~/assets/art/agents.png';
+import scale from '~/assets/art/scale.png';
+
+const locale = localeOf(Astro.url);
+const t = translator(locale);
+const prefix = prefixOf(locale);
+const weeks = await getCurriculum(locale);
+const modules = weeks.flatMap((week) => week.modules);
+const hours = Math.ceil(modules.reduce((sum, mod) => sum + mod.minutes, 0) / 60);
+const art = [foundations, genai, agents, scale];
+const stages = [
+  'Master dependable delivery, container security, Kubernetes operations, MLOps workflows, IaC, GitOps, and internal platforms.',
+  'Learn the building blocks behind grounded AI applications, from model APIs and prompting to retrieval and evaluation.',
+  'Design agentic workflows with memory, tools, MCP, observability, governance, and enterprise architecture.',
+  'Take AI systems to production with security, GPU infrastructure, optimized serving, fine-tuning, multimodal AI, and forward deployed delivery.',
+];
+const picks = [
+  ['week-04/gitops-continuous-delivery', 'GitOps', 'Design declarative, self-healing delivery systems for modern platforms.'],
+  ['week-03/model-packaging-serving', 'Model serving', 'Version, package, test, scale, and monitor ML inference services.'],
+  ['week-07/advanced-rag', 'Advanced RAG', 'Use retrieval, re-ranking, citations, and evaluation to earn trust.'],
+  ['week-09/model-context-protocol-mcp', 'MCP', 'Connect memory, structured outputs, tool calling, and MCP safely.'],
+  ['week-12/ai-security-fundamentals', 'AI security', 'Understand the LLM attack surface, prompt injection, and AI risk management.'],
+  ['week-13/production-ai-serving', 'GPU serving', 'Understand GPU capacity, continuous batching, KV cache, and serving engines.'],
+];
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'AI Platform Engineering Handbook',
+    description:
+      locale === 'te'
+        ? 'DevOps, MLOps, RAG, AI agents, security, infrastructure ని step by step, అందరికీ అర్థమయ్యే సింపుల్ తెలుగులో నేర్పించే practical handbook.'
+        : 'Practical guide to DevOps, MLOps, platform engineering, RAG, agents, AI security, infrastructure, and product delivery.',
+    head: [{ tag: 'title', content: 'AI Platform Engineering Handbook' }],
+    template: 'splash',
+    hero: {},
+    tableOfContents: false,
+    pagefind: false,
+  }}
+>
+  <div class="not-content">
+    <section class="wrap pt-10 pb-20 md:pt-16 md:pb-28 md:text-center">
+      <p class="eyebrow">{t('Free course')} • {weeks.length} weeks • {t('%d modules', modules.length)}</p>
+      <div class="fit"><h1 id="_top" class="home-title mt-5">AI Platform Handbook</h1></div>
+      <p class="mt-6 max-w-[35rem] text-[1.05rem] leading-[1.5] md:mx-auto">
+        {t('A practical handbook for moving from cloud-native foundations to MLOps, RAG, agentic systems, AI security, and production infrastructure.')}
+      </p>
+      <div class="mt-8 flex flex-wrap gap-y-2 md:justify-center">
+        <a class="btn" href={`${prefix}/docs/`}>{t('View all %d weeks', weeks.length)}</a>
+        <a class="btn btn-primary" href={modules[0].href}>{t('Start with DevOps')}</a>
+      </div>
+      <div data-continue class="mt-6"></div>
+    </section>
+
+    <section class="px-3 md:px-10">
+      <div class="panel mx-auto max-w-[80rem] overflow-hidden">
+        <div class="art h-[270px] bg-[length:1240px_460px] bg-[center_top] md:h-[460px]" style={`background-image:url(${heroArt.src})`}></div>
+        <div class="wrap fit pb-16 md:pb-24">
+          <h2 class="font-display mt-2 text-[length:clamp(2.6rem,11.5cqw,8.2rem)] leading-[1.12] font-light text-balance uppercase md:text-center">{t('18 weeks. One path.')}</h2>
+          <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 md:mx-auto md:max-w-[34rem]">
+            <span class="label" data-progress-count>{t('≈ %d h of material', hours)}</span>
+            <div class="meter min-w-40 flex-1"><span data-progress-bar></span></div>
+          </div>
+        </div>
+        {tracks.map((track, i) => (
+          <div class="grid items-center gap-y-8 pb-16 md:grid-cols-[1fr_1.45fr] md:pb-24">
+            <div class:list={['px-6 lg:px-20', i % 2 === 1 && 'md:order-2']}>
+              <p class="label">Weeks {track.from}–{track.to}</p>
+              <h3 class="heading mt-4">{track.name}</h3>
+              <p class="mt-4 text-[0.95rem] leading-[1.55]">{t(stages[i])}</p>
+              <ul class="mt-6 flex list-none flex-wrap gap-1.5 p-0" aria-label={t('Choose a week')}>
+                {weeks.filter((week) => week.track === track).map((week) => (
+                  <li>
+                    <a
+                      href={week.href}
+                      data-week={week.href}
+                      data-total={week.modules.length}
+                      title={`Week ${week.number}: ${week.title}`}
+                      aria-label={`Week ${week.number}: ${week.title}`}
+                      class="font-display relative grid size-11 place-items-center overflow-hidden border border-solid border-white/50 text-xl leading-none font-light text-paper no-underline hover:bg-paper hover:text-electric data-done:bg-paper data-done:text-electric"
+                    >
+                      {week.number}
+                      <span class="absolute inset-x-0 bottom-0 h-[3px]" aria-hidden="true"><span data-week-bar class="block h-full w-0 bg-paper"></span></span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div class="art h-[260px] bg-[length:800px_340px] md:h-[340px]" style={`background-image:url(${art[i].src})`}></div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="wrap pt-24">
+      <h2 class="title">{t('Popular modules')}</h2>
+      <p class="mt-5 max-w-[40rem] leading-[1.6]">
+        {t('This is not a collection of isolated tools. The material connects architecture, operations, security, and product decisions into an engineering discipline.')}
+      </p>
+      <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {picks.map(([path, title, text]) => (
+          <a class="card p-6 pb-10" href={`${prefix}/docs/${path}/`}>
+            <span class="label text-brand">Week {Number(path.slice(5, 7))}</span>
+            <h3 class="heading-sm mt-6">{title}</h3>
+            <p class="mt-2 text-[0.95rem] leading-[1.55]">{t(text)}</p>
+          </a>
+        ))}
+      </div>
+      <a class="btn btn-primary mt-4 w-full" href={`${prefix}/docs/`}>{t('View all modules')}</a>
+    </section>
+
+    <section class="wrap grid gap-8 pt-24 md:grid-cols-[1fr_1.45fr]">
+      <h2 class="heading text-title">{t('About the author')}</h2>
+      <div>
+        <p class="text-[1.05rem] leading-[1.6]">
+          {t('This handbook is built to help engineers connect dependable DevOps foundations with modern MLOps, platform engineering, and production AI systems—one practical capability at a time.')}
+        </p>
+        <a class="btn mt-6" href="https://github.com/NotHarshhaa" target="_blank" rel="noopener noreferrer">{t('Follow @NotHarshhaa on GitHub')}</a>
+      </div>
+    </section>
+  </div>
+</StarlightPage>
+
+<style>
+  /* Three stacked lines on phones, one line edge to edge from tablet up */
+  .home-title { font-size: 21cqw; letter-spacing: 0; line-height: 1.02; text-wrap: wrap; }
+  @media (min-width: 50rem) { .home-title { font-size: 11.1cqw; white-space: nowrap; } }
+</style>

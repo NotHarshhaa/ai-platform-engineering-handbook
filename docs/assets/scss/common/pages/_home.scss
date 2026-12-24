@@ -114,7 +114,7 @@
   }
 
   .handbook-hero__copy {
-    max-width: 32rem;
+    max-width: 42rem;
     padding: 1rem 0;
   }
 
@@ -122,8 +122,9 @@
     max-width: 42rem;
     font-size: clamp(2.6rem, 5vw, 4.6rem);
     font-weight: 700;
-    letter-spacing: -0.055em;
-    line-height: 1.02;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    text-wrap: balance;
     margin-bottom: 1.35rem;
   }
 
@@ -133,7 +134,7 @@
   }
 
   .handbook-hero__lede {
-    max-width: 42rem;
+    max-width: 36rem;
     color: var(--sera-muted);
     font-size: clamp(1rem, 1.5vw, 1.15rem);
     line-height: 1.65;
@@ -147,7 +148,7 @@
   }
 
   .handbook-home__continue {
-    margin: 0 0 2rem;
+    margin: 0;
 
     &:empty {
       display: none;
@@ -185,66 +186,13 @@
     }
   }
 
-  .handbook-stats {
-    margin-top: 1.25rem;
-  }
-
-  .handbook-button {
-    display: inline-flex;
-    gap: 0.7rem;
-    justify-content: center;
-    align-items: center;
-    padding: 0.85rem 1.2rem;
-    border: 1px solid transparent;
-    border-radius: 0;
-    font-size: 0.9rem;
-    font-weight: 700;
-    text-decoration: none;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-  }
-
-  .handbook-button:hover {
-    text-decoration: none;
-    transform: none;
-  }
-
-  .handbook-button--primary {
-    background: var(--sera-fg);
-    color: var(--sera-bg);
-    border-color: var(--sera-fg);
-  }
-
-  .handbook-button--primary:hover {
-    background: transparent;
-    color: var(--sera-fg);
-  }
-
-  .handbook-button--quiet {
-    border-color: var(--sera-border);
-    color: var(--sera-fg);
-    background: var(--sera-card);
-  }
-
-  .handbook-button--quiet:hover {
-    border-color: var(--sera-fg);
-  }
-
-  // Inverted against the CTA band (--sera-fg), so the button uses the page
-  // background; base state would otherwise be invisible (fg on fg).
-  .handbook-button--light {
-    background: var(--sera-bg);
-    color: var(--sera-fg);
-    border-color: var(--sera-bg);
-    white-space: nowrap;
-  }
-
   // A fixed three-column grid: as a wrapping flex row the last stat dropped onto
   // its own line between ~768px and ~1100px.
   .handbook-stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, max-content));
     gap: clamp(0.75rem, 2.5vw, 1.75rem);
-    margin: 0;
+    margin: 2rem 0 0;
     text-align: left;
   }
 
@@ -408,11 +356,12 @@
   .handbook-cta h2 {
     font-size: clamp(1.85rem, 3vw, 2.9rem);
     font-weight: 700;
-    letter-spacing: -0.045em;
-    line-height: 1.05;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
   }
 
   .section-heading__body {
+    margin: 0.9rem 0 0;
     max-width: 45rem;
     color: var(--sera-muted);
     font-size: 1.02rem;
@@ -432,7 +381,7 @@
   }
 
   .handbook-intro .text-link {
-    justify-self: end;
+    justify-self: start;
   }
 
   .text-link {
@@ -817,7 +766,8 @@
     align-items: center;
     justify-content: center;
     gap: 1.5rem;
-    padding: clamp(3rem, 6vw, 4.25rem) 0;
+    // padding-block only: the shorthand would wipe .handbook-shell's padding-inline
+    padding-block: clamp(3rem, 6vw, 4.25rem);
     text-align: center;
   }
 
@@ -978,12 +928,14 @@
       gap: 1.5rem;
     }
 
-    .handbook-intro__inner .text-link {
-      justify-self: auto;
-    }
-
     .featured-grid {
       grid-template-columns: repeat(2, 1fr);
+    }
+
+    // Three cards in two columns: let the last one fill its row.
+    .featured-card:last-child {
+      grid-column: 1 / -1;
+      min-height: 0;
     }
   }
 
@@ -1041,10 +993,75 @@
       min-height: 0;
     }
 
+    .featured-card {
+      padding-bottom: 3rem;
+    }
+
     .handbook-stats {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 0.75rem;
     }
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Buttons, shared by the homepage and the 404 page
+// -----------------------------------------------------------------------------
+.handbook-home,
+.error-page {
+  .handbook-button {
+    display: inline-flex;
+    gap: 0.7rem;
+    justify-content: center;
+    align-items: center;
+    padding: 0.85rem 1.2rem;
+    border: 1px solid transparent;
+    border-radius: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .handbook-button:hover {
+    text-decoration: none;
+    transform: none;
+  }
+
+  .handbook-button--primary {
+    background: var(--sera-fg);
+    color: var(--sera-bg);
+    border-color: var(--sera-fg);
+  }
+
+  .handbook-button--primary:hover {
+    background: transparent;
+    color: var(--sera-fg);
+  }
+
+  .handbook-button--quiet {
+    border-color: var(--sera-border);
+    color: var(--sera-fg);
+    background: var(--sera-card);
+  }
+
+  .handbook-button--quiet:hover {
+    border-color: var(--sera-fg);
+  }
+
+  // Inverted against the CTA band (--sera-fg), so the button uses the page
+  // background; base state would otherwise be invisible (fg on fg).
+  .handbook-button--light {
+    background: var(--sera-bg);
+    color: var(--sera-fg);
+    border-color: var(--sera-bg);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .error-page .handbook-button {
+    width: 100%;
   }
 }

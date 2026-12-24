@@ -2,8 +2,10 @@
 {{ $weeks := slice }}
 {{ $moduleCount := 0 }}
 {{ $totalMinutes := 0 }}
+{{ $firstModule := printf "%s/docs/" site.LanguagePrefix }}
 {{ with site.GetPage "/docs" }}
   {{ $weeks = .Sections.ByWeight }}
+  {{ with index $weeks 0 }}{{ with index .RegularPages.ByWeight 0 }}{{ $firstModule = .RelPermalink }}{{ end }}{{ end }}
   {{ range $weeks }}
     {{ $moduleCount = add $moduleCount (len .RegularPages) }}
     {{ range .RegularPages }}{{ $totalMinutes = add $totalMinutes .ReadingTime }}{{ end }}
@@ -18,7 +20,7 @@
         <h1>{{ partial "t" "Engineer the platforms that power <em>AI at scale.</em>" | safeHTML }}</h1>
         <p class="handbook-hero__lede">{{ partial "t" "A practical handbook for moving from cloud-native foundations to MLOps, RAG, agentic systems, AI security, and production infrastructure." }}</p>
         <div class="handbook-hero__actions">
-          <a class="handbook-button handbook-button--primary" href="{{ site.LanguagePrefix }}/docs/week-01/advanced-git-cicd-engineering/">{{ partial "t" "Start with DevOps" }} <span aria-hidden="true">→</span></a>
+          <a class="handbook-button handbook-button--primary" href="{{ $firstModule }}">{{ partial "t" "Start with DevOps" }} <span aria-hidden="true">→</span></a>
           <a class="handbook-button handbook-button--quiet" href="#roadmap">{{ printf (partial "t" "View all %d weeks") (len $weeks) }} <span aria-hidden="true">↓</span></a>
         </div>
         <div class="handbook-home__continue" data-handbook-continue data-continue-label="{{ partial "t" "Resume module:" }}"></div>
@@ -169,7 +171,7 @@
   <section class="handbook-cta">
     <div class="handbook-shell handbook-cta__inner">
       <div><p class="section-kicker">{{ partial "t" "Build your path" }}</p><h2>{{ partial "t" "Start with the foundations.<br />Grow into AI platform engineering." | safeHTML }}</h2></div>
-      <a class="handbook-button handbook-button--light" href="{{ site.LanguagePrefix }}/docs/week-01/advanced-git-cicd-engineering/">{{ partial "t" "Begin Week 1" }} <span aria-hidden="true">→</span></a>
+      <a class="handbook-button handbook-button--light" href="{{ $firstModule }}">{{ partial "t" "Begin Week 1" }} <span aria-hidden="true">→</span></a>
     </div>
   </section>
 </div>

@@ -5,7 +5,7 @@
 
 [[main]]
   name = "Week 1 మొదలు"
-  pageRef = "/docs/Week-01/Advanced Git & CICD Engineering"
+  pageRef = "/docs/Week-01/Linux, Shell & Networking Fundamentals"
   weight = 20
 
 [[social]]

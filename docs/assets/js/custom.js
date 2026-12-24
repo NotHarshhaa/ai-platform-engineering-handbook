@@ -1080,9 +1080,12 @@
   // Search button keyboard shortcut badge
   // ---------------------------------------------------------------------------
   const initSearchButtonBadge = () => {
+    const isMac = /mac/i.test(navigator.platform || navigator.userAgent || '');
+    document.querySelectorAll('[data-search-shortcut]').forEach((el) => {
+      el.textContent = isMac ? '⌘K' : 'Ctrl K';
+    });
     const btn = document.getElementById('searchToggleDesktop');
     if (!btn || btn.querySelector('.search-toggle__kbd')) return;
-    const isMac = /mac/i.test(navigator.platform || navigator.userAgent || '');
     const kbd = document.createElement('kbd');
     kbd.className = 'search-toggle__kbd';
     kbd.setAttribute('aria-hidden', 'true');

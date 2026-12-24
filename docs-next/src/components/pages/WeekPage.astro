@@ -1,0 +1,79 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCurriculum, hasText } from '~/lib/curriculum';
+import { localeOf, prefixOf, translator } from '~/lib/i18n';
+import foundations from '~/assets/art/foundations.png';
+import genai from '~/assets/art/genai.png';
+import agents from '~/assets/art/agents.png';
+import scale from '~/assets/art/scale.png';
+
+interface Props { slug: string }
+const locale = localeOf(Astro.url);
+const t = translator(locale);
+const weeks = await getCurriculum(locale);
+const index = weeks.findIndex((w) => w.slug === Astro.props.slug);
+const week = weeks[index];
+const minutes = week.modules.reduce((sum, mod) => sum + mod.minutes, 0);
+const art = { foundations, genai, agents, scale }[week.track.id as 'foundations'];
+const around = [
+  { week: weeks[index - 1], label: t('Previous week') },
+  { week: weeks[index + 1], label: t('Next week') },
+];
+---
+
+<StarlightPage
+  frontmatter={{
+    title: `Week ${week.number} - ${week.title}`,
+    description: week.description || undefined,
+    template: 'splash',
+    hero: {},
+    tableOfContents: false,
+    pagefind: false,
+  }}
+>
+  <div class="not-content wrap pt-10 md:pt-16" data-week={week.href} data-total={week.modules.length}>
+    <header class="md:text-center">
+      <p class="eyebrow"><a class="text-title no-underline hover:underline" href={`${prefixOf(locale)}/docs/`}>{t('Curriculum')}</a> • {t('Week %d of %d', week.number, weeks.length)}</p>
+      <div class="fit"><h1 id="_top" class="title-lg mt-5">{week.title}</h1></div>
+      <p class="mt-6 max-w-[38rem] text-[1.05rem] leading-[1.5] md:mx-auto">
+        {week.description || t('Work through each module below to build and operate the systems introduced this week.')}
+      </p>
+      <a class="btn btn-primary mt-8" href={week.modules[0].href}>{t('Start the first module')}</a>
+    </header>
+
+    <div class="panel mt-14 overflow-hidden">
+      <div class="art h-[230px] bg-[length:800px_340px] md:h-[320px]" style={`background-image:url(${art.src})`}></div>
+      <div class="p-6 md:px-10 md:pb-8">
+        <div class="label mb-3 flex justify-between gap-3"><span data-week-count>{t('%d modules', week.modules.length)}</span><span>{t('≈ %d min total', minutes)}</span></div>
+        <div class="meter"><span data-week-bar></span></div>
+      </div>
+    </div>
+
+    <ol class="mt-3 list-none space-y-3 p-0">
+      {week.modules.map((mod, i) => (
+        <li>
+          <a data-module href={mod.href} class="card group flex gap-4 p-6 sm:px-8">
+            <span class="number">
+              <span class="group-data-done:hidden">{i + 1}</span>
+              <svg class="hidden size-7 group-data-done:block" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" role="img" aria-label={t('Completed')}><path d="m2 6 3 3 5-6"/></svg>
+            </span>
+            <span class="min-w-0 flex-1">
+              <strong class="heading-sm block">{mod.title}</strong>
+              {hasText(mod.description) && <span class="mt-1.5 block max-w-[46rem] text-[0.95rem] leading-[1.55]">{mod.description}</span>}
+            </span>
+            <span class="label flex-none pt-2">{t('%d min', mod.minutes)}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+
+    <nav class="mt-14 grid gap-3 border-t border-solid border-line pt-6 sm:grid-cols-2" aria-label={t('Weeks')}>
+      {around.map(({ week: other, label }, i) => other && (
+        <a href={other.href} class:list={['card p-6', i === 1 && 'sm:col-start-2 sm:text-right']}>
+          <span class="label">{label}</span>
+          <strong class="heading-sm mt-1 block">{other.title}</strong>
+        </a>
+      ))}
+    </nav>
+  </div>
+</StarlightPage>

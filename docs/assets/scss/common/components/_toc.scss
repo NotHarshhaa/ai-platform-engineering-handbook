@@ -15,10 +15,13 @@
   // let the TOC sprout its own horizontal scrollbar; clip stray overflow.
   overflow-x: clip;
   overflow-y: auto;
+  scrollbar-width: thin;
   scrollbar-color: var(--sera-muted) transparent;
 
-  .page-links {
-    padding: 0.9rem 0.75rem;
+  // Framed on the scroll container itself, so the bottom edge and corners stay
+  // visible when the list is longer than the screen.
+  &:has(.page-links) {
+    padding: 0;
     border: 1px solid var(--sera-border);
     border-radius: 0;
     background-color: var(--sera-card);
@@ -50,7 +53,10 @@
       right bottom,
       right bottom;
     background-repeat: no-repeat;
-    box-shadow: none;
+  }
+
+  .page-links {
+    padding: 0.9rem 0.75rem;
   }
 
   .page-links h3 {

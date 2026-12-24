@@ -111,6 +111,12 @@
       content: '';
       opacity: 0.65;
       transform: rotate(45deg) translateY(-2px);
+      transition: none;
+    }
+
+    // Only while hovered: the script that collapses weeks on load would
+    // otherwise spin every chevron.
+    &:hover::after {
       transition: transform 0.15s ease;
     }
 

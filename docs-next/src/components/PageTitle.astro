@@ -1,0 +1,92 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import { getCurriculum, hasText } from '~/lib/curriculum';
+import { localeOf, translator } from '~/lib/i18n';
+
+const { entry, id } = Astro.locals.starlightRoute;
+const locale = localeOf(Astro.url);
+const t = translator(locale);
+const week = (await getCurriculum(locale)).find((w) => id.startsWith(`${w.href.slice(1)}`));
+const index = week?.modules.findIndex((m) => m.id === id) ?? -1;
+const mod = week?.modules[index];
+
+const pageUrl = encodeURIComponent(new URL(Astro.url.pathname, Astro.site).href);
+const prompt = `Read+${pageUrl}%2C+I+want+to+ask+questions+about+it.`;
+const assistants = [
+  { label: 'Open in ChatGPT', href: `https://chatgpt.com/?hints=search&q=${prompt}` },
+  { label: 'Open in Claude', href: `https://claude.ai/new?q=${prompt}` },
+  { label: 'Open in Perplexity', href: `https://www.perplexity.ai/search/?q=${prompt}` },
+];
+const settings = [
+  { name: 'size', legend: 'Text size', options: [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large'], ['xlarge', 'Extra large']] },
+  { name: 'width', legend: 'Line width', options: [['comfortable', 'Comfortable'], ['wide', 'Wide']] },
+  { name: 'spacing', legend: 'Line spacing', options: [['normal', 'Normal'], ['relaxed', 'Relaxed']] },
+];
+const sizes: Record<string, string> = { small: '0.8rem', medium: '0.95rem', large: '1.15rem', xlarge: '1.35rem' };
+---
+
+{week && mod && (
+  <nav class="mb-3 pt-2" aria-label="Breadcrumb" data-pagefind-ignore>
+    <a class="eyebrow no-underline hover:underline" href={week.href}>Week {week.number} · {week.title}</a>
+  </nav>
+)}
+
+<h1 id="_top" data-long={entry.data.title.length > 22 ? '' : undefined}>{entry.data.title}</h1>
+
+{week && mod ? (
+  <div data-pagefind-ignore>
+    {hasText(mod.description) && <p class="mt-4 text-[1.05rem] leading-7 text-balance">{mod.description}</p>}
+    <p class="mt-2 text-sm text-soft">
+      {t('Module')} {index + 1} / {week.modules.length} · {t('%d min read', mod.minutes)}
+    </p>
+    <div class="mt-5 flex flex-wrap items-center gap-2 print:hidden" data-module-actions data-minutes={mod.minutes} data-title={entry.data.title}>
+      <button type="button" class="btn btn-tool" data-complete aria-pressed="false">
+        <Icon name="approve-check" /><span data-label>{t('Mark complete')}</span>
+      </button>
+      <button type="button" class="btn btn-tool" data-bookmark aria-pressed="false" aria-label={t('Bookmark this module')}>
+        <Icon name="star" /><span class="max-sm:hidden" data-label>{t('Bookmark')}</span>
+      </button>
+      <button type="button" class="btn btn-tool btn-icon max-md:hidden" data-nav-toggle aria-pressed="false" aria-label={t('Hide navigation')} title={t('Hide navigation')}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15"/><path d="M9.5 4.5v15"/></svg>
+      </button>
+      <div class="relative max-sm:static">
+        <button type="button" class="btn btn-tool btn-icon" data-menu aria-expanded="false" aria-controls="text-settings" aria-label={t('Text settings')} title={t('Text settings')}>
+          <span class="normal-case" aria-hidden="true">Aa</span>
+        </button>
+        <div id="text-settings" class="menu-panel w-72 p-4 max-sm:top-auto max-sm:left-4 max-sm:mt-1.5" data-reading-settings hidden>
+          {settings.map((group) => (
+            <fieldset class="m-0 border-0 p-0 not-first:mt-3.5">
+              <legend class="mb-1.5 p-0 text-xs font-medium text-ink">{t(group.legend)}</legend>
+              <div class="flex bg-fill">
+                {group.options.map(([value, label]) => (
+                  <label class="relative grid min-h-9 flex-1 cursor-pointer place-items-center px-1 text-center text-xs font-medium text-ink has-checked:bg-electric has-checked:text-paper has-focus-visible:outline-2">
+                    <input type="radio" class="absolute inset-0 cursor-pointer opacity-0" name={`reading-${group.name}`} value={value} aria-label={t(label)} />
+                    {group.name === 'size' ? <span aria-hidden="true" style={`font-size:${sizes[value]}`}>A</span> : <span>{t(label)}</span>}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </div>
+      </div>
+      <div class="relative max-sm:static">
+        <button type="button" class="btn btn-tool btn-icon" data-menu aria-expanded="false" aria-controls="page-menu" aria-label={t('More actions')} title={t('More actions')}>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+        </button>
+        <div id="page-menu" class="menu-panel w-56 max-sm:top-auto max-sm:left-4 max-sm:mt-1.5" hidden>
+          <button type="button" data-copy-markdown class="block w-full cursor-pointer border-0 bg-transparent px-3 py-2 text-left text-sm font-medium text-ink hover:bg-electric hover:text-paper">
+            {t('Copy as Markdown')}
+          </button>
+          {assistants.map((item) => (
+            <a href={item.href} target="_blank" rel="noopener noreferrer" class="block px-3 py-2 text-sm font-medium text-ink no-underline hover:bg-electric hover:text-paper">{t(item.label)}</a>
+          ))}
+        </div>
+      </div>
+    </div>
+    <div data-resume hidden class="mt-5 flex items-center justify-between gap-2 border-l-3 border-solid border-brand bg-card pl-4 text-sm text-ink">
+      <a href="#_top" class="flex-1 py-3 text-ink no-underline hover:underline"><span>{t('Continue from')} </span><strong></strong></a>
+      <button type="button" class="size-11 cursor-pointer border-0 bg-transparent text-lg text-ink" aria-label={t('Dismiss')}>×</button>
+    </div>
+  </div>
+) : null}
+<hr class="rule mt-7" />

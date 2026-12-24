@@ -163,6 +163,17 @@
     }
   }
 
+  // Only the most specific item is highlighted (see _navbar.scss)
+  .navbar #offcanvasNavMain .navbar-nav .nav-item:has(~ .nav-item > .nav-link.active) > .nav-link.active {
+    background: transparent;
+    color: var(--sera-fg);
+
+    &::before {
+      border-color: var(--sera-muted);
+      opacity: 1;
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Quick actions: labeled rows pinned to the drawer footer
   // ---------------------------------------------------------------------------

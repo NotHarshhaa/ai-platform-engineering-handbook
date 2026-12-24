@@ -1,0 +1,18 @@
+{
+  "skipLink.label": "నేరుగా content కి వెళ్లండి",
+  "search.label": "వెతకండి",
+  "search.cancelLabel": "Cancel",
+  "menuButton.accessibleLabel": "Menu",
+  "sidebarNav.accessibleLabel": "Course menu",
+  "tableOfContents.onThisPage": "ఈ page లో",
+  "tableOfContents.overview": "ముందుగా",
+  "page.previousLink": "ముందు",
+  "page.nextLink": "తర్వాత",
+  "i18n.untranslatedContent": "ఈ module ఇంకా తెలుగులో రాలేదు. అప్పటిదాకా English లో చదవండి.",
+  "pagefind.many_results": "[SEARCH_TERM] కోసం [COUNT] results దొరికాయి",
+  "pagefind.one_result": "[SEARCH_TERM] కోసం [COUNT] result దొరికింది",
+  "pagefind.zero_results": "[SEARCH_TERM] కోసం ఏమీ దొరకలేదు",
+  "pagefind.searching": "[SEARCH_TERM] కోసం వెతుకుతోంది...",
+  "pagefind.load_more": "ఇంకా results చూడండి",
+  "404.text": "ఈ page దొరకలేదు."
+}

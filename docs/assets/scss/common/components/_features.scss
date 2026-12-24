@@ -21,7 +21,8 @@
 // -----------------------------------------------------------------------------
 // Course progress summary inside the sidebar navigation box
 // -----------------------------------------------------------------------------
-.docs-sidebar .section-nav .docs-progress {
+.docs-sidebar .section-nav .docs-progress,
+.doks-sidebar .section-nav .docs-progress {
     margin: 0.55rem 0.65rem 0.8rem;
     padding-bottom: 0.8rem;
     border-bottom: 1px solid var(--sera-border);
@@ -64,7 +65,8 @@
 }
 
 // Completion checkbox on each module link in the sidebar
-.docs-sidebar .section-nav a {
+.docs-sidebar .section-nav a,
+.doks-sidebar .section-nav a {
     display: flex;
     gap: 0.5rem;
     align-items: flex-start;
@@ -116,6 +118,8 @@
 
 // The active (current page) link is inverted; keep its check readable there
 .docs-sidebar .section-nav li.active > a.is-complete,
+.doks-sidebar .section-nav li.active > a.is-complete,
+.doks-sidebar .section-nav a[aria-current="page"].is-complete,
 .docs-sidebar .section-nav a[aria-current="page"].is-complete {
     &::before {
         border-color: var(--sera-bg);
@@ -337,22 +341,27 @@
 }
 
 @include media-breakpoint-down(sm) {
+    .docs-content .page-header .docs-page-actions {
+        gap: 0.4rem;
+    }
+
     .docs-complete-toggle,
     .docs-bookmark-toggle {
-        min-height: 2.2rem;
-        padding: 0.4rem 0.6rem;
+        min-height: 2.35rem;
+        padding: 0.4rem 0.55rem;
         font-size: 0.68rem;
+        letter-spacing: 0.04em;
     }
 
     .docs-page-actions #ai-dropdown .btn {
-        width: 2.2rem;
-        height: 2.2rem;
+        width: 2.35rem;
+        height: 2.35rem;
     }
 
     // Icon-only bookmark on phones so all header actions fit on one row; the
     // button keeps its aria-label and title.
     .docs-bookmark-toggle {
-        width: 2.2rem;
+        width: 2.35rem;
         justify-content: center;
         padding: 0;
     }

@@ -1,0 +1,8 @@
+---
+import WeekPage from '~/components/pages/WeekPage.astro';
+import { getCurriculum } from '~/lib/curriculum';
+
+export const getStaticPaths = async () => (await getCurriculum('te')).map(({ slug }) => ({ params: { week: slug } }));
+---
+
+<WeekPage slug={Astro.params.week} />

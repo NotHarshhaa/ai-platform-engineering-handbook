@@ -41,6 +41,146 @@ html:lang(te) {
   border-left: 3px solid var(--bs-primary);
 }
 
+// Language menu: same look as the navbar icon buttons, and as the other rows in
+// the mobile drawer.
+.navbar #offcanvasNavMain {
+  .dropdown:has(> #doks-languages) {
+    margin: 0 !important;
+  }
+
+  #doks-languages {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    border: 1px solid var(--sera-border);
+    border-radius: 0;
+    background: var(--sera-card);
+    color: var(--sera-muted);
+    font-size: 0.78rem;
+    font-weight: 650;
+    line-height: 1;
+
+    &::after {
+      display: none;
+    }
+
+    &:hover,
+    &[aria-expanded='true'] {
+      border-color: var(--sera-fg);
+      background: var(--sera-soft);
+      color: var(--sera-fg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--sera-fg);
+      outline-offset: 2px;
+    }
+
+    .dropdown-caret {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      width: 100%;
+      margin: 0;
+    }
+
+    svg {
+      flex: 0 0 auto;
+      width: 1.15rem;
+      height: 1.15rem;
+      margin: 0;
+    }
+
+    svg:last-child {
+      width: 0.9rem;
+      height: 0.9rem;
+    }
+  }
+
+  #doks-language-current {
+    margin: 0;
+    font-size: inherit;
+    line-height: 1.3;
+  }
+
+  .dropdown-menu[aria-labelledby='doks-languages'] {
+    min-width: 10rem;
+    padding: 0.3rem;
+    border: 1px solid var(--sera-border) !important;
+    background: var(--sera-card);
+
+    .dropdown-item {
+      padding: 0.5rem 0.65rem;
+      color: var(--sera-fg);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    a.dropdown-item:hover,
+    a.dropdown-item:focus {
+      background-color: var(--sera-soft);
+    }
+  }
+
+  @include media-breakpoint-up(lg) {
+    .dropdown:has(> #doks-languages) {
+      align-self: center;
+    }
+
+    #doks-languages {
+      height: 2.15rem;
+      padding: 0 0.55rem;
+    }
+
+    .dropdown-menu[aria-labelledby='doks-languages'] {
+      top: calc(100% + 0.4rem);
+      margin: 0 !important;
+    }
+  }
+
+  @include media-breakpoint-down(lg) {
+    .dropdown:has(> #doks-languages) {
+      width: 100%;
+    }
+
+    #doks-languages {
+      width: 100%;
+      min-height: 3.1rem;
+      padding: 0.85rem 1.15rem;
+      border-width: 1px 0 0;
+      border-color: var(--sera-border);
+      background: transparent;
+      color: var(--sera-fg);
+      font-size: 0.92rem;
+
+      .dropdown-caret {
+        gap: 0.85rem;
+      }
+
+      svg:last-child {
+        margin-left: auto;
+      }
+    }
+
+    .dropdown-menu[aria-labelledby='doks-languages'] {
+      padding: 0 0 0.5rem;
+      border: 0 !important;
+      background: transparent;
+      box-shadow: none !important;
+
+      .dropdown-divider {
+        display: none;
+      }
+
+      .dropdown-item {
+        padding: 0.65rem 1.15rem 0.65rem 3.15rem;
+        font-size: 0.92rem;
+        background-position: right 1.15rem center;
+      }
+    }
+  }
+}
+
 // Between 992px and 1280px the navbar has no room left for the language
 // name, so show only the icon.
 @media (min-width: 992px) and (max-width: 1279.98px) {

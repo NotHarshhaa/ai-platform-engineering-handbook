@@ -23,7 +23,7 @@
 
 [[main]]
   name = "Start Week 1"
-  pageRef = "/docs/Week-01/Advanced Git & CICD Engineering"
+  pageRef = "/docs/Week-01/Linux, Shell & Networking Fundamentals"
   weight = 20
 
 # [[social]]

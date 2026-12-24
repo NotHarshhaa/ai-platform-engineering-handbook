@@ -1,0 +1,36 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import { getCurriculum } from '~/lib/curriculum';
+import { localeOf, prefixOf, translator } from '~/lib/i18n';
+
+const locale = localeOf(Astro.url);
+const t = translator(locale);
+const prefix = prefixOf(locale);
+const weeks = await getCurriculum(locale);
+const path = Astro.url.pathname;
+const current = (href: string) => (path === href ? 'page' : undefined);
+---
+
+<div class="menu">
+  <a href={`${prefix}/`} aria-current={current(`${prefix}/`)}>{t('Home')}</a>
+  <a href={`${prefix}/docs/`} aria-current={current(`${prefix}/docs/`)}>{t('Curriculum')}</a>
+  {weeks.map((week) => (
+    <details open={path.startsWith(week.href)} data-week={week.href} data-total={week.modules.length}>
+      <summary><span>{week.number}. {week.title}</span><span class="menu-count" data-week-short></span></summary>
+      <ul>
+        <li><a href={week.href} aria-current={current(week.href)}>{t('Week overview')}</a></li>
+        {week.modules.map((mod) => <li><a data-module href={mod.href} aria-current={current(mod.href)}>{mod.title}</a></li>)}
+      </ul>
+    </details>
+  ))}
+  <div
+    class="sticky bottom-0 -mx-4 mt-auto flex items-center gap-4 border-t border-solid border-line bg-page px-6 py-4"
+    data-total-modules={weeks.reduce((sum, week) => sum + week.modules.length, 0)}
+  >
+    <div class="flex-1">
+      <div class="mb-1.5 flex justify-between gap-2 text-xs"><span data-progress-count></span><span data-progress-percent>0%</span></div>
+      <div class="meter"><span data-progress-bar></span></div>
+    </div>
+    <a class="!p-2" href="https://github.com/NotHarshhaa/ai-platform-engineering-handbook" aria-label="GitHub"><Icon name="github" size="1.25rem" /></a>
+  </div>
+</div>
