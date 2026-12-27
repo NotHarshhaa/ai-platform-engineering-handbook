@@ -2,15 +2,17 @@
 
 ## The Big Picture First
 
-This is the final explanation of the entire course, and it's worth pausing on why it comes last. Everything covered so far (the technical depth of the first sixteen weeks, plus the discovery, prototyping, and production deployment work from earlier this week) only delivers real value if the people on the customer's side can **understand it, trust it, and keep it running**.
+This is the last page of Week 17, and it's worth pausing on why it comes last. Everything covered so far (the technical depth of the first sixteen weeks, plus the discovery, prototyping, and production deployment work from earlier this week) only delivers real value if the people on the customer's side can **understand it, trust it, and keep it running**.
 
 Imagine a forward deployed engineer who builds a brilliant technical solution, but can't explain it clearly, doesn't document it well, and never builds real trust with the people who will depend on it. That brilliant work is at risk of never being properly understood, adopted, or maintained once the engineer moves on to another project.
 
-This explanation is about that essential, and often underestimated, other half of the job: communication.
+This page is about that essential, and often underestimated, other half of the job: communication.
 
 ---
 
 ## 1. Technical Communication
+
+> **In short:** Explain the same idea with more or less detail, depending on who is listening.
 
 Technical communication is the skill of explaining technical ideas clearly to people with very different levels of technical background. Much of what makes an explanation good comes down to matching the level of detail and the vocabulary to whoever is listening.
 
@@ -26,6 +28,8 @@ A related skill is using **analogies and concrete examples** instead of abstract
 ---
 
 ## 2. Explaining AI Systems to Customers
+
+> **In short:** Be honest that AI is usually right, not always right.
 
 Explaining AI systems is a special case of technical communication, and it is harder than explaining ordinary software. The reason is that AI systems behave differently from the traditional software customers are used to.
 
@@ -48,7 +52,9 @@ This draws on the safety and guardrails material from Week 10 and the alignment 
 
 ## 3. Architecture Presentations
 
-An architecture presentation is where you present the structure and design of a solution, whether proposed or already built, to a customer audience. It builds on the solution architecture ideas from the first Week 17 explanation.
+> **In short:** Start with the business problem, then the big picture, then the details.
+
+An architecture presentation is where you present the structure and design of a solution, whether proposed or already built, to a customer audience. It builds on the solution architecture ideas from the first Week 17 page.
 
 A good architecture presentation works **in layers**, from big picture to fine detail, rather than diving straight into the deepest technical details. It typically:
 
@@ -64,11 +70,13 @@ This is like showing someone a map. You start with the whole country, then zoom 
 
 ## 4. Technical Documentation
 
+> **In short:** Write for the people who will run it, use it, and change it later.
+
 Technical documentation is the written material that describes a deployed solution: how it works, how to use it, and how to maintain it. (Week 16 covered *documentation agents*, AI tools that help produce documentation. Here, the focus is on the documentation itself and what makes it good.)
 
 Good documentation in a customer setting has to serve several audiences at once:
 
-- **The customer's technical team,** so they can maintain and troubleshoot the solution themselves (the troubleshooting challenge from the previous explanation).
+- **The customer's technical team,** so they can maintain and troubleshoot the solution themselves (the troubleshooting challenge from the previous page).
 - **The customer's end users,** so they can use the solution well (the AI UX principles from Week 16).
 - **Future engineers,** from your company or the customer's, who will need to understand or change the solution long after the original forward deployed engineer has moved on.
 
@@ -78,9 +86,11 @@ An important habit is **keeping documentation up to date** as the solution chang
 
 ## 5. Architecture Decision Records
 
+> **In short:** An ADR is a short note that says what you decided and why.
+
 An **Architecture Decision Record**, usually shortened to **ADR**, is a short, focused document that captures one significant technical decision: what was decided, why, and which alternatives were considered and rejected.
 
-This matters because a real project involves many significant decisions. Examples include which vector database to use, which chunking strategy to choose, or whether to use an agent at all instead of a simpler approach. These come straight out of the scoping and trade-off discussions in the first Week 17 explanation.
+This matters because a real project involves many significant decisions. Examples include which vector database to use, which chunking strategy to choose, or whether to use an agent at all instead of a simpler approach. These come straight out of the scoping and trade-off discussions in the first Week 17 page.
 
 Without a written record, the reasons behind these decisions fade over time. Later, an engineer working on the system might:
 
@@ -112,6 +122,8 @@ Writing ADRs consistently throughout a project builds lasting **institutional me
 
 ## 6. Writing Implementation Guides
 
+> **In short:** Give clear steps, and say why each one matters.
+
 An implementation guide is practical, step-by-step documentation that walks a reader through setting up, configuring, or extending a deployed solution.
 
 A guide written for a customer needs to be **more careful and more explicit** than internal notes written for your own team. The customer's team usually has far less background on the solution's design than the engineer who built it. So a good guide explains not just **what** to do at each step, but **why** that step matters. Then, if something doesn't go exactly as described, the reader understands enough to troubleshoot sensibly.
@@ -130,7 +142,9 @@ A very useful habit is **testing your own guide** by asking someone unfamiliar w
 
 ## 7. Managing Technical Trade-offs
 
-The first Week 17 explanation covered identifying constraints and trade-offs during scoping. Managing technical trade-offs, here, means the ongoing communication work of helping the customer make good, informed decisions about trade-offs **throughout the whole life of a project**, not only at the start.
+> **In short:** Show the options, recommend one, and let the customer decide.
+
+The first Week 17 page covered identifying constraints and trade-offs during scoping. Managing technical trade-offs, here, means the ongoing communication work of helping the customer make good, informed decisions about trade-offs **throughout the whole life of a project**, not only at the start.
 
 This matters because trade-offs keep appearing long after scoping is done. A new requirement might come up halfway through that forces a choice between speed and accuracy. A budget might shrink, forcing an earlier decision to be revisited.
 
@@ -147,7 +161,9 @@ This reflects a principle that has run throughout this course: present the real 
 
 ## 8. Stakeholder Communication
 
-**Stakeholders** are all the people who have a stake in how a project turns out. Stakeholder communication is the skill of keeping all of them appropriately informed, and it draws on every customer-facing skill in this final week.
+> **In short:** Tell every group the same facts, in the form that suits them.
+
+**Stakeholders** are all the people who have a stake in how a project turns out. Stakeholder communication is the skill of keeping all of them appropriately informed, and it draws on every customer-facing skill in this week.
 
 A real customer project usually involves several kinds of stakeholders, each needing a different style of communication:
 
@@ -167,7 +183,9 @@ The key rule: **tailor the format and level of detail for each audience, but kee
 
 ## 9. Customer Feedback
 
-The previous explanations covered customer feedback loops during prototyping. Customer feedback, here, means the broader, ongoing practice of collecting and acting on feedback throughout the whole life of a project and the customer relationship. It builds on the AI analytics and user feedback loops ideas from Week 16, viewed through a more personal, relationship-focused lens.
+> **In short:** Welcome criticism, and show that you acted on it.
+
+The previous pages covered customer feedback loops during prototyping. Customer feedback, here, means the broader, ongoing practice of collecting and acting on feedback throughout the whole life of a project and the customer relationship. It builds on the AI analytics and user feedback loops ideas from Week 16, viewed through a more personal, relationship-focused lens.
 
 An important skill is creating a **safe space for honest, even critical, feedback**. A customer who senses that their concerns will be brushed aside or argued with will simply stop sharing them, and then you lose your best source of information about what isn't working.
 
@@ -180,7 +198,9 @@ A skilled forward deployed engineer:
 
 ## 10. Iterative Solution Improvement
 
-The second Week 17 explanation covered iterative development during early prototyping. Iterative solution improvement applies the same philosophy to a solution that is **already live** in the customer's production environment. It continues the iterative improvement themes from Week 16.
+> **In short:** Keep improving the solution after it goes live.
+
+The second Week 17 page covered iterative development during early prototyping. Iterative solution improvement applies the same philosophy to a solution that is **already live** in the customer's production environment. It continues the iterative improvement themes from Week 16.
 
 A healthy, long-term customer relationship treats a deployed solution as something that **keeps evolving**, not something that was finished the moment it went live. A skilled forward deployed engineer keeps watching how the solution performs in real use, using the AI analytics ideas from Week 16, and keeps bringing concrete improvement proposals back to the customer.
 
@@ -192,9 +212,11 @@ This ongoing care directly strengthens the relationship. A customer who sees the
 
 ## 11. Measuring Solution Impact
 
+> **In short:** Compare the results with the goal you agreed at the start, using real numbers.
+
 AI analytics was covered in Week 16 for products in general. Measuring solution impact, here, means checking, with real numbers, whether a deployed solution is delivering real value **for this specific customer**.
 
-This closes the circle that began in the first Week 17 explanation. The project started with a specific business problem and a specific definition of success. Measuring impact means going back and **honestly checking whether that goal was achieved**, using concrete numbers such as:
+This closes the circle that began in the first Week 17 page. The project started with a specific business problem and a specific definition of success. Measuring impact means going back and **honestly checking whether that goal was achieved**, using concrete numbers such as:
 
 - Support response time dropped from 4 hours to 90 minutes.
 - Manual document processing went from 20 hours a week to 5.
@@ -211,18 +233,20 @@ Measuring impact serves two important purposes:
 
 ## 12. Building Long-Term Customer Trust
 
-To close out this final explanation, and the entire seventeen-week course: long-term customer trust is the result of doing everything in this week's material well, consistently, over a long period of time.
+> **In short:** Trust grows slowly through honest, reliable work, and can be lost in a day.
+
+To close out this week: long-term customer trust is the result of doing everything in this week's material well, consistently, over a long period of time.
 
 Trust isn't built through one impressive moment. It is built gradually, through a steady pattern of:
 
-- **Honest communication** (technical communication and explaining AI systems, from the start of this explanation).
-- **Reliable execution** (production readiness and reliability, from the previous explanation).
-- **Honest handling of problems when they happen** (incident resolution and postmortems, from the previous explanation).
+- **Honest communication** (technical communication and explaining AI systems, from the start of this page).
+- **Reliable execution** (production readiness and reliability, from the previous page).
+- **Honest handling of problems when they happen** (incident resolution and postmortems, from the previous page).
 - **Ongoing care for the customer's success,** long after the initial project is delivered (iterative solution improvement, above).
 
 There's one more honest truth worth remembering: **trust takes a long time to build, but it can be lost very quickly**, sometimes through a single dishonest message or one badly handled failure.
 
-That is why every practice in this final week matters so much: honest communication, careful documentation, transparent trade-off discussions, and genuine responsiveness to feedback. These are not "soft skills" that sit separately from the real technical work. They are the **connecting tissue** that decides whether all the technical work from these seventeen weeks turns into a solution people actually use and rely on.
+That is why every practice in this week matters so much: honest communication, careful documentation, transparent trade-off discussions, and genuine responsiveness to feedback. These are not "soft skills" that sit separately from the real technical work. They are the **connecting tissue** that decides whether all the technical work from these seventeen weeks turns into a solution people actually use and rely on.
 
 ---
 
@@ -235,7 +259,7 @@ This week followed one customer project from start to finish:
 3. **Production deployment:** turn the proven idea into a reliable, secure, live system.
 4. **Customer engineering & communication:** explain it, document it, measure it, and keep improving it, building trust at every step.
 
-And this week completes the course as a whole. The first sixteen weeks gave you the technical foundation: models, RAG, agents, infrastructure, security, and fine-tuning. This final week showed how to connect that foundation to a real customer's real problem.
+This week also completes the main teaching part of the course. The first sixteen weeks gave you the technical foundation: models, RAG, agents, infrastructure, security, and fine-tuning. This week showed how to connect that foundation to a real customer's real problem.
 
 Both halves are needed:
 

@@ -22,9 +22,11 @@ Week 3 has five pages that follow a model's journey:
 
 ## 1. Machine Learning Lifecycle Overview
 
-Before diving into individual concepts, you need a mental model of the complete journey a machine learning project takes from idea to production. Most engineers new to ML think the lifecycle is: get data, train model, done. In reality, that's about 10% of the work. The full lifecycle is a continuous loop involving many disciplines, many failure modes, and many handoffs between people and systems.
+> **In short:** training a model is a small part of the job. The full lifecycle is a loop: understand the problem, prepare data, train, evaluate, deploy, monitor, and go around again.
 
-The ML lifecycle exists because machine learning projects fail in ways that regular software projects don't. A regular software feature either works or it doesn't — the logic is correct or incorrect. An ML model might produce output that's technically valid but practically useless — it compiles, it runs, it returns predictions, but those predictions are wrong in subtle ways that only show up in production under specific conditions six months after deployment. The lifecycle is the discipline of managing this complexity systematically.
+Most people new to ML think the process is: get data, train a model, done. In reality, that's a small part of the work. The full lifecycle is a loop with many steps, many people, and many places where things can go wrong.
+
+Why does ML need its own lifecycle? Because it fails differently. A normal software feature usually either works or it doesn't. An ML model can run without any error, return predictions, and still be **quietly wrong**, sometimes months after you deployed it. The lifecycle is how teams catch those problems on purpose instead of by luck.
 
 Let's walk through the phases and understand what each involves.
 
@@ -59,9 +61,11 @@ The critical insight about this lifecycle: it is a loop, not a line. You don't w
 
 ## 2. Problem Framing & Business Understanding
 
-Problem framing is the highest-leverage activity in the entire ML lifecycle, and the most underrated. A brilliant model solving the wrong problem produces zero business value. A mediocre model solving the right problem precisely can be transformative. Getting the problem right is worth spending serious time on before writing a single line of code.
+> **In short:** before writing code, agree on what decision the model will help with and how you'll know it worked.
 
-The fundamental challenge is the translation problem. Business stakeholders speak in terms of outcomes, revenues, and user experiences. ML practitioners speak in terms of objective functions, precision-recall tradeoffs, and feature distributions. These vocabularies don't naturally map to each other, and the translation between them is where critical information gets lost.
+Getting the problem right matters more than any other step, and it's the step people skip most often. A brilliant model that solves the wrong problem is worth nothing. An average model that solves the right problem can change a business.
+
+The hard part is **translation**. Business people talk about revenue, customers, and results. ML people talk about metrics, features, and models. Important details get lost between those two languages, so your job here is to translate carefully.
 
 **Defining the business objective** is the starting point. What specific business outcome are we trying to improve? Be precise. "Improve recommendations" is not a business objective — it's a wish. "Increase average revenue per user from recommendations by 15% without increasing recommendation-related support tickets above 2% of recommendation clicks" is a business objective. The precision matters because it determines what success looks like and how you'll measure it.
 
@@ -85,7 +89,9 @@ The translation involves several decisions:
 
 ## 3. Data Collection & Data Versioning
 
-Data is the foundation of machine learning. Unlike code, which you write and can reason about precisely, data is collected from the messy real world and carries all the complexity, bias, and randomness of that world. How you collect, manage, and version your data fundamentally determines what models you can build and how reliable they are.
+> **In short:** your model can only be as good as its data. Save a version of the data for every model, so you can always answer "what was this trained on?"
+
+Data is the foundation of machine learning. You write code yourself, so you know what's in it. Data comes from the messy real world, with mistakes, gaps, and bias included. How you collect and store it decides which models you can build and how far you can trust them.
 
 **Data collection** begins with identifying all potential data sources and evaluating their relevance, quality, and accessibility. Sources might include: internal databases (transaction records, user behavior logs, system events), external data (purchased third-party datasets, public datasets, web-scraped data), and data collection systems you build specifically for the project (surveys, labeling campaigns, A/B test logs).
 
@@ -111,9 +117,11 @@ For ML systems, at minimum, every model training job should record: the data sou
 
 ## 4. Data Preprocessing Pipelines
 
-Raw data is almost never in the form a model can learn from. Real-world data has missing values, inconsistent formats, outliers, scale differences across features, and encoding issues. Data preprocessing transforms raw data into clean, consistent, appropriately formatted features for model training.
+> **In short:** clean the data and turn it into numbers a model can use. Learn the cleaning rules from the training data only, save them, and use the same rules in production.
 
-The critical principle of preprocessing that's easy to get wrong: every transformation applied during training must be applied identically during inference. If you normalize a feature by subtracting the mean and dividing by standard deviation during training, the mean and standard deviation you compute on the training set must be used during inference — you don't compute new statistics on inference data. This is called the transform-fit-transform pattern: fit the transformation on training data, save the fitted parameters, apply saved parameters to both training evaluation and inference data.
+Raw data is almost never ready for a model. It has missing values, mixed formats, extreme values, and numbers on very different scales. Preprocessing fixes all of that.
+
+The most important rule: **whatever you do to the data in training, do exactly the same in production.** Suppose you scale a feature by subtracting the average and dividing by the standard deviation. You calculate that average and standard deviation **once, from the training data**, and save them. Then you use those saved numbers everywhere: on the validation set, the test set, and live requests. Never recalculate them on new data. In scikit-learn terms: call `fit` on the training data only, then `transform` on everything.
 
 **Missing value handling** is the first challenge in most real datasets. Options range from simple to sophisticated:
 
@@ -177,19 +185,21 @@ The whole thing (preprocessing plus model) is one object, so you save and deploy
 
 ## 5. Feature Engineering Fundamentals
 
-Feature engineering is the craft of creating informative input representations for your model from raw data. It's where domain knowledge, data intuition, and ML understanding combine. Good features can make a simple model outperform a complex model on poor features. In many ways, the quality of your feature engineering is more important than the model architecture you choose.
+> **In short:** a feature is one input to the model. Good features spell out the useful pattern, so the model doesn't have to discover it by itself.
 
-The goal of feature engineering is to make implicit patterns explicit. A neural network might eventually learn that "days since last purchase" is an important signal, but if you compute and provide that feature directly, you make the pattern explicit and the model learns it faster, more reliably, and with less data.
+Feature engineering means turning raw data into useful inputs for the model. This is where knowing the business helps most. Good features can make a simple model beat a complex model that has poor features.
+
+The goal is to make hidden patterns obvious. A neural network might eventually work out that "days since last purchase" matters. If you calculate it and hand it over directly, the model learns faster, needs less data, and is more reliable.
 
 **Temporal features** are among the most valuable for many business problems. Raw timestamps are rarely useful as inputs — models can't easily learn from them. But temporal features derived from timestamps often capture important patterns: day of week (0-6), hour of day (0-23), is weekend (boolean), days since last event, time since account creation, days until contract expiration, seasonality indicators. For ML systems monitoring model behavior, "time since last model update" might be a feature that helps explain prediction patterns.
 
 **Aggregation features** summarize a customer's or entity's historical behavior over different time windows. The count of purchases in the last 7 days, the average order value in the last 30 days, the maximum session length in the last 90 days. These are called "rolling window features" and are extraordinarily powerful for behavioral prediction tasks because they capture both recent behavior (short windows) and longer-term patterns (long windows). Computing these efficiently for large datasets requires careful engineering — naive implementations are prohibitively slow.
 
-**Interaction features** explicitly represent relationships between features that a model might not learn automatically. The product of "price" and "quantity" gives revenue, which might be more predictive than either individually. The ratio of "open rate" to "send count" gives the email engagement rate. Interaction features encode domain knowledge about which combinations matter.
+**Interaction features** explicitly represent relationships between features that a model might not learn automatically. The product of "price" and "quantity" gives revenue, which might be more predictive than either individually. Dividing "emails opened" by "emails sent" gives the open rate. Interaction features encode domain knowledge about which combinations matter.
 
 **Text features** require specialized engineering. Raw text strings can't be fed directly to most models. Approaches range from simple (count of words, presence of specific keywords, length in characters) to sophisticated (TF-IDF vectors that weight words by their informational value, embedding vectors from pre-trained language models that encode semantic meaning). For ML systems, error messages or log text might be features for anomaly detection models.
 
-**Feature crosses** combine multiple categorical features into a new feature. "City × Category" might create a feature representing "coffee shop in New York" that captures geographic preferences better than city and category separately. TensorFlow Feature Columns and other frameworks have built-in support for feature crosses.
+**Feature crosses** combine multiple categorical features into a new feature. "City × Category" might create a feature representing "coffee shop in New York" that captures geographic preferences better than city and category separately. Many frameworks can do this for you (Keras, for example, has a `HashedCrossing` layer).
 
 **Target leakage** is the critical mistake in feature engineering — using information that would not be available at inference time, or that is causally downstream of the target. If you're predicting whether a transaction is fraudulent and you include the feature "was this transaction reversed in the next 24 hours," you're using future information. The model learns to predict fraud perfectly on training data but fails completely in production where this feature isn't available. Detecting leakage requires understanding the causal and temporal relationships in your data.
 
@@ -201,7 +211,9 @@ The goal of feature engineering is to make implicit patterns explicit. A neural 
 
 ## 6. Training & Validation Strategies
 
-Training and validation is where your model actually learns from data and where you evaluate whether it has learned something useful. The strategies you use for splitting data, training, and validating determine whether your performance estimates are honest and whether your model generalizes to real-world inputs.
+> **In short:** split the data in three. The model learns from the training set, you make choices with the validation set, and you open the test set once, at the very end.
+
+How you split your data decides whether your results are honest. A score measured on data the model has already seen tells you almost nothing about how it will do in the real world.
 
 **Train/validation/test splitting** is the foundation of honest model evaluation. You split your data into three sets with distinct roles:
 
@@ -233,7 +245,7 @@ For time series data, standard random splits are invalid — you'd be predicting
 
 **Stratified splitting** ensures that class proportions are maintained in each split. For imbalanced classification problems (1% positive examples), a random split might put all positive examples in training or validation. Stratified splitting ensures that each split has approximately 1% positives, giving you reliable performance estimates.
 
-**Hyperparameter tuning** is the process of finding the values of model parameters that aren't learned from data — learning rate, regularization strength, tree depth, number of layers. Methods range from simple to sophisticated:
+**Hyperparameter tuning** is the process of finding good values for the settings **you** choose before training, because the model doesn't learn them from data — learning rate, regularization strength, tree depth, number of layers. Methods range from simple to sophisticated:
 
 Grid search exhaustively tries all combinations of a predefined set of hyperparameter values. Reliable but computationally expensive — the search space grows exponentially with the number of hyperparameters.
 
@@ -247,7 +259,9 @@ Bayesian optimization builds a probabilistic model of the relationship between h
 
 ## 7. Model Evaluation Metrics
 
-The choice of evaluation metric is one of the most consequential decisions in ML — it determines what you optimize for and whether the optimization aligns with business objectives. The wrong metric leads to models that score well on paper but fail in production.
+> **In short:** pick the metric that matches the cost of being wrong. Accuracy alone can fool you, especially when one class is rare.
+
+The metric you choose decides what your model gets good at. With the wrong metric, a model can score well on paper and still fail in real life.
 
 **Classification metrics** — for problems predicting discrete categories.
 
@@ -300,9 +314,11 @@ For object detection: mAP (mean Average Precision) measures both detection accur
 
 ## 8. Overfitting & Underfitting Concepts
 
-Overfitting and underfitting represent the two ways a model can fail to generalize — to make accurate predictions on data it hasn't seen during training. Understanding these concepts and their remedies is fundamental to building models that actually work in production.
+> **In short:** overfitting is memorizing the answers. Underfitting is not learning enough. You want the middle: a model that understands the pattern.
 
-**The generalization problem** is the central challenge of supervised machine learning. Your model trains on a finite sample of data and must generalize to the infinite space of possible inputs it might encounter in production. The training data is not the thing you care about — it's just a proxy for the real distribution of inputs your model will see. The model that memorizes training data perfectly but fails on new data is completely useless.
+A model can fail on new data in two ways: it learned too much detail (overfitting), or too little (underfitting). Once you can tell which one you have, the fix is usually clear.
+
+**The generalization problem** is the main challenge. Your model trains on a limited set of examples but must handle inputs it has never seen. Think of a student who memorizes past exam papers word for word: full marks on those papers, lost on a new question. A model that memorizes its training data is just as useless in production.
 
 **Underfitting** occurs when the model is too simple to capture the underlying patterns in the data. An underfitted model performs poorly on both training data and validation data — it hasn't learned enough from the training data to make accurate predictions on anything. 
 
@@ -348,9 +364,11 @@ A quick way to diagnose which problem you have:
 
 ## 9. Experiment Tracking Concepts
 
-Experimentation is the heart of ML development. You run many experiments trying different approaches — different model architectures, different hyperparameters, different feature combinations, different preprocessing strategies — and you need to compare results, reproduce successful runs, and understand what changed between experiments that performed differently.
+> **In short:** write down every experiment automatically: the settings, the data version, and the result. Your memory won't keep up after the tenth run.
 
-Without experiment tracking, ML experimentation is chaotic. You have notebooks with results for each experiment, and after 50 experiments, you can't remember which one used which hyperparameters, which dataset version, which preprocessing approach. You can't reproduce the best result because you didn't write down exactly what you did. You accidentally delete the notebook with your best model. Six months later, when a colleague asks why you made a specific architectural choice, you have no record.
+Building a model means trying many things: different models, settings, features, and cleaning steps. You need to compare those tries, repeat the good ones, and see what changed between them.
+
+Without tracking, this becomes chaos. After 50 experiments, you can't remember which one used which settings or data. You can't repeat your best result because you never wrote down exactly what you did. Six months later, a colleague asks why you made a certain choice, and there's no record.
 
 Experiment tracking is the discipline of systematically recording everything about each experiment run so that results are reproducible, comparable, and searchable.
 
@@ -380,9 +398,11 @@ System metrics — GPU utilization, memory usage, training time. These help you 
 
 ## 10. Reproducibility in ML
 
-Reproducibility means being able to recreate a result exactly — given the same conditions, running the same experiment twice produces the same outcome. In traditional software, reproducibility is largely taken for granted. In ML, achieving it requires deliberate effort because ML has many sources of randomness and environmental variability.
+> **In short:** same code + same data + same settings + same environment should give the same result. Save all four.
 
-Why reproducibility matters: you run an experiment and get a promising result. You want to build on it, improve it, or share it with a colleague. If you can't reproduce the result, you can't be sure whether subsequent changes are actual improvements or just different random outcomes. Reproducibility is the foundation of scientific progress in ML.
+Reproducibility means you can run the same experiment again and get the same result. Normal software mostly gives you this for free. ML doesn't, because it uses randomness in many places (shuffling data, starting weights) and is sensitive to library versions and hardware.
+
+Why it matters: suppose you get a promising result and want to improve it. If you can't reproduce it, you can't tell whether your next change really helped or you just got lucky.
 
 **Sources of non-reproducibility** in ML:
 
@@ -420,7 +440,9 @@ Distributed training non-determinism — gradient aggregation across multiple GP
 
 ## 11. Model Artifact Management
 
-A model artifact is everything produced by a training run that's needed to make predictions — the model weights, the preprocessing pipeline, configuration files, and metadata. Managing these artifacts systematically is essential for production ML systems.
+> **In short:** save everything needed to make a prediction, not just the model file, and keep it all in one organized place.
+
+A model **artifact** is anything a training run produces that you need later: the model weights, the preprocessing steps, the config files, and the notes about them.
 
 The simplest approach to artifact management — saving models to files and putting them in a shared folder — works for individual experimentation but breaks down quickly in team and production settings. Who saved what where? Which version is in production? Can I reproduce the training that created this artifact? Where's the preprocessing pipeline for this model?
 
@@ -458,9 +480,11 @@ A model registry (MLflow Model Registry, SageMaker Model Registry, Vertex AI Mod
 
 ## 12. ML Metadata Management
 
-ML metadata is information about your ML artifacts and processes — not the data or model weights themselves, but information about them. Metadata management is what makes your ML system searchable, auditable, and governable.
+> **In short:** metadata is the label on the box: what's inside, who made it, when, and from what.
 
-The scale of metadata in an active ML organization is significant. A team running 10 experiments per day over a year generates 3,650 experiment runs. Each run has associated datasets, preprocessing pipelines, hyperparameter configurations, evaluation metrics, model artifacts, and deployment records. Metadata management is how you make this information useful rather than overwhelming.
+ML metadata is information **about** your models and data, not the models and data themselves. It lets you search, audit, and explain your ML system.
+
+It adds up quickly. A team running 10 experiments a day creates 3,650 runs in a year, each with its own data, settings, metrics, and model files. Good metadata lets you find the one you need.
 
 **Types of ML metadata:**
 
@@ -492,6 +516,8 @@ Use a model registry with rich metadata support. MLflow, Weights & Biases, and S
 
 ## 13. MLflow Tracking & Registry
 
+> **In short:** MLflow is a lab notebook that fills itself in. **Tracking** records your experiments. The **Registry** records which model version is the official one.
+
 MLflow is the most widely adopted open-source platform for ML experiment tracking and model management. It's built from loosely coupled components that can be used independently: Tracking (experiment tracking), Models (a standard model format), Model Registry (model lifecycle management), and Projects (packaging ML code). Newer versions (MLflow 3) also add tracing and evaluation for LLM applications, which you'll meet in Week 10. We'll focus on Tracking and Registry because they're where most of the day-to-day value lives.
 
 You can try everything below locally: `pip install mlflow`, run your script, then start the UI with `mlflow ui` and open `http://localhost:5000`.
@@ -522,12 +548,12 @@ with mlflow.start_run(run_name="rf-depth20-estimators200"):
     model = RandomForestClassifier(**params)
     model.fit(X_train, y_train)
     
-    # Log metrics
-    y_pred = model.predict(X_test)
-    y_prob = model.predict_proba(X_test)[:, 1]
+    # Log metrics (compare runs on the VALIDATION set; keep the test set for the very end)
+    y_pred = model.predict(X_val)
+    y_prob = model.predict_proba(X_val)[:, 1]
     
-    mlflow.log_metric("accuracy", accuracy_score(y_test, y_pred))
-    mlflow.log_metric("auc_roc", roc_auc_score(y_test, y_prob))
+    mlflow.log_metric("val_accuracy", accuracy_score(y_val, y_pred))
+    mlflow.log_metric("val_auc_roc", roc_auc_score(y_val, y_prob))
     mlflow.log_metric("training_samples", len(X_train))
     
     # For models that train in epochs (e.g. neural networks), log a metric
@@ -544,7 +570,7 @@ with mlflow.start_run(run_name="rf-depth20-estimators200"):
         input_example=X_train.iloc[:5]
     )
     
-    # Log additional artifacts
+    # Log additional artifacts (files your script has already saved to disk)
     mlflow.log_artifact("feature_importance.png")
     mlflow.log_artifact("preprocessing_pipeline.pkl")
     mlflow.log_dict({"feature_names": list(X_train.columns)}, "features.json")
@@ -610,13 +636,15 @@ production_model = mlflow.pyfunc.load_model("models:/fraud-detection-model@champ
 
 ## 14. DVC for Data Version Control
 
-DVC (Data Version Control) addresses the problem that Git is excellent for versioning code but completely unsuitable for versioning large data files and model artifacts. Git stores file content in its object store — adding a 10GB training dataset to Git is impractical and would make repository operations unbearably slow.
+> **In short:** Git is for code, DVC is for big files. Git keeps a tiny "receipt" for each dataset, and DVC uses the receipt to fetch the real file.
 
-DVC extends Git with the ability to version large files, datasets, and model artifacts. The key insight is that DVC stores the actual large files outside Git (in S3, GCS, Azure Blob, or other storage) while storing small metadata files inside Git that describe the large files. You commit the metadata to Git and push the large files to your configured remote storage. To reproduce any historical version, Git gives you the metadata and DVC fetches the corresponding large files from remote storage.
+Git is great for code but bad for large files. Adding a 10GB dataset to Git would make the repository painfully slow for everyone. DVC (Data Version Control) solves this.
+
+With DVC, the large files live outside Git (in S3, GCS, or Azure Blob). Git stores only a small text file describing each one. To go back to an old version, Git gives you the small file from that time, and DVC uses it to download the matching data.
 
 **Core DVC concepts:**
 
-DVC tracks files by content hash. When you add a file to DVC tracking, it computes a content hash of the file, creates a `.dvc` metadata file containing that hash (and the remote storage path), and stores the actual file in your configured remote storage. The `.dvc` file goes into Git.
+DVC identifies each file by a **hash**: a short fingerprint calculated from its contents. When you run `dvc add`, DVC calculates the hash, writes it into a small `.dvc` file (with the file's size and name), and keeps a copy of the data in a local cache. `dvc push` then uploads that copy to your remote storage. The `.dvc` file goes into Git.
 
 ```bash
 # Initialize DVC in a Git repository
@@ -630,10 +658,10 @@ git commit .dvc/config -m "Configure DVC remote"
 
 # Add a dataset to DVC tracking
 dvc add data/training_dataset.csv
-# Creates data/training_dataset.csv.dvc and adds data/training_dataset.csv to .gitignore
+# Creates data/training_dataset.csv.dvc and adds data/training_dataset.csv to data/.gitignore
 
 # Commit the metadata file to Git
-git add data/training_dataset.csv.dvc .gitignore
+git add data/training_dataset.csv.dvc data/.gitignore
 git commit -m "Add training dataset v1"
 
 # Push the actual data to remote storage
@@ -678,13 +706,15 @@ stages:
 
 Running `dvc repro` executes the pipeline stages in order, skipping any stage whose inputs haven't changed (smart caching). Running it again with the same inputs and code immediately returns cached results without rerunning anything.
 
-**DVC and MLflow together** — these tools are complementary, not competing. DVC handles data and pipeline versioning. MLflow handles experiment tracking and model registry. In a mature ML workflow, you use both: DVC manages data versions and the training pipeline DAG, MLflow logs the hyperparameters and metrics for each run, and both metadata pieces are linked by storing the DVC data version as an MLflow tag and the MLflow run ID as a DVC metric.
+**DVC and MLflow together** — these tools work as a team. DVC versions your data and pipeline steps. MLflow records the settings and results of each run and keeps the model registry. To connect them, save the data version (for example, the Git commit that holds the `.dvc` file) as a tag on the MLflow run. Then for any model, you can find the exact data behind it.
 
 **DVC for model versioning** — while MLflow Registry is the primary model registry for most teams, DVC can also version model artifacts through its pipeline output tracking. For teams that are more Git-centric and want model versioning alongside code versioning without a separate service, DVC provides a simpler alternative.
 
 ---
 
 ## 15. Model Versioning Strategies
+
+> **In short:** give every trained model a version number, keep the old ones, and always know which one is live. That's what makes a rollback possible.
 
 Model versioning is the practice of tracking different versions of models in a structured way that supports the full production lifecycle — development, staging, production, rollback, and retirement. Without versioning, you have confusion about what's deployed, no ability to roll back, and no history of how models evolved.
 

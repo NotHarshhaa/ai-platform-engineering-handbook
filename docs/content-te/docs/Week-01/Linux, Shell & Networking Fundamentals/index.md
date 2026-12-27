@@ -84,7 +84,7 @@ du -sh * | sort -h          # ఏ folder ఎక్కువ space తింట�
 **Process** అంటే run అవుతున్న program. ప్రతి process కి ఒక number ఉంటుంది. దాన్ని **PID** అంటారు:
 
 ```bash
-ps aux | grep uvicorn       # ఇది run అవుతోందా?
+pgrep -af uvicorn           # ఇది run అవుతోందా? (PID, command చూపిస్తుంది)
 top                         # CPU, memory ఎంత వాడుతున్నాయో live గా చూపించు (htop ఇంకా బాగుంటుంది)
 kill 4512                   # "దయచేసి ఆగు" అని చెప్పు (SIGTERM)
 kill -9 4512                # బలవంతంగా ఆపు (SIGKILL). వేరే దారి లేనప్పుడే వాడండి, సర్దుకునే టైమ్ కూడా ఇవ్వదు
@@ -218,6 +218,13 @@ done
 
 echo "Not healthy after $attempts attempts" >&2
 exit 1
+```
+
+దీన్ని `wait-healthy.sh` అనే file లో save చేయండి. ఒక్కసారి run చేయడానికి permission ఇస్తే, తర్వాత ఎప్పుడైనా వాడుకోవచ్చు:
+
+```bash
+chmod +x wait-healthy.sh
+./wait-healthy.sh http://localhost:8000/health 20
 ```
 
 Fail అయితే చివర్లో `exit 1` ఇస్తోంది కదా, అది చూసి CI pipeline కూడా ఆగిపోతుంది.

@@ -27,6 +27,8 @@ telugu: true
 
 ## 1. End-to-End Agentic System Design {#1-end-to-end-agentic-system-design}
 
+> **ఒక్క మాటలో:** ఆరు నిర్ణయాలు ముందే తీసుకోండి: goal, tools, information, control flow, మనిషి అనుమతి, feedback.
+
 మిగతావన్నిటినీ నిర్ణయించే ఆరు design నిర్ణయాలు ఉన్నాయి. ముందే, ఆలోచించి తీసుకోండి.
 
 **1. లక్ష్యం హద్దు.** Agent ఏం చేయాలో ఖచ్చితంగా నిర్ణయించండి, ఏం చేయ**కూడదో** కూడా అంతే ముఖ్యం. చాలా teams పెద్ద తప్పులు చేసేది ఇక్కడే.
@@ -66,6 +68,8 @@ telugu: true
 
 ## 2. Production Deployment {#2-production-deployment}
 
+> **ఒక్క మాటలో:** ముందు fake systems తో test చేయండి, తర్వాత కొద్దిమంది users కి ఇవ్వండి. Prompts కి code లాగే versions పెట్టండి.
+
 **Environments తేడా.** మామూలు software కి dev, staging, production environments ఎక్కువగా size లో తేడా. Agents కి **agent ఏం తాకగలదు** అనే తేడా కూడా కావాలి:
 
 | Environment | Agent tools దేనికి కలుస్తాయి? |
@@ -95,6 +99,8 @@ telugu: true
 ---
 
 ## 3. Scalability {#3-scalability}
+
+> **ఒక్క మాటలో:** పొడవైన agent sessions ఖర్చు వేగంగా పెరుగుతుంది. State ని safe గా దాచి, context ని చిన్నగా ఉంచండి.
 
 Scalability అంటే users, ఒకేసారి నడిచే sessions, పనుల కష్టం, data అన్నీ పెరిగినా system బాగా పనిచేస్తూ ఉండటం. Agents ఎక్కువ state పట్టుకుంటాయి, ఎక్కువసేపు నడుస్తాయి, resources ని ఒకేలా వాడవు, అందుకే ఇంకా కష్టం.
 
@@ -139,6 +145,8 @@ async def gather_incident_context():
 
 ## 4. Reliability {#4-reliability}
 
+> **ఒక్క మాటలో:** గెలుపు అంటే ఏంటో చెప్పండి, చాలాసార్లు test చేయండి, "ఇది నా వల్ల కాదు" అని చెప్పడానికి agent కి అవకాశం ఇవ్వండి.
+
 Reliability అంటే system చేయాల్సింది, చేయాల్సిన తీరులో, ఊహించగల performance తో ప్రతిసారీ చేయడం.
 
 **పని పూర్తి చేసే శాతం.** మామూలు functions కి success అవును లేదా కాదు. Agents కి మధ్యలో చాలా ఉన్నాయి. Agent:
@@ -153,7 +161,7 @@ Reliability కొలవాలంటే, ముందు ఒక్కో రక�
 
 **ఒకేలా ప్రవర్తించడం.** అదే పని రెండుసార్లు ఇస్తే agent వేరు వేరు దారులు పట్టొచ్చు. కొంచెం తేడా పర్వాలేదు, మరీ ఎక్కువైతే నమ్మకం పోతుంది, test చేయడం కష్టం. తగ్గించడానికి:
 
-- తక్కువ **temperature** వాడండి (model output ఎంత random గా ఉండాలో చెప్పే setting),
+- తక్కువ **temperature** వాడండి (model output ఎంత random గా ఉండాలో చెప్పే setting). మీ model లో ఆ setting ఉంటేనే. కొన్ని కొత్త models దాన్ని ఒప్పుకోవు, అప్పుడు మిగతా రెండిటి మీద ఆధారపడండి,
 - ఏ దారులు పట్టొచ్చో కుదించే గట్టి system prompts రాయండి,
 - ఎన్ని రకాలుగా ప్రవర్తిస్తుందో చూడటానికి చాలా runs మీద test చేయండి.
 
@@ -186,6 +194,8 @@ Agent కి తగలగల ఒక్కో రకం హద్దుకీ ఈ
 
 ## 5. Fault Tolerance {#5-fault-tolerance}
 
+> **ఒక్క మాటలో:** Progress save చేయండి, అదే పని రెండుసార్లు జరిగినా నష్టం లేకుండా చూడండి, ఏదైనా పాడైతే మళ్లీ మళ్లీ ప్రయత్నించడం ఆపండి.
+
 Fault tolerance అంటే భాగాలు విరిగినా పనిచేస్తూ ఉండటం, లేదా కట్టడిగా, మళ్లీ కోలుకోగలిగేలా fail అవ్వడం. Agents పనులు తరచుగా పొడవైనవి, మొదటి నుంచి మళ్లీ మొదలుపెట్టలేనివి కాబట్టి ఇది చాలా ముఖ్యం.
 
 **Checkpoint, resume.** Progress ని తరచుగా save చేయండి, crash అయిన పని ఆగిన చోటి నుంచే కొనసాగేలా, video game లో save point లాగా. 20 లో step 7 దగ్గర crash అయితే step 7 నుంచి మొదలవ్వాలి, step 1 నుంచి కాదు. నిర్ణయించాల్సినవి:
@@ -216,6 +226,8 @@ Lift button లాంటిది: పదిసార్లు నొక్క�
 
 ## 6. AI Disaster Recovery {#6-ai-disaster-recovery}
 
+> **ఒక్క మాటలో:** Model పాడవడం, attack, quality మెల్లగా తగ్గడం, memory పోవడం: ఇవి జరగక ముందే సిద్ధంగా ఉండండి.
+
 మామూలు disaster recovery (DR) అంటే infrastructure failures తర్వాత మళ్లీ online కి రావడం: data center పడిపోతే backup కి మారతారు. AI disaster recovery లో అది ఉంటుంది, **దానితో పాటు** AI కే ప్రత్యేకమైన ప్రమాదాలు:
 
 **Model rollback.** కొత్త model, లేదా fine-tuned version, చెడ్డ, safe కాని, చాలా వేరైన జవాబులు ఇవ్వడం మొదలుపెట్టింది. తొందరగా వెనక్కి మారాలి. అంటే పాత version ని సిద్ధంగా ఉంచాలి, versions మార్చడానికి సింపుల్ దారి ఉండాలి, సమస్యని తొందరగా పట్టుకునే monitoring ఉండాలి. Hosted API models కి మామూలుగా సులువు (పిలిచే model పేరు మార్చడం). Self-hosted models కి కష్టం, weights, serving infrastructure ఒకదానికొకటి ముడిపడి ఉంటాయి (Week 13).
@@ -245,6 +257,8 @@ Lift button లాంటిది: పదిసార్లు నొక్క�
 
 ## 7. High Availability {#7-high-availability}
 
+> **ఒక్క మాటలో:** Model కి, data కి, tools కి రెండో దారి పెట్టుకోండి. అప్పుడు ఒక్కటి పాడైతే అంతా ఆగదు.
+
 High availability (HA) అంటే ఒక్కో భాగం fail అయినా system లేచే ఉండటం. Web services కి వాడే మామూలు HA పద్ధతులు ఇక్కడ కూడా: load balancer వెనక చాలా copies, automatic failover, ఒకే చోట ఆధారపడకపోవడం. Agents కొన్ని ప్రత్యేక సవాళ్లు కలుపుతాయి.
 
 **Model provider అందుబాటు.** ఒకే provider వాడితే **మీ uptime వాళ్ల uptime ని దాటలేదు**. వాళ్లు పడిపోతే ప్రతి agent పడిపోతుంది. దారులు:
@@ -268,6 +282,8 @@ Providers మధ్య మారడం వినిపించినంత స�
 ---
 
 ## 8. AI Architecture Reviews {#8-ai-architecture-reviews}
+
+> **ఒక్క మాటలో:** Launch కి ముందు ఒక checklist చూడండి: safety, failures, privacy, ఖర్చు, monitoring.
 
 **AI architecture review** అంటే production కి ముందు (లేదా మధ్యలో) AI system design ని ఒక పద్ధతిలో చూడటం. మామూలు software architecture review లాంటిదే, AI కి ప్రత్యేకమైన ప్రశ్నలు అదనం. మీరు నిజంగా వాడుకోగల checklist:
 
@@ -314,6 +330,8 @@ Providers మధ్య మారడం వినిపించినంత స�
 
 ## 9. Capstone Project {#9-capstone-project}
 
+> **ఒక్క మాటలో:** కొలవగల goals తో, ఒక చిన్న project ని మొదటి నుంచి చివరి దాకా కట్టండి.
+
 Capstone project లో ఇవన్నీ కలిపి నిజమైనది ఒకటి **కడతారు**. "దాని గురించి చదివా" ని "చేశా" గా మారుస్తుంది. Swimming గురించి చదవడానికి, నీళ్లలో దూకడానికి ఉన్న తేడా అది.
 
 ఎందుకు విలువైనది?
@@ -346,6 +364,8 @@ Capstone project లో ఇవన్నీ కలిపి నిజమైనద
 ---
 
 ## 10. Portfolio Preparation {#10-portfolio-preparation}
+
+> **ఒక్క మాటలో:** నిజమైన projects చూపించండి, మీ ఎంపికలు ఎందుకో చెప్పండి, మంచి README రాయండి.
 
 Portfolio మీరు ఏం కట్టారో, మీకు ఏం తెలుసో, ఏం చేయగలరో చూపిస్తుంది. (Week 5 లో career planning ఇంకా విస్తారంగా చూశాం. ఇక్కడ AI, agents పనిని ఎలా చూపించాలి అనేది.)
 
@@ -400,7 +420,7 @@ README ఒక్క line ఉన్నందుకే చాలా మంచి p
 | **Design** | ఈ agent సరిగ్గా ఏం చేయాలి, ఏం చేయకూడదు? | లక్ష్యం హద్దు, tools జాబితా, human-in-the-loop, feedback loop |
 | **Deployment** | Safe గా ఎలా release చేయాలి? | Environments తేడా, మనుషులు చూసే canary, versions ఉన్న prompts |
 | **Scalability** | 100× users తో పనిచేస్తుందా? | అందరి state store, context చూసుకోవడం, ఒకేసారి tools, ఖర్చు లెక్కలు |
-| **Reliability** | ప్రతిసారీ సరైన పని చేస్తుందా? | స్పష్టమైన గెలుపు rules, తక్కువ temperature, graceful degradation |
+| **Reliability** | ప్రతిసారీ సరైన పని చేస్తుందా? | స్పష్టమైన గెలుపు rules, చిన్న స్పష్టమైన prompts, మళ్లీ మళ్లీ tests, graceful degradation |
 | **Fault tolerance** | పని మధ్యలో ఒక భాగం విరిగితే? | Checkpoints, idempotency, circuit breakers, compensation |
 | **Disaster recovery** | పెద్ద failures నుంచి ఎలా కోలుకోవాలి? | Model rollback, injection plan, memory backups |
 | **High availability** | Dependencies పడిపోయినా లేచి ఉంటుందా? | Providers మధ్య failover, critical, enhancement tools |

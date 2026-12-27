@@ -39,6 +39,8 @@ Kubernetes ని **airport control tower** లా అనుకోండి. వ
 
 ## 1. Kubernetes మొత్తం ఎలా పనిచేస్తుంది? {#1-kubernetes-architecture-overview}
 
+> **ఒక్క మాటలో:** మీకు ఏం కావాలో చెప్తారు ("ఈ app 5 copies"). Kubernetes అది చేసి పెడుతుంది, machines పాడైనా అలాగే ఉంచుతుంది.
+
 ఒక్కో part చూసే ముందు, మొత్తం picture అర్థం చేసుకుందాం. అప్పుడు మిగతావన్నీ సులువు.
 
 మీకు వందల branches ఉన్న restaurant chain ఉంది అనుకోండి. ప్రతి branch కి staff కావాలి, సరుకులు కావాలి. ప్రతి చోటికీ మీరే phone చేసి కనుక్కోవడం కుదరదు. అందుకే ఒక manager ని పెడతారు. ఎక్కడైనా staff రాకపోతే, మీకు చెప్పకముందే ఇంకొకరిని పంపేస్తారు. Containers కి ఆ manager ఏ Kubernetes.
@@ -59,6 +61,8 @@ ML కి Kubernetes ఎందుకు? GPU కావాల్సిన trainin
 ---
 
 ## 2. Control Plane లో ఏమేం ఉంటాయి? {#2-control-plane-components}
+
+> **ఒక్క మాటలో:** Control plane అంటే cluster office. **API server** reception, **etcd** files బీరువా, **scheduler** పనులు పంచుతుంది, **controllers** అన్నీ సరిగ్గా ఉన్నాయా అని ఎప్పుడూ చూస్తుంటాయి.
 
 Control plane అంటే Kubernetes brain. Production లో ఇది విడిగా, సొంత machines మీద ఉంటుంది. ఇది ఆగిపోయినా, అప్పటికే run అవుతున్న containers నడుస్తూనే ఉంటాయి. కానీ కొత్త మార్పులు చేయలేం, పాడైనవి automatic గా బాగవ్వవు.
 
@@ -83,21 +87,25 @@ AC thermostat లాంటిది. 24 degrees పెడితే, room వే�
 
 ## 3. Worker Node లో ఏమేం ఉంటాయి? {#3-worker-node-components}
 
+> **ఒక్క మాటలో:** ప్రతి worker node లో **kubelet** site మేస్త్రి, **container runtime** అసలు కట్టే పని చేస్తుంది, **kube-proxy**, **CNI plugin** phone lines కలుపుతాయి.
+
 మీ containers నిజంగా run అయ్యే machines ఇవే. ప్రతి node లో ఈ parts ఉంటాయి.
 
 **kubelet**: ప్రతి node లో ఉండే supervisor. "ఈ node కి కొత్త Pod వచ్చిందా?" అని API server ని చూస్తూ ఉంటుంది. వస్తే container runtime కి start చేయమని చెప్తుంది. తర్వాత health చూస్తుంది, probes run చేస్తుంది, పరిస్థితి ఎలా ఉందో చెప్తూ ఉంటుంది. Container పాడైతే restart చేస్తుంది. Kubelet నుంచే మాట రాకపోతే (machine పోయిందేమో), control plane ఆ node ని NotReady అని గుర్తు పెట్టి, కాసేపటికి దాని Pods ని వేరే nodes కి మారుస్తుంది.
 
 **Container runtime**: నిజంగా images download చేసి containers నడిపేది. ఎక్కువగా వాడేది **containerd** (EKS, GKE, AKS లో ఇదే). ఒకప్పుడు Docker వాడేవాళ్లు, version 1.24 నుంచి Kubernetes లో built-in Docker support ("dockershim") తీసేశారు. దీనివల్ల భయపడాల్సింది ఏమీ లేదు. Docker తో **build** చేసిన images containerd మీద బ్రహ్మాండంగా నడుస్తాయి, ఎందుకంటే రెండూ OCI అనే ఒకే standard వాడతాయి.
 
-**kube-proxy**: Service కి వచ్చిన traffic సరైన Pod కి వెళ్లేలా ప్రతి node లో network rules పెడుతుంది (iptables లేదా IPVS). ఆ Pod అదే node లో ఉండొచ్చు, వేరే node లో ఉండొచ్చు. ఇప్పుడు కొన్ని clusters లో Cilium లాంటి eBPF tools దీని పని ఇంకా fast గా చేస్తున్నాయి.
+**kube-proxy**: Service కి వచ్చిన traffic సరైన Pod కి వెళ్లేలా ప్రతి node లో network rules పెడుతుంది (iptables, లేదా కొత్త nftables). ఆ Pod అదే node లో ఉండొచ్చు, వేరే node లో ఉండొచ్చు. ఇప్పుడు కొన్ని clusters లో Cilium లాంటి eBPF tools దీని పని ఇంకా fast గా చేస్తున్నాయి.
 
-**CNI plugin**: Pods మధ్య network. ప్రతి Pod కి సొంత IP ఇస్తుంది. వేరే వేరే nodes లో ఉన్నా Pods నేరుగా మాట్లాడుకునేలా చేస్తుంది. Calico, Cilium, Flannel, Weave ఇలాంటివి. ఏది ఎంచుకుంటారనేది ముఖ్యం: Calico, Cilium లో NetworkPolicy (ఎవరు ఎవరితో మాట్లాడొచ్చు అనే rules) పనిచేస్తుంది, Flannel ఒక్కదానితో పనిచేయదు.
+**CNI plugin**: Pods మధ్య network. ప్రతి Pod కి సొంత IP ఇస్తుంది. వేరే వేరే nodes లో ఉన్నా Pods నేరుగా మాట్లాడుకునేలా చేస్తుంది. Calico, Cilium, Flannel ఇలాంటివి. ఏది ఎంచుకుంటారనేది ముఖ్యం: Calico, Cilium లో NetworkPolicy (ఎవరు ఎవరితో మాట్లాడొచ్చు అనే rules) పనిచేస్తుంది, Flannel ఒక్కదానితో పనిచేయదు.
 
 **Resources చూసుకోవడం:** మీరు పెట్టిన CPU, memory limits ని kubelet cgroups తో అమలు చేస్తుంది. GPU లాంటి ప్రత్యేకమైన hardware ని containers కి ఇవ్వడానికి **device plugin** వాడుతుంది.
 
 ---
 
 ## 4. Pod జీవితం {#4-pod-lifecycle}
+
+> **ఒక్క మాటలో:** Pod అంటే మీ container చుట్టూ ఉన్న చిన్న కవర్. అది ఏ దశలో ఉందో, ఏం తప్పు జరిగిందో STATUS column చాలావరకు చెప్తుంది.
 
 Kubernetes లో అన్నిటికంటే చిన్న unit container కాదు, **Pod**. Pod అంటే ఒకటి లేదా ఎక్కువ containers ఉన్న ఒక group. అవన్నీ ఒకే node మీద, ఒకే IP తో ఉంటాయి, storage కూడా పంచుకోగలవు. ఒకే ఇంట్లో ఉండే వాళ్లలా, ఒకరితో ఒకరు `localhost` తో మాట్లాడుకుంటారు. ఎక్కువగా ఒక Pod లో ఒకటే app container ఉంటుంది. కొన్నిసార్లు పక్కన ఒక helper container కూడా ఉంటుంది (logs పంపేది, metrics ఇచ్చేది). దాన్ని **sidecar** అంటారు.
 
@@ -136,6 +144,8 @@ Kubernetes లో అన్నిటికంటే చిన్న unit contain
 ---
 
 ## 5. Deployments & ReplicaSets {#5-deployments--replicasets}
+
+> **ఒక్క మాటలో:** మీరు రాసేది **Deployment**. అది **ReplicaSet** ని చేస్తుంది, అది సరైన సంఖ్యలో **Pods** ని నడుపుతుంది. మీరు మార్చేది ఎప్పుడూ Deployment నే.
 
 నిజానికి మనం Pods ని నేరుగా తయారుచేయం. **Deployment** తయారుచేస్తాం. అది **ReplicaSet** ని చేస్తుంది, ReplicaSet **Pods** ని చేస్తుంది. Manager → supervisor → పనివాళ్లు లాగా.
 
@@ -191,6 +201,8 @@ spec:
 
 ## 6. Services & వాటి రకాలు {#6-services--service-types}
 
+> **ఒక్క మాటలో:** Pods వస్తాయి, పోతాయి, వాటి IP లు మారతాయి. Service అంటే ఎప్పుడూ మారని phone number, పనిచేసే Pod కే కలుపుతుంది.
+
 Pods వస్తూ పోతూ ఉంటాయి. పడిపోతాయి, వేరే node కి మారతాయి, update లో మారిపోతాయి. ప్రతి కొత్త Pod కి కొత్త IP. మరి మీ frontend, model server ని ఎలా చేరుకోవాలి?
 
 **Service** దీనికి జవాబు. ఇది కంపెనీ reception phone number లాంటిది. లోపల staff మారినా number మారదు. Service కి మారని ఒక IP (ClusterIP), మారని ఒక పేరు (DNS name) ఉంటాయి. అక్కడికి వచ్చిన traffic ని బాగున్న Pods కి పంచుతుంది.
@@ -236,6 +248,8 @@ spec:
 ---
 
 ## 7. ConfigMaps & Secrets {#7-configmaps--secrets}
+
+> **ఒక్క మాటలో:** Settings ని image బయట ఉంచండి. మామూలువి **ConfigMap** లో, passwords **Secret** లో.
 
 App కి settings కావాలి: database పేరు, log level, API address. వీటిని image లో రాసేస్తే, ఒక్క setting మారినా image మళ్లీ build చేసి deploy చేయాలి. అందుకే settings ని బయట ఉంచి, run అయ్యేటప్పుడు ఇస్తాం. దానికే ConfigMaps, Secrets.
 
@@ -316,6 +330,8 @@ echo 'c3VwZXJzZWNyZXQ=' | base64 --decode   # prints: supersecret  (anyone can d
 
 ## 8. Resource Requests & Limits {#8-resource-requests--limits}
 
+> **ఒక్క మాటలో:** **Request** అంటే మీరు reserve చేసుకునేది. **Limit** అంటే అంతకంటే ఎక్కువ వాడకూడనిది.
+
 Production లో చాలా ముఖ్యమైనది, చాలామంది తప్పు చేసేది ఇదే. ప్రతి container కి రెండు చెప్పాలి: ఎంత కావాలి (**requests**), మహా అయితే ఎంత వాడొచ్చు (**limits**).
 
 **Requests**: Scheduler ఇది చూసే node ఎంచుకుంటుంది. ఇది ఒక reservation. 4 CPUs అడిగి మీ container ఖాళీగా ఉన్నా, ఆ 4 CPUs వేరే Pods కి reserve అవ్వవు.
@@ -358,7 +374,7 @@ resources:
 - **Memory limit ఎప్పుడూ పెట్టండి**, చాలాసార్లు request తో సమానంగా. ఒకసారి ఇచ్చిన memory ని వెనక్కి తీసుకోలేం కదా.
 - **CPU limit పెట్టాలా వద్దా** అనే దాని మీద అందరూ ఒప్పుకోరు. Node లో CPU ఖాళీగా ఉన్నా limit వల్ల slow అవ్వొచ్చు. అందుకే fast గా జవాబు ఇవ్వాల్సిన services కి చాలామంది request పెట్టి limit పెట్టరు. ఒకే cluster ని చాలామంది పంచుకుంటే limit పెడతారు. ఏదైనా సరే, ఆలోచించి నిర్ణయించండి.
 
-CPU, memory రెండిటికీ request, limit సమానంగా ఉంటే ఆ Pod కి **Guaranteed** class వస్తుంది. Node లో memory తక్కువైనప్పుడు వీటిని చివర్లోనే తీసేస్తుంది. (Section 5 లో example లో CPU limit లేదు కాబట్టి అది Guaranteed కాదు, కానీ memory request, limit సమానంగా ఉన్నాయి కాబట్టి memory విషయంలో ఊహించని సమస్యలు రావు.)
+CPU, memory రెండిటికీ request, limit సమానంగా ఉంటే ఆ Pod కి **Guaranteed** class వస్తుంది. Node లో memory తక్కువైనప్పుడు వీటిని చివర్లోనే తీసేస్తుంది. (Section 5 లో example లో CPU limit లేదు కాబట్టి అది Guaranteed కాదు, **Burstable**. కానీ memory request, limit సమానంగా ఉన్నాయి కాబట్టి memory విషయంలో ఊహించని సమస్యలు రావు.)
 
 **GPU**: Training, inference కి GPU ఇలా అడగాలి:
 
@@ -378,6 +394,8 @@ GPU లని పూర్తి numbers లోనే అడగాలి, limits
 
 ## 9. Liveness & Readiness Probes {#9-liveness--readiness-probes}
 
+> **ఒక్క మాటలో:** Probes అంటే Kubernetes అడిగే మూడు ప్రశ్నలు: "Start అయిపోయావా?", "ఇరుక్కుపోయావా?", "ఇప్పుడు traffic తీసుకోగలవా?"
+
 Container process పడిపోతే Kubernetes కి తెలుస్తుంది. కానీ process ఉండి, hang అయితే? Model ఇంకా load అవుతూ ఉంటే? ఇవి తనకి తెలియవు. **Probes** తో మనం నేర్పిస్తాం. మూడు రకాలు ఉన్నాయి.
 
 **Liveness probe: "బతికే ఉన్నావా?"** Fail అయితే container ని చంపి **restart** చేస్తుంది. Hang అయినప్పుడు, బయటపడలేని స్థితిలో ఇరుక్కున్నప్పుడు ఇది కాపాడుతుంది.
@@ -393,7 +411,7 @@ livenessProbe:
   timeoutSeconds: 5          # Probe times out after 5 seconds
 ```
 
-`initialDelaySeconds` చాలా ముఖ్యం. ఇది లేకపోతే app ఇంకా start అవుతుండగానే probe fail అయి, Kubernetes దాన్ని చంపేస్తుంది. మళ్లీ start, మళ్లీ చంపడం... పెద్ద model load చేసే servers కి 60, 120 seconds, ఇంకా ఎక్కువ కూడా కావాల్సి రావొచ్చు.
+`initialDelaySeconds` అంటే మొదటి probe ముందు ఎంతసేపు ఆగాలో. మరీ తొందరగా probe చేస్తే, మామూలుగానే start అవుతున్న app కూడా పాడైనట్టు కనిపిస్తుంది. కొన్నిసార్లు వరసగా fail అయితే Kubernetes దాన్ని restart చేస్తుంది, మళ్లీ అదే కథ. పెద్ద model load చేసే servers కి ఈ number పెంచుకుంటూ పోవడం కంటే, కింద చూడబోయే **startup probe** మంచిది.
 
 **Readiness probe: "పని తీసుకోవడానికి రెడీనా?"** Fail అయితే restart చేయదు, **traffic మాత్రం ఆపుతుంది**. Model ఇంకా load అవుతున్నప్పుడు, మరీ busy గా ఉన్నప్పుడు ఇది పనికొస్తుంది. మళ్లీ రెడీ అయితే traffic మళ్లీ వస్తుంది.
 
@@ -434,6 +452,8 @@ startupProbe:
 ---
 
 ## 10. Horizontal Pod Autoscaler (HPA) {#10-horizontal-pod-autoscaler-hpa}
+
+> **ఒక్క మాటలో:** రద్దీ ఉంటే HPA Pods పెంచుతుంది, తగ్గితే తీసేస్తుంది. భోజనం టైమ్ లో hotel ఇంకో counter తెరిచినట్టు.
 
 Traffic ఎప్పుడూ ఒకేలా ఉండదు. రాత్రి తక్కువ, పగలు ఎక్కువ, ఏదైనా viral అయితే ఒక్కసారిగా 10 రెట్లు. ప్రతిసారీ చేత్తో copies పెంచడం కుదరదు. **HPA** ఆ పని తనే చేస్తుంది. Supermarket లో జనం పెరిగితే కొత్త billing counters తెరిచినట్టు.
 
@@ -508,6 +528,8 @@ ML లో కొత్త Pod రెడీ అవ్వడానికి (image
 
 ## 11. Rolling Updates & Rollbacks {#11-rolling-updates--rollbacks}
 
+> **ఒక్క మాటలో:** పాత Pods స్థానంలో కొత్తవి కొన్ని కొన్నిగా వస్తాయి, users కి తెలియదు. కొత్త version బాగోకపోతే ఒక్క command తో వెనక్కి వెళ్లొచ్చు.
+
 కొత్త model version, bug fix, config మార్పు... updates ఎప్పుడూ ఉంటాయి. Users కి ఏమీ తెలియకుండా update చేయడం, తేడా వస్తే వెంటనే వెనక్కి వెళ్లడం Kubernetes లోనే ఉన్నాయి.
 
 **Rolling update** లో పాతవన్నీ ఒకేసారి తీసేయదు. కొత్త ReplicaSet చేసి, కొత్త Pods కొన్ని start చేస్తుంది. అవి Ready అయ్యాక (readiness probe pass అయ్యాక) పాతవి కొన్ని తీసేస్తుంది. అలా అన్నీ మారేదాకా. నడుస్తున్న bus కి ఒక్కో tyre మార్చినట్టు.
@@ -567,6 +589,8 @@ kubectl rollout undo deployment/model-server --to-revision=3
 ---
 
 ## 12. Namespaces & Multi-Tenancy {#12-namespaces--multi-tenancy}
+
+> **ఒక్క మాటలో:** ఒకే building లో పేర్లు రాసిన గదులే namespaces. ఒక్కో team కి సొంత పేర్లు, permissions, budget.
 
 ఒకే cluster ని చాలా teams, చాలా apps పంచుకుంటాయి. హద్దులు లేకపోతే గందరగోళం. **Namespaces** అంటే ఒకే cluster లో విడివిడి గదులు. ఒకే office building లో ఒక్కో కంపెనీకి ఒక్కో floor ఉన్నట్టు.
 
@@ -677,6 +701,8 @@ spec:
 
 ## 14. Persistent Volumes & Storage Classes {#14-persistent-volumes--storage-classes}
 
+> **ఒక్క మాటలో:** **PersistentVolumeClaim** అంటే గుర్తుంచుకునే disk కావాలని మీ application. **StorageClass** ఆ disk ని automatic గా తయారుచేస్తుంది.
+
 Container restart అయితే లోపల రాసినదంతా పోతుంది. మామూలు apps కి పర్లేదు. కానీ training data, model checkpoints, logs పోతే? 10 గంటల training మొదటి నుంచి మళ్లీ చేయాలి. అందుకే container పోయినా ఉండే storage కావాలి.
 
 Kubernetes లో మూడు భాగాలు ఉన్నాయి. Hotel తో పోల్చి చూద్దాం: **PV** అంటే నిజమైన గది. **PVC** అంటే "నాకు ఒక double room కావాలి" అనే booking. **StorageClass** అంటే ఆ booking రాగానే సరైన రకం గది రెడీ చేసే పద్ధతి.
@@ -748,6 +774,8 @@ volumeBindingMode: WaitForFirstConsumer
 
 ## 15. StatefulSets vs Deployments {#15-statefulsets-vs-deployments}
 
+> **ఒక్క మాటలో:** Deployment లో Pods paper cups లాంటివి. StatefulSet లో ఒక్కో Pod కి సొంత పేరు, సొంత disk, పేరు రాసిన steel glass లాగా.
+
 Deployment లో Pods అన్నీ ఒకటే. ఒకటి పోతే ఇంకోటి, ఎవరికీ తేడా తెలియదు. Model servers కి, API gateways కి ఇది సరిగ్గా సరిపోతుంది. వీటిని **stateless** అంటారు.
 
 కానీ database అలా కాదు. ప్రతి Pod లో వేరే data ఉంటుంది, "నేను node 0 ని, main ని" అనే గుర్తింపు ఉంటుంది. వీటిని **stateful** అంటారు. Deployment Pods అంటే taxi లు, ఏది వచ్చినా ఎక్కొచ్చు. StatefulSet Pods అంటే bank lockers, మీ number మీదే, వేరేది పనికిరాదు.
@@ -756,7 +784,7 @@ Deployment లో Pods అన్నీ ఒకటే. ఒకటి పోతే �
 
 **మారని పేర్లు:** `<statefulset-name>-0`, `<statefulset-name>-1`, `<statefulset-name>-2`. `ml-feature-store-2` పోతే, దాని బదులు వచ్చేది కూడా `ml-feature-store-2` ఏ.
 
-**మారని network పేరు:** ప్రతి Pod కి సొంత DNS పేరు: `<pod-name>.<service-name>.<namespace>.svc.cluster.local` (ఇక్కడ service అంటే ఆ StatefulSet కి పెట్టిన headless Service, section 16 లో చూద్దాం). వేరే node కి మారినా ఇదే పేరు.
+**మారని network పేరు:** ప్రతి Pod కి సొంత DNS పేరు: `<pod-name>.<headless-service-name>.<namespace>.svc.cluster.local` (headless Service అంటే ఏంటో section 16 లో చూద్దాం). వేరే node కి మారినా ఇదే పేరు.
 
 **వరుసలో start, stop:** Pod 0 రెడీ అయ్యాకే Pod 1, తర్వాత Pod 2. ఆపేటప్పుడు వెనక నుంచి. మొదటిది cluster ని మొదలుపెట్టి, మిగతావి అందులో చేరే databases కి ఇది ముఖ్యం.
 
@@ -782,6 +810,8 @@ Deployment లో Pods అన్నీ ఒకటే. ఒకటి పోతే �
 ---
 
 ## 16. Kubernetes Networking Basics {#16-kubernetes-networking-basics}
+
+> **ఒక్క మాటలో:** ప్రతి Pod వేరే ఏ Pod తో అయినా నేరుగా మాట్లాడగలదు. **Services** మారని పేర్లు ఇస్తాయి. ఎవరు ఎవరితో మాట్లాడొచ్చో **NetworkPolicies** చెప్తాయి.
 
 ఇది చాలామందిని తికమక పెడుతుంది, ఎందుకంటే ఒకేసారి చాలా layers ఉంటాయి. ఒక్కొక్కటిగా చూద్దాం.
 

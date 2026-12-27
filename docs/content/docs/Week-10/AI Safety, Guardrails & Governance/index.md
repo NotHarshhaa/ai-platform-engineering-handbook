@@ -190,7 +190,7 @@ Same resume, only the name changed:
 → Repeated across many resumes, a consistent gap like this is a red flag.
 ```
 
-This is a form of evaluation (the LLMOps page later this week covers evaluation in more depth) that focuses on **fairness** as its own measure of quality, alongside accuracy and helpfulness.
+This is a form of evaluation (the **LLM & Agent Evaluation** page, the last one this week, covers evaluation in depth) that focuses on **fairness** as its own measure of quality, alongside accuracy and helpfulness.
 
 Bias can be subtle and take many forms, and automated tests won't catch everything. So **human review** and **diverse perspectives on the team** during design remain important safeguards alongside automated tools.
 

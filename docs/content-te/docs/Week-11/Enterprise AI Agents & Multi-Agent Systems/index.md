@@ -20,6 +20,8 @@ Week 8 లో AI agent అంటే ఏంటో చూశాం: ఒక loop �
 
 ## 1. Enterprise Agent Design {#1-enterprise-agent-design}
 
+> **ఒక్క మాటలో:** Company agent కి మంచి tools, memory, code తో పెట్టిన హద్దులు, logs కావాలి. ఇప్పటికే ఉన్న rules కి సరిపోవాలి.
+
 ఒకసారి గుర్తుచేసుకుందాం, agent ఒక loop లో పనిచేస్తుంది: **ఆలోచించు, చేయి, చూడు, మళ్లీ ఆలోచించు**, పని అయిపోయేదాకా, లేదా చేయలేనని తేల్చుకునేదాకా. Enterprise agents కూడా అదే loop వాడతాయి. దీన్ని తరచుగా **sense → plan → act → evaluate** అంటారు:
 
 | Step | Agent ఏం చేస్తుంది? | ఉదాహరణ (disk నిండిపోయిన alert) |
@@ -64,6 +66,8 @@ Company లో ఈ loop ని సరిగ్గా చేయడం కష్�
 
 ## 2. DevOps Agents {#2-devops-agents}
 
+> **ఒక్క మాటలో:** DevOps agents ఏదైనా చదవొచ్చు, వివరించొచ్చు. Production ని మార్చే ముందు మాత్రం అడగాలి.
+
 Code ని build చేయించి, deploy చేయించి, నమ్మకంగా నడిపించే పని DevOps. చాలావరకు మళ్లీ మళ్లీ అదే pattern: build logs చదవడం, infrastructure చూడటం, config files మార్చడం, pipelines మొదలుపెట్టడం, అన్నీ సరిగ్గా లేచాయా చూడటం. అందుకే agents కి DevOps సహజమైన చోటు.
 
 **DevOps agent** ఈ మళ్లీ మళ్లీ వచ్చే పనిని తీసుకుంటుంది, పూర్తిగా తనే, లేదా ముఖ్యమైన steps కి మనిషి ఒప్పుకుంటూ.
@@ -99,6 +103,8 @@ Junior engineer కి 30 నిమిషాలు పట్టేది చా�
 
 ## 3. SRE Agents {#3-sre-agents}
 
+> **ఒక్క మాటలో:** SRE agents alerts ని సర్దుతాయి, runbooks పాటిస్తాయి, నిజంగా ఏం పాడైందో కనుక్కోవడానికి సాయం చేస్తాయి.
+
 Site Reliability Engineering (SRE) అంటే పెద్ద systems ని నమ్మకంగా, అందుబాటులో, fast గా ఉంచడం. ఏదైనా జరిగాక స్పందించే **reactive** పని, తర్వాతది రాకుండా చూసే **proactive** పని రెండూ ఉంటాయి. Agents రెండిటిలో సాయపడతాయి.
 
 **SRE agent** కి observability data (metrics, logs, traces, alerts, Week 1 లో చూశారు) అందుబాటులో ఉంటుంది, దాన్ని ఎలా అర్థం చేసుకోవాలో తెలుసు. నాలుగు ప్రశ్నలకి జవాబు వెతకడంలో సాయపడటం దాని పని: *ఏదైనా తప్పు ఉందా? సరిగ్గా ఏంటి? ఎందుకు? ఏం చేయాలి?*
@@ -119,6 +125,8 @@ Site Reliability Engineering (SRE) అంటే పెద్ద systems ని �
 
 ## 4. Security Agents {#4-security-agents}
 
+> **ఒక్క మాటలో:** Security agents లక్షల events చూసి, ముఖ్యమైన కొన్నిటిని మాత్రమే మనిషికి ఇస్తాయి.
+
 Security పని అంటే లక్షల events లో అరుదైన, ముఖ్యమైన గుర్తులు వెతకడం, agents కి బాగా సరిపోతుంది. కానీ రెండు వైపులా తప్పులు ఖరీదు. దొంగ alarms ఎక్కువైతే security team అలసిపోతుంది, నిజమైన ప్రమాదం వదిలేస్తే company కి దెబ్బ.
 
 **Security agent** security data (firewall logs, login records, endpoint alerts, network traffic, cloud API పనులు) చదివి, attacks, policy తప్పడం, బలహీనతల గుర్తులు వెతుకుతుంది.
@@ -138,6 +146,8 @@ Security agents కి చాలా ముఖ్యమైన systems అంద�
 ---
 
 ## 5. Platform Engineering Agents {#5-platform-engineering-agents}
+
+> **ఒక్క మాటలో:** Platform agent అంటే developers కి ఎప్పుడూ ఓపిగ్గా ఉండే help desk.
 
 Week 4 లో Internal Developer Platforms (IDPs) నేర్చుకున్నాం: developers అన్నీ మళ్లీ కనిపెట్టకుండా build, deploy, run చేయడానికి అందరూ వాడే tools. Platform engineers ఎప్పుడూ ఒక పని నుంచి ఇంకోదానికి మారుతూ ఉంటారు: ఒక team కి infrastructure, ఇంకో team కి config review, మూడో team కి pipeline fix. దీనిలో చాలా భాగం agent చూసుకోగల patterns.
 
@@ -166,6 +176,8 @@ Week 4 లో Internal Developer Platforms (IDPs) నేర్చుకున్
 ---
 
 ## 6. Coding Agents {#6-coding-agents}
+
+> **ఒక్క మాటలో:** Coding agent code రాసి, tests run చేసి, తన errors తనే సరిచేసుకుంటుంది. Review మాత్రం మనుషులే చేయాలి.
 
 Enterprise agents లో బాగా ఎదిగిన, ఎక్కువగా వాడే రకాల్లో coding agents ఒకటి. AI అన్నిటికంటే ముందుకి వెళ్లింది software లోనే, results కొలవడం కూడా సులువు: tests pass అవుతాయి, లేదా అవ్వవు.
 
@@ -203,6 +215,8 @@ Coding agents ని safe గా వాడటానికి కావాల్�
 
 ## 7. Documentation Agents {#7-documentation-agents}
 
+> **ఒక్క మాటలో:** Documentation agents docs ని రాసి, సరిగ్గా, పాతబడకుండా ఉంచుతాయి.
+
 Documentation ముఖ్యమని అందరూ ఒప్పుకుంటారు, దాదాపు ఎవరూ తగినంత చేయరు. Docs రాయడానికి సమయం పడుతుంది, ఆ కష్టాన్ని ఎవరూ పెద్దగా గమనించరు. ఓపికగా, పూర్తిగా, ఎప్పుడూ అందుబాటులో ఉండే agent దీనికి బాగా సరిపోతుంది.
 
 **Documentation agent** code, config files, diagrams, ఉన్న docs చదివి, documentation రాసి, update చేస్తూ ఉంటుంది.
@@ -224,6 +238,8 @@ Documentation ముఖ్యమని అందరూ ఒప్పుకుం�
 ---
 
 ## 8. Incident Response Agents {#8-incident-response-agents}
+
+> **ఒక్క మాటలో:** Incident సమయంలో agent వివరాలు fast గా పోగుచేస్తుంది. ఏం మార్చాలో మనుషులు నిర్ణయిస్తారు.
 
 Operations లో అతి ఎక్కువ సమయం ఒత్తిడి ఉన్న భాగం incident response. ఏదైనా పాడై ఉన్నంతసేపు users ఇబ్బందిపడతారు, డబ్బు పోతుంది. Engineers ఒకేసారి తొందరగా కారణం వెతకాలి, స్పష్టంగా చెప్పాలి, safe గా సరిచేయాలి. సరిగ్గా ఇక్కడే agent అన్నిటికంటే ఎక్కువ సాయపడగలదు.
 
@@ -257,6 +273,8 @@ Operations లో అతి ఎక్కువ సమయం ఒత్తిడ�
 
 ## 9. Multi-Agent Collaboration {#9-multi-agent-collaboration}
 
+> **ఒక్క మాటలో:** ఒక్కో పనిలో నిపుణులైన agents ఒక team లా పనిచేస్తాయి. పనులు పంచేది ఒక lead agent.
+
 ఇప్పటిదాకా ప్రతి agent కి ఒక ప్రత్యేకత. చాలా రంగాలు కలిసిన పనిని, కొన్ని ప్రత్యేక agents కలిసి చేస్తే అది **multi-agent collaboration**.
 
 అన్నీ చేసే ఒకే agent ఎందుకు కట్టకూడదు? Hospital లో ఒక్కరే అన్నీ చేయకుండా surgeons, nurses, pharmacists ఉన్న కారణమే. Infrastructure లో కారణం వెతకడం, code రాయడం, docs రాయడం, మనుషులతో మాట్లాడటం, అసలు కారణాలు తేల్చడం అన్నీ చేయాల్సిన ఒకే agent ఒకేసారి అన్నిటిలో expert అవ్వాలి. ఒకే prompt, ఒకే model తో అది చాలా కష్టం. ఒక్కో పని మీద దృష్టి ఉన్న ప్రత్యేక agents team, కష్టమైన, చాలా రంగాలు కలిసిన పనుల్లో మామూలుగా బాగా చేస్తుంది. (Supervisor, debate లాంటి multi-agent patterns Week 8 లో చూశారు. ఇక్కడ వాటిని enterprise పనికి వాడదాం.)
@@ -287,6 +305,8 @@ Operations లో అతి ఎక్కువ సమయం ఒత్తిడ�
 ---
 
 ## 10. Workflow Orchestration {#10-workflow-orchestration}
+
+> **ఒక్క మాటలో:** Orchestration అంటే agents ని నడపడం: start చేయడం, progress save చేయడం, errors చూసుకోవడం, రికార్డులు ఉంచడం.
 
 ఒక్కో agent అద్భుతమైన పనులు చేయగలదు. కానీ నిజమైన company లో అవి నమ్మకంగా నడవాలి, failures నుంచి కోలుకోవాలి, సరైన systems కి కలవాలి, policies పాటించాలి, audit చేయగల రికార్డు వదలాలి. ఇవన్నీ ఇచ్చే పొర **workflow orchestration**.
 

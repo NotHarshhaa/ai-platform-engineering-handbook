@@ -141,7 +141,7 @@ rows = db.execute("""
         SELECT u.name, m.model, m.cost_usd,
                ROW_NUMBER() OVER (PARTITION BY u.id ORDER BY m.cost_usd DESC) AS rank
         FROM messages m JOIN users u ON u.id = m.user_id
-    )
+    ) AS ranked
     WHERE rank = 1
     ORDER BY name
 """).fetchall()
@@ -170,7 +170,7 @@ AI apps లో ఇది ఇంకా ముఖ్యం. ఎందుకంట�
 
 ### Transactions: అన్నీ జరగాలి, లేదా ఏదీ జరగకూడదు {#transactions-all-or-nothing}
 
-Message save చేసి, user credit తగ్గించాలి. మధ్యలో app పడిపోతే data తప్పుగా ఉండిపోతుంది. UPI లో మీ account నుంచి డబ్బు పోయి, అవతలివాళ్లకి చేరకపోతే ఎలా ఉంటుందో అలా. **Transaction** రెండిటినీ ఒక గుంపుగా చేస్తుంది: రెండూ జరుగుతాయి, లేదా ఏదీ జరగదు.
+Ben తన free plan అంతా వాడేశాడు అనుకోండి. ఆ చివరి message save చేసి, Ben ని trial plan కి మార్చాలి. మధ్యలో app పడిపోతే data తప్పుగా ఉండిపోతుంది. UPI లో మీ account నుంచి డబ్బు పోయి, అవతలివాళ్లకి చేరకపోతే ఎలా ఉంటుందో అలా. **Transaction** రెండిటినీ ఒక గుంపుగా చేస్తుంది: రెండూ జరుగుతాయి, లేదా ఏదీ జరగదు.
 
 ```python
 with db:    # commits at the end, or rolls everything back if an error occurs
@@ -229,7 +229,7 @@ ORDER BY embedding <=> %(question_embedding)s
 LIMIT 5;
 ```
 
-ఒకే query లో ఒక గట్టి rule (`department = 'HR'`), అర్థాన్ని బట్టి search రెండూ ఉన్నాయి. విడిగా vector database ఎప్పుడు అవసరమో Week 7 లో చూద్దాం.
+ఒకే query లో ఒక గట్టి rule (`department = 'HR'`), అర్థాన్ని బట్టి search రెండూ ఉన్నాయి. (`%(question_embedding)s` అనేది ఖాళీ స్థలం. Section 3 లో చూసినట్టు, అందులో value ని Python safe గా నింపుతుంది.) విడిగా vector database ఎప్పుడు అవసరమో Week 7 లో చూద్దాం.
 
 ---
 

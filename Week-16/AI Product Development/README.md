@@ -6,11 +6,13 @@ By now, we've covered how AI systems work under the hood: models, RAG, agents, i
 
 A technically brilliant AI system that nobody wants to use, or that costs more to run than it ever earns, isn't a successful product, no matter how impressive its engineering is. AI product development is about closing that gap. It wraps everything we've learned in the kind of product thinking that turns a working technical system into something people rely on.
 
-Think of the difference between a great engine and a great car. The engine is the clever technical core. But a car also needs a steering wheel, seats, brakes, a fuel gauge, and a price people will pay. This explanation is about building the rest of the car.
+Think of the difference between a great engine and a great car. The engine is the clever technical core. But a car also needs a steering wheel, seats, brakes, a fuel gauge, and a price people will pay. This page is about building the rest of the car.
 
 ---
 
 ## 1. AI Product Lifecycle
+
+> **In short:** Check that the problem is real, build a rough version, make it solid, then keep improving.
 
 The AI product lifecycle is the overall journey an AI product goes through, from its first idea to a mature, well-maintained product that real users rely on. It's broader than the secure development lifecycle from the Week 12 AI security material, because it also covers the business and user-facing side, not only the engineering side.
 
@@ -18,7 +20,7 @@ A typical AI product lifecycle moves through a few recognizable stages:
 
 1. **Problem discovery and validation.** Work out whether there is a real problem that AI could help solve well, and check that real people would actually want that solution, before investing serious effort in building it.
 2. **Prototyping and experimentation.** Build a rough, early version to test whether the idea holds up in practice, using building blocks from this course such as prompting, RAG, and agents.
-3. **Building the production-ready version.** Harden that prototype into something reliable, secure, and scalable. Most of the rest of this explanation is about this stage.
+3. **Building the production-ready version.** Harden that prototype into something reliable, secure, and scalable. Most of the rest of this page is about this stage.
 4. **Ongoing operation and iteration.** Run, monitor, and keep improving the product, using the LLMOps and observability practices from Week 10.
 
 What makes the AI lifecycle different from a traditional software lifecycle is **uncertainty at the start**. With traditional software, if you can clearly describe what a feature should do, you can usually build it to do exactly that. With AI, there is often real doubt about whether a model can do the task **reliably enough to be useful**, before you even ask whether users want it. That's why the prototyping and validation stages matter so much more in AI product development.
@@ -26,6 +28,8 @@ What makes the AI lifecycle different from a traditional software lifecycle is *
 ---
 
 ## 2. Product Requirements
+
+> **In short:** Write down what the product must do, how good it must be, and what happens when it's wrong.
 
 Product requirements are the clear, written description of what a product needs to do, for whom, and to what standard. Writing them for an AI product involves a few things that don't come up in the same way for traditional software:
 
@@ -39,6 +43,8 @@ Getting these AI-specific requirements right early saves a lot of painful rework
 
 ## 3. AI UX Principles
 
+> **In short:** Be honest that the AI can be wrong, and make mistakes easy to spot and fix.
+
 AI UX (user experience) principles are the design ideas that matter when building an interface around an AI feature. A few principles come up again and again in well-designed AI products:
 
 - **Set honest expectations.** AI systems sometimes get things wrong, so a good interface helps users understand that upfront. It avoids presenting AI output with the same total confidence that a calculator's answer would have. A short note like "AI-generated: check important details" is a simple example.
@@ -51,6 +57,8 @@ Overall, good AI UX means honestly designing for a system that is powerful but i
 ---
 
 ## 4. AI APIs
+
+> **In short:** Your app should call **your** backend, and only the backend calls the AI provider.
 
 The mechanics of calling LLM APIs were covered in Week 6. Here we look at the same topic from an architectural angle: **how a product's own backend wraps AI capabilities and offers them to the rest of the product.**
 
@@ -78,6 +86,8 @@ This pattern helps in three practical ways:
 
 ## 5. Backend Architecture
 
+> **In short:** Expect AI calls to be slow, to fail, or to return odd results, and plan for all three.
+
 Backend architecture is how an AI product's server-side systems are organized. Much of it is the same as any traditional backend, but AI adds a few things worth understanding.
 
 A typical AI product backend coordinates three main parts:
@@ -92,6 +102,8 @@ One AI-specific challenge stands out: **AI calls are less predictable than norma
 
 ## 6. Frontend Integration
 
+> **In short:** Show text as it arrives, show progress, and give friendly error messages.
+
 Frontend integration is how the user-facing interface connects to the AI backend and displays its results. A few challenges are specific to AI features:
 
 - **Displaying streaming output.** Using the streaming idea from Week 6, a good frontend shows AI-generated text as it arrives, piece by piece, instead of waiting for the full response.
@@ -102,6 +114,8 @@ Frontend integration is how the user-facing interface connects to the AI backend
 
 ## 7. Authentication
 
+> **In short:** Know who each user is, so you can control cost, remember preferences, and stop abuse.
+
 Authentication means reliably verifying **who** a user is before letting them use a product's AI features. It's a long-established idea from traditional software, but it matters even more for AI products, for three reasons:
 
 - **Cost control.** Every AI call costs real money (Week 6). A product needs to know who is making each request, so it can enforce usage limits and track cost per user. Without that, anyone who finds a public endpoint could run up an unlimited bill.
@@ -111,6 +125,8 @@ Authentication means reliably verifying **who** a user is before letting them us
 ---
 
 ## 8. Session Management
+
+> **In short:** Keep each conversation going, but don't send the whole history every time.
 
 Session management was covered in the Week 11 enterprise platform architecture material, from the shared-infrastructure point of view. Here we look at it from a single product's point of view: keeping a user's ongoing interaction with the product continuous and consistent.
 
@@ -125,6 +141,8 @@ There is also an AI-specific wrinkle: **how much past conversation to send with 
 ---
 
 ## 9. Cost Management
+
+> **In short:** Serving a user should cost less than that user brings in.
 
 Cost optimization has come up at several levels: the individual API level in Week 6, and the shared platform level in Week 11. In a product, cost management means making sure the product's **unit economics** work. In plain terms: serving each user should cost less than the revenue or value that user brings in.
 
@@ -142,6 +160,8 @@ Cost management also needs business thinking: deciding how much AI capability to
 
 ## 10. Billing Strategies
 
+> **In short:** Choose between a fixed price, pay-per-use, or plans with limits.
+
 Billing strategies are about deciding how an AI product charges its users. AI changes the picture because, unlike most traditional software, every use has a real, ongoing cost. There are three common approaches:
 
 - **Flat-rate subscription.** A fixed monthly price, no matter how much someone uses the AI. This is simple and predictable for users, but risky for the business if a few heavy users cost much more to serve than the price covers.
@@ -153,6 +173,8 @@ Choosing well requires understanding how people actually use the product. Using 
 ---
 
 ## 11. AI Analytics
+
+> **In short:** Track what people use, how good it is, and whether it helps the business.
 
 AI analytics means tracking and understanding how real users interact with a product's AI features. It builds on the metrics and monitoring ideas from the Week 10 observability material, but with a product and business focus rather than a purely technical one.
 
@@ -167,6 +189,8 @@ The reason to track all of this is a theme that runs through this course: **you 
 ---
 
 ## 12. User Feedback Loops
+
+> **In short:** Collect feedback, then actually use it to improve the product.
 
 User feedback loops are systematic ways of collecting real user feedback about a product's AI features, and then using that feedback to improve the product over time. They connect to the human feedback ideas from the Week 14 alignment material.
 
@@ -187,7 +211,7 @@ A mature AI product treats this feedback loop as a permanent part of how it work
 
 ## Putting It All Together
 
-AI product development turns a working AI system into something people want and a business can sustain. Here is what this explanation covered:
+AI product development turns a working AI system into something people want and a business can sustain. Here is what this page covered:
 
 - **Lifecycle and requirements:** validate early, and write requirements that cover failure modes, quality thresholds, latency, and cost.
 - **UX:** design honestly for an AI that is powerful but imperfect.
@@ -196,4 +220,4 @@ AI product development turns a working AI system into something people want and 
 - **Economics:** understand cost per user, and choose a billing model that stays profitable.
 - **Learning:** measure usage, quality, and business impact, and close the loop on feedback.
 
-A good AI product is never truly finished. It is a continuously evolving system that needs ongoing care to keep working well. The next explanation looks at the common kinds of AI applications companies build using these ideas.
+A good AI product is never truly finished. It is a continuously evolving system that needs ongoing care to keep working well. The next page looks at the common kinds of AI applications companies build using these ideas.

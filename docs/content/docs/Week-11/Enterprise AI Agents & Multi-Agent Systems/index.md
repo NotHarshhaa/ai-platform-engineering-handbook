@@ -19,6 +19,8 @@ Here's a helpful way to think about it. A **simple AI assistant is like a very s
 
 ## 1. Enterprise Agent Design
 
+> **In short:** A company agent needs good tools, memory, limits enforced by code, logs, and a fit with existing rules.
+
 As a quick reminder, an agent works in a loop: **think, act, observe, think again**, until it finishes the task or decides it can't. Enterprise agents use the same loop, often described as **sense → plan → act → evaluate**:
 
 | Step | What the agent does | Example (a disk-full alert) |
@@ -63,6 +65,8 @@ The key idea is that these limits must be **enforced by the system**, not just h
 
 ## 2. DevOps Agents
 
+> **In short:** DevOps agents read and explain freely, but ask before they change production.
+
 DevOps is the work of getting code built, deployed, and running reliably. A lot of it is repetitive pattern-matching: reading build logs, checking infrastructure, editing config files, triggering pipelines, and checking that things came up correctly. That makes DevOps a natural home for agents.
 
 A **DevOps agent** takes over this repetitive operational work, either fully on its own or with a human approving key steps.
@@ -98,6 +102,8 @@ This keeps the agent useful without giving it unchecked power over production.
 
 ## 3. SRE Agents
 
+> **In short:** SRE agents sort alerts, follow runbooks, and help find what's really broken.
+
 Site Reliability Engineering (SRE) is about keeping large systems reliable, available, and fast. It includes **reactive** work (responding to incidents) and **proactive** work (preventing the next one). Agents help with both.
 
 An **SRE agent** has access to observability data (metrics, logs, traces, and alerts, which you met in Week 1) and knows how to interpret it. Its job is to help answer four questions: *Is something wrong? What exactly? Why? What should we do?*
@@ -117,6 +123,8 @@ Here's a quick example. With a 99.9% target over 30 days, you can afford about 4
 ---
 
 ## 4. Security Agents
+
+> **In short:** Security agents look through huge numbers of events and pass on the few that matter.
 
 Security work involves scanning huge volumes of events for rare but important signals, which suits agents well. But mistakes are costly in both directions. Too many false alarms wear out the security team, and missed threats leave the company exposed.
 
@@ -138,6 +146,8 @@ Because security agents have access to very sensitive systems, **least privilege
 
 ## 5. Platform Engineering Agents
 
+> **In short:** A platform agent is a friendly help desk for developers.
+
 In Week 4 you learned about Internal Developer Platforms (IDPs): shared tools that help developers build, deploy, and run software without reinventing everything. Platform engineers are constantly switching tasks: setting up infrastructure for one team, reviewing configs for another, fixing a pipeline for a third. Much of this follows patterns an agent can handle.
 
 A **platform engineering agent** acts as a friendly front desk between developers and the platform. It handles routine requests, guides developers through harder ones, and keeps standards in place.
@@ -145,8 +155,11 @@ A **platform engineering agent** acts as a friendly front desk between developer
 **Self-service requests** are the biggest win. Without an agent, a developer who needs a new database files a ticket and waits for a human. With an agent, the conversation might look like this:
 
 > **Developer:** I need a Postgres database for the new invoices service.
+>
 > **Agent:** Sure. Is this for staging or production, and roughly how much data do you expect?
+>
 > **Developer:** Staging, under 10 GB.
+>
 > **Agent:** Done. I created `invoices-staging-db` from the approved template, added it to the service catalog, and sent the connection details to your team's secret store.
 
 The platform engineer's time is freed for the unusual problems that really need a human.
@@ -162,6 +175,8 @@ The platform engineer's time is freed for the unusual problems that really need 
 ---
 
 ## 6. Coding Agents
+
+> **In short:** A coding agent writes code, runs the tests, and fixes its own errors. People still review the result.
 
 Coding agents are one of the most mature and widely used kinds of enterprise agents. Software is where AI has advanced the furthest, and the results are easy to measure: the tests either pass or they don't.
 
@@ -199,6 +214,8 @@ Most importantly, **agent code goes through the same pull request review as huma
 
 ## 7. Documentation Agents
 
+> **In short:** Documentation agents keep docs written, correct, and up to date.
+
 Everyone agrees documentation is important, and almost everyone under-invests in it. Writing docs takes time, and the effort rarely gets noticed. An agent that is patient, thorough, and always available is a good fit.
 
 A **documentation agent** reads code, config files, diagrams, and existing docs, then writes and maintains documentation.
@@ -220,6 +237,8 @@ The most important rule here: **accuracy beats completeness**. Wrong documentati
 ---
 
 ## 8. Incident Response Agents
+
+> **In short:** During an incident, the agent gathers facts fast, and people decide what to change.
 
 Incident response is the most time-pressured part of operations. While something is broken, users are affected and money is being lost. Engineers must diagnose quickly, communicate clearly, and fix things safely, all at once. That's exactly where an agent can help most.
 
@@ -253,6 +272,8 @@ This helps during diagnosis and becomes the factual record for the post-mortem. 
 
 ## 9. Multi-Agent Collaboration
 
+> **In short:** Several specialist agents can work as a team, led by one agent that hands out the tasks.
+
 So far, each agent has had one specialty. **Multi-agent collaboration** is when several specialist agents work together on a task that spans many areas.
 
 Why not build one agent that does everything? For the same reason hospitals have surgeons, nurses, and pharmacists instead of one person doing every job. A single agent that has to diagnose infrastructure, write code, write docs, talk to stakeholders, and analyze root causes would need to be an expert at everything at once. That's very hard to achieve with one prompt or one model. A team of focused specialists usually does better on complex, cross-area work. (You met multi-agent patterns like supervisor and debate in Week 8. Here we apply them to enterprise work.)
@@ -283,6 +304,8 @@ The orchestrator then combines these into one remediation plan.
 ---
 
 ## 10. Workflow Orchestration
+
+> **In short:** Orchestration runs the agents: it starts them, saves progress, handles errors, and keeps records.
 
 Individual agents can do impressive things. But in a real company, they need to run reliably, recover from failures, connect to the right systems, follow policies, and leave an auditable record. **Workflow orchestration** is the layer that provides all that.
 

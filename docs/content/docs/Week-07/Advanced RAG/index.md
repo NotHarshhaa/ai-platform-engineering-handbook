@@ -341,7 +341,7 @@ question ──► search ──► are these chunks relevant?
                                         └─ still nothing ──► say "I don't know"
 ```
 
-Going down the table generally adds cost, delay, and things that can break. Start with **advanced RAG**, and move on only when evaluation shows a type of question it can't handle.
+Going down the table generally adds cost, delay, and things that can break. Build **naive RAG** first as your baseline. Most production systems then settle on **advanced RAG**. Go further only when evaluation shows a type of question it can't handle.
 
 ---
 
@@ -360,7 +360,7 @@ Going down the table generally adds cost, delay, and things that can break. Star
 | **Graph RAG** | "How are these connected?" questions | Follow relationships in a knowledge graph |
 | **Agentic RAG** | Fixed pipelines can't adapt | Let an agent decide when and how to retrieve |
 | **RAG evaluation** | "Is it working?" | Measure retrieval, faithfulness, and relevance |
-| **Types of RAG** | "Which one do I need?" | Start with advanced RAG, and add more only when evals demand it |
+| **Types of RAG** | "Which one do I need?" | Start with naive RAG, move to advanced RAG, and add more only when evals demand it |
 
 The key idea: **start simple, measure, then add the technique that fixes the problem you actually see.**
 

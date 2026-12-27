@@ -2,11 +2,11 @@
 
 ## The Big Picture First
 
-At the end of the previous explanation, we briefly met LoRA and parameter-efficient fine-tuning as ways to make fine-tuning more affordable. This explanation unpacks that idea properly. It's one of the most practically important developments in AI, because it made fine-tuning possible for ordinary developers and small teams, not just the largest, best-funded companies.
+At the end of the previous page, we briefly met LoRA and parameter-efficient fine-tuning as ways to make fine-tuning more affordable. This page unpacks that idea properly. It's one of the most practically important developments in AI, because it made fine-tuning possible for ordinary developers and small teams, not just the largest, best-funded companies.
 
 Here's the problem PEFT solves. A modern language model can have **billions** of parameters. Traditional **full fine-tuning** updates every single one. That needs an enormous amount of GPU memory, not just to hold the model itself, but also to hold the extra bookkeeping data needed to work out how each of those billions of parameters should change.
 
-To get a feel for the numbers: a common rule of thumb is that full fine-tuning needs roughly **16 bytes of GPU memory per parameter** once you count the model, its gradients, and the optimizer's bookkeeping. For a 7-billion-parameter model, that's around **112 GB**, more than even a top-end single GPU holds. Using the techniques in this explanation, the same model can be fine-tuned on a single GPU with well under 24 GB.
+To get a feel for the numbers: a common rule of thumb is that full fine-tuning needs roughly **16 bytes of GPU memory per parameter** once you count the model, its gradients, and the optimizer's bookkeeping. For a 7-billion-parameter model, that's around **112 GB**, more than most single GPUs hold. Using the techniques in this page, the same model can be fine-tuned on a single GPU with well under 24 GB.
 
 PEFT is a family of clever techniques that make this possible. Let's see how.
 
@@ -14,7 +14,9 @@ PEFT is a family of clever techniques that make this possible. Let's see how.
 
 ## 1. PEFT Fundamentals
 
-**PEFT** stands for Parameter-Efficient Fine-Tuning. The idea behind every technique in this explanation is simple to state: instead of updating all of a model's billions of parameters, **update only a small number of them** (or a small number of new ones), and keep the vast majority of the original model **frozen**, completely unchanged.
+> **In short:** Train a tiny part of the model and freeze the rest. You save most of the memory.
+
+**PEFT** stands for Parameter-Efficient Fine-Tuning. The idea behind every technique in this page is simple to state: instead of updating all of a model's billions of parameters, **update only a small number of them** (or a small number of new ones), and keep the vast majority of the original model **frozen**, completely unchanged.
 
 To see why this saves so much memory, consider why full fine-tuning is so expensive. During training, you need memory for:
 
@@ -31,6 +33,8 @@ The surprising discovery behind PEFT's popularity is that this **works nearly as
 ---
 
 ## 2. LoRA
+
+> **In short:** LoRA leaves the model alone and trains a small add-on next to it.
 
 **LoRA** (Low-Rank Adaptation) is the most popular PEFT technique. It's worth taking time to understand, because its core idea underlies several other techniques here.
 
@@ -50,6 +54,8 @@ The bet LoRA makes, which turns out to hold up well in practice, is that the **c
 
 ## 3. QLoRA
 
+> **In short:** QLoRA is LoRA on top of a base model squeezed to 4 bits, so it fits on one ordinary GPU.
+
 **QLoRA** (Quantized LoRA) builds directly on LoRA. It combines LoRA with **quantization**, covered in the Week 13 Production AI Serving material, to push memory savings even further.
 
 Here's the reasoning. LoRA already slashes the memory needed for **training**, because only a small number of new parameters are being updated. But you still need to hold the **entire frozen base model** in GPU memory throughout, just to run it. For a 7-billion-parameter model at 16-bit precision, that's still about 14 GB.
@@ -63,6 +69,8 @@ QLoRA is one of the most significant steps in making fine-tuning accessible. It 
 ---
 
 ## 4. Adapters
+
+> **In short:** Adapters are small extra layers placed inside the model. They came before LoRA.
 
 **Adapters** are an earlier, closely related approach to PEFT. Understanding them helps show how the field evolved toward LoRA.
 
@@ -79,6 +87,8 @@ That speed advantage is part of why LoRA became the more popular default. Still,
 
 ## 5. Prefix Tuning
 
+> **In short:** Prefix tuning adds learned "virtual tokens" at every layer of the model.
+
 **Prefix tuning** takes a different approach from LoRA and adapters. Instead of adding new components inside the model's weights, it adds a small number of specially trained **"virtual tokens"** that act like a built-in preamble, steering the model's behavior.
 
 Here's how to picture it. Recall from Week 6 that a model processes its input as a sequence of tokens, each represented internally as a list of numbers (a vector). Prefix tuning adds a small, fixed number of extra **learned vectors** in front of that sequence. Unlike real tokens, these vectors **don't correspond to any real words**. They're pure numbers, trained specifically to steer the model in the desired direction. In prefix tuning, these learned vectors are added at **every layer** of the model, not just at the input.
@@ -90,6 +100,8 @@ In practice, LoRA has become more popular than prefix tuning, partly because it 
 ---
 
 ## 6. Prompt Tuning
+
+> **In short:** Prompt tuning adds learned "virtual tokens" only at the start of the input.
 
 **Prompt tuning** is closely related to prefix tuning, and the two are often discussed together. Here's the key difference:
 
@@ -106,6 +118,8 @@ One interesting finding: prompt tuning works **much better on larger models**. O
 
 ## 7. IA3
 
+> **In short:** IA3 only learns a few "volume knobs" that turn signals up or down.
+
 **IA3** (Infused Adapter by Inhibiting and Amplifying Inner Activations) is a more recent PEFT technique that pushes even further toward **training as few parameters as possible**.
 
 Instead of adding new components or new tokens, IA3 learns a small set of **scaling factors**: simple numbers that **amplify** (turn up) or **inhibit** (turn down) certain signals already flowing through the model. Think of a sound system that's already built and working. Instead of adding new speakers, you just adjust a few carefully placed volume knobs to change how it sounds.
@@ -117,6 +131,8 @@ The trade-off, common across the PEFT family, is that less flexibility can mean 
 ---
 
 ## 8. Quantization
+
+> **In short:** PEFT shrinks the cost of training. Quantization shrinks the model you have to hold in memory.
 
 Quantization was covered in the Week 13 Production AI Serving material, in the context of serving models efficiently. Here's how it connects to PEFT, and especially to QLoRA.
 
@@ -133,6 +149,8 @@ That's exactly why QLoRA, which uses **both**, achieves such dramatic savings. I
 
 ## 9. 4-bit Training
 
+> **In short:** Store each number of the frozen model in 4 bits. Quality usually stays very close.
+
 **4-bit training** is a concrete, aggressive form of precision reduction, and it's what QLoRA usually uses.
 
 A model's numbers are normally stored with **16 or 32 bits** each. "4-bit" means storing each number of the frozen base model with only **4 bits**. With 4 bits, each number can only take one of 16 possible values, a huge drop in precision. In exchange, memory use drops to about a quarter of 16-bit.
@@ -144,11 +162,13 @@ The remarkable finding from QLoRA is that this aggressive reduction, combined wi
 
 (Note that only the **frozen base model** is stored in 4 bits. The small LoRA parameters being trained are kept at higher precision, which is a big part of why quality holds up so well.)
 
-In practice, libraries like Hugging Face's **bitsandbytes** and **PEFT** handle all of this for you, often with just a few lines of configuration.
+In practice, libraries like **bitsandbytes** and Hugging Face's **PEFT** handle all of this for you, often with just a few lines of configuration.
 
 ---
 
 ## 10. 8-bit Training
+
+> **In short:** 8-bit is the middle choice: more memory than 4-bit, a little more precision.
 
 **8-bit training** is a more moderate level of precision reduction. It uses 8 bits per number instead of 4, while still being much more memory-efficient than 16 or 32 bits.
 
@@ -166,11 +186,13 @@ In practice, the choice comes down to your available hardware, weighed against h
 
 ## 11. Efficient GPU Utilization
 
-**Efficient GPU utilization** is the practice of combining the techniques in this explanation thoughtfully, to get the most out of limited GPU resources. A few more techniques are worth knowing:
+> **In short:** Combine several memory-saving tricks to train on a single GPU.
 
-- **Gradient checkpointing:** trades a little extra computation time for a lot less memory. Normally, training stores lots of intermediate results from the forward pass, because they're needed later to calculate gradients. Gradient checkpointing stores only some of them, at key points, and **recalculates** the rest when needed. Training gets somewhat slower, often around 20–30%, but memory use can drop dramatically. (Don't confuse this with the **model checkpoints** from the previous explanation, which are saved snapshots of the whole model.)
-- **Choosing the right batch size:** from the hyperparameter section of the previous explanation. Larger batches train more efficiently but need more memory. A common goal is the largest batch that fits comfortably in GPU memory, with **gradient accumulation** (also from the previous explanation) used to reach a larger effective batch size if needed.
-- **Mixed precision:** running most training calculations in 16-bit, as covered in the previous explanation.
+**Efficient GPU utilization** is the practice of combining the techniques in this page thoughtfully, to get the most out of limited GPU resources. A few more techniques are worth knowing:
+
+- **Gradient checkpointing:** trades a little extra computation time for a lot less memory. Normally, training stores lots of intermediate results from the forward pass, because they're needed later to calculate gradients. Gradient checkpointing stores only some of them, at key points, and **recalculates** the rest when needed. Training gets somewhat slower, often around 20–30%, but memory use can drop dramatically. (Don't confuse this with the **model checkpoints** from the previous page, which are saved snapshots of the whole model.)
+- **Choosing the right batch size:** from the hyperparameter section of the previous page. Larger batches train more efficiently but need more memory. A common goal is the largest batch that fits comfortably in GPU memory, with **gradient accumulation** (also from the previous page) used to reach a larger effective batch size if needed.
+- **Mixed precision:** running most training calculations in 16-bit, as covered in the previous page.
 
 A typical memory-efficient recipe for fine-tuning a 7-billion-parameter model on a single 24 GB GPU combines several of these together:
 
@@ -179,19 +201,21 @@ A typical memory-efficient recipe for fine-tuning a 7-billion-parameter model on
 - A small batch size with gradient accumulation.
 - Mixed precision.
 
-The big theme of this explanation is that fine-tuning **doesn't** need the enormous infrastructure that pretraining a model from scratch requires (the clusters from Week 13). By combining PEFT, quantization, and careful memory management, meaningful fine-tuning has become far more accessible to ordinary developers and small teams than it was just a few years ago.
+The big theme of this page is that fine-tuning **doesn't** need the enormous infrastructure that pretraining a model from scratch requires (the clusters from Week 13). By combining PEFT, quantization, and careful memory management, meaningful fine-tuning has become far more accessible to ordinary developers and small teams than it was just a few years ago.
 
 ---
 
 ## 12. Fine-Tuning Best Practices
 
-To wrap up both fine-tuning explanations this week, here's a practical summary of good fine-tuning practice:
+> **In short:** Try prompting and RAG first. If you do fine-tune, start with LoRA or QLoRA.
+
+To wrap up both fine-tuning pages this week, here's a practical summary of good fine-tuning practice:
 
 - **First, ask whether you need fine-tuning at all.** A well-crafted prompt (Week 6) or a well-designed RAG system (Week 7) can often achieve what a team assumes requires fine-tuning, at much lower cost and complexity. Try those first. Fine-tune when you need consistent behavior, style, or format, or better performance on a specialized task, that prompting can't reliably deliver.
-- **Invest seriously in dataset quality.** As the previous explanation stressed, a smaller, carefully curated, high-quality dataset reliably beats a larger, sloppy one.
+- **Invest seriously in dataset quality.** As the previous page stressed, a smaller, carefully curated, high-quality dataset reliably beats a larger, sloppy one.
 - **Start with LoRA or QLoRA by default,** rather than full fine-tuning. They usually come close to full fine-tuning's quality at a fraction of the cost, which makes them the sensible starting point for most use cases.
 - **Evaluate rigorously.** Always hold out a separate validation set, and compare against the base model. Don't just eyeball a handful of outputs and assume all is well.
 - **Watch for overfitting.** A model that does great on its training data but poorly on new data hasn't learned the pattern. It has memorized its examples. Keep an eye on validation loss, and use checkpoints to pick the best version.
 - **Treat fine-tuning as one tool in the toolkit,** not a magic solution. The best real-world AI systems combine good prompting, good RAG, targeted fine-tuning where it adds real value, and solid infrastructure.
 
-So far this week, fine-tuning has been about teaching a model new **skills, formats, or domains**. The next explanation tackles a different question: how do you teach a model to behave the way **people actually want**, so that it's helpful, honest, and safe?
+So far this week, fine-tuning has been about teaching a model new **skills, formats, or domains**. The next page tackles a different question: how do you teach a model to behave the way **people actually want**, so that it's helpful, honest, and safe?

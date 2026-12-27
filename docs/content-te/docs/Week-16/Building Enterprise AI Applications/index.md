@@ -16,6 +16,8 @@ telugu: true
 
 ## 1. AI Chatbots {#1-ai-chatbots}
 
+> **ఒక్క మాటలో:** Chatbot అంటే memory + మంచి prompt + మీ documents + safety checks.
+
 అందరికీ బాగా తెలిసిన AI application ఇదే. User message type చేస్తారు (లేదా మాట్లాడతారు), system జవాబిస్తుంది, మాటలు ఇటూ అటూ సాగుతాయి. మొదలుపెట్టడానికి ఇదే సరైన చోటు, ఎందుకంటే chatbot అతి సింపుల్ కలయిక, ఇక్కడి మిగతా రకాలు చాలా వరకు దీని మీదే కడతాయి.
 
 బాగా కట్టిన chatbot లో ఉండేవి:
@@ -33,6 +35,8 @@ Chatbot ని విడి రకంలా కాకుండా **పునా
 
 ## 2. AI Copilots {#2-ai-copilots}
 
+> **ఒక్క మాటలో:** మీరు ఇప్పటికే వాడుతున్న tool లోపలే copilot మీకు సాయం చేస్తుంది.
+
 AI copilots తరచుగా chatbots లోని అవే technical ముక్కలు వాడతాయి, కానీ design ఆలోచన వేరు:
 
 - **Chatbot** మామూలుగా user కావాలని వెళ్లే విడి interface, ఉదా. website లో chat window.
@@ -45,6 +49,8 @@ AI copilots తరచుగా chatbots లోని అవే technical ము�
 ---
 
 ## 3. RAG Applications {#3-rag-applications}
+
+> **ఒక్క మాటలో:** RAG application మీ సొంత documents నుంచి జవాబు చెప్పి, ఎక్కడి నుంచి తెచ్చిందో చూపిస్తుంది.
 
 RAG ని Week 7 లో లోతుగా చూశాం. ఇక్కడ "RAG application" ని technique లా కాకుండా, పూర్తి **product రకం** లా చూద్దాం.
 
@@ -62,6 +68,8 @@ RAG application లో users, company లోపలి documentation, legal contr
 ---
 
 ## 4. Coding Assistants {#4-coding-assistants}
+
+> **ఒక్క మాటలో:** Coding assistant code రాసి, run చేసి, error చదివి, మళ్లీ ప్రయత్నిస్తుంది.
 
 Developers కి code రాయడం, అర్థం చేసుకోవడం, debug చేయడం, చూసుకోవడంలో coding assistants సాయపడతాయి. ఈరోజు అతి ఎక్కువగా, అతి విజయవంతంగా వాడుతున్న AI applications లో ఇవి ఒకటి.
 
@@ -83,6 +91,8 @@ Week 8 agent fundamentals లోని **agent loop** కి కూడా ఇవ
 
 ## 5. DevOps Agents {#5-devops-agents}
 
+> **ఒక్క మాటలో:** DevOps agents ఏదైనా చూడొచ్చు, కానీ మార్చే ముందు అడగాలి.
+
 Software నడిపే పనిలో DevOps agents సాయపడతాయి: code deploy చేయడం, production systems ని గమనించడం, infrastructure incidents కి స్పందించడం. Week 10 observability, LLMOps మీద కడతాయి.
 
 నిజమైన operations పనికి పనికి రావాలంటే, DevOps agent కి monitoring dashboards, deployment systems, incident-management platforms లాంటి organization tools నిజంగా అందాలి. దీనికి Weeks 2, 9 లోని API integration, tool calling వాడతారు. అవి అందకపోతే operations గురించి మాటలు చెప్పగలదు, అంతే.
@@ -98,6 +108,8 @@ Week 8 **human-in-the-loop** pattern ఎందుకు ముఖ్యమో �
 
 ## 6. Documentation Agents {#6-documentation-agents}
 
+> **ఒక్క మాటలో:** Documentation agents మొదటి draft రాస్తాయి, docs పాతబడితే గమనిస్తాయి.
+
 Documentation రాయడం, దాన్ని తాజాగా ఉంచడంలో documentation agents సాయపడతాయి. Week 9 memory systems లోని knowledge memory ఆలోచనకి కలుస్తాయి.
 
 బాగా కట్టిన documentation agent మామూలుగా మూడు పనుల్లో సాయపడుతుంది:
@@ -112,6 +124,8 @@ Documentation AI కి బాగా సరిపోయే పని, ఎంద�
 
 ## 7. Security Agents {#7-security-agents}
 
+> **ఒక్క మాటలో:** Security agents alerts ని సర్దుతాయి. కానీ attackers గురి వాటి మీద కూడా ఉంటుంది, బాగా కాపాడండి.
+
 Organization security పనిలో security agents సాయపడతాయి. Week 12 AI security, red teaming మీద కడతాయి.
 
 బాగా కట్టిన security agent సాయపడే పనులు:
@@ -124,6 +138,8 @@ Organization security పనిలో security agents సాయపడతాయ�
 ---
 
 ## 8. Customer Support Agents {#8-customer-support-agents}
+
+> **ఒక్క మాటలో:** Support agent నిజమైన orders చూస్తుంది, policy ప్రకారం జవాబు చెప్తుంది, కష్టమైనవి మనిషికి ఇస్తుంది.
 
 Business కి వచ్చే customer ప్రశ్నలు, requests ని customer support agents చూసుకుంటాయి. ఈరోజు business పరంగా అతి విజయవంతమైన AI applications లో ఇవి ఒకటి.
 
@@ -142,6 +158,8 @@ Human-in-the-loop pattern ఇక్కడ కూడా స్పష్టంగ�
 
 ## 9. Workflow Automation {#9-workflow-automation}
 
+> **ఒక్క మాటలో:** మళ్లీ మళ్లీ చేసే, చాలా steps ఉన్న business పనిని AI కి అప్పగించడమే workflow automation.
+
 మనిషి ఒక్కో step ని చేత్తో, ఒకదాని తర్వాత ఒకటి చేయాల్సిన చాలా steps business పనులని workflow automation applications చేస్తాయి. Week 8 agent patterns లోని planner, executor patterns మీద కడతాయి.
 
 ఉదాహరణకి కొత్త ఉద్యోగి చేరారు: accounts తయారుచేయాలి, laptop order చేయాలి, సరైన team channels లో చేర్చాలి, మొదటి వారం meetings పెట్టాలి. బాగా కట్టిన workflow automation system లో మామూలుగా:
@@ -155,6 +173,8 @@ Enterprise AI కి అతి గట్టి business కారణాల్ల
 ---
 
 ## 10. Multi-Agent Applications {#10-multi-agent-applications}
+
+> **ఒక్క మాటలో:** ఒక్క agent వల్ల నిజంగా కానప్పుడే చాలా agents వాడండి.
 
 Multi-agent systems ని Week 11 Enterprise AI Agents & Multi-Agent Systems లో, Week 8 agent patterns మీద కట్టి, లోతుగా చూశాం. ఇక్కడ ప్రశ్న practical: నిజమైన product కి **multi-agent దారి ఎప్పుడు నిజంగా సరైనది**, ఒక్క agent తోనే అంతే బాగా ఎప్పుడు అయిపోతుంది?
 
@@ -172,6 +192,8 @@ Week 11 multi-agent లోని ముఖ్యమైన హెచ్చరి�
 
 ## 11. AI SaaS Architecture {#11-ai-saas-architecture}
 
+> **ఒక్క మాటలో:** చాలామంది customers ఒకే system వాడతారు. ఎవరి data ఇంకొకరికి కనిపించకూడదు.
+
 **SaaS** అంటే "Software as a Service": చాలామంది వేరు వేరు customers internet మీద వాడే, అందరికీ ఒకే shared system నుంచి అందే software. AI product ని ఇలా కట్టేటప్పుడు technical గా, business పరంగా ఆలోచించాల్సినవే AI SaaS architecture. Week 11 enterprise AI platform architecture మీద కడుతుంది.
 
 బాగా కట్టిన AI SaaS product జాగ్రత్తగా చూసుకోవాల్సినవి:
@@ -184,6 +206,8 @@ Week 11 multi-agent లోని ముఖ్యమైన హెచ్చరి�
 ---
 
 ## 12. AI Microservices {#12-ai-microservices}
+
+> **ఒక్క మాటలో:** AI features ని చిన్న services గా విడగొట్టండి. అప్పుడు ఒక్కోటి విడిగా పెరగొచ్చు, మారొచ్చు.
 
 **Microservices** అంటే ఒకే పెద్ద application (తరచుగా "monolith" అంటారు) బదులు, విడివిడిగా deploy, scale చేయగల చాలా చిన్న services గా application కట్టడం. Week 11 platform architecture లో, AI service mesh తో సహా, ఈ ఆలోచన చూశాం. AI microservices అదే దారిని AI శక్తులకి వాడుతుంది.
 

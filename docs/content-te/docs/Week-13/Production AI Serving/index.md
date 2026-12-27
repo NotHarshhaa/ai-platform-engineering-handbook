@@ -22,6 +22,8 @@ Hotel వంటగది అనుకోండి. మంచి వంట మా
 
 ## 1. vLLM {#1-vllm}
 
+> **ఒక్క మాటలో:** Open models ని serve చేయడానికి ఎక్కువమంది మొదట ఎంచుకునేది vLLM. GPU memory ని చాలా తక్కువ waste చేస్తుంది.
+
 Models ని సమర్థంగా serve చేసే tool గా vLLM ని Week 6 LLM APIs లో కొంచెం చూశాం. ఈరోజు ఎక్కువమంది వాడే, ఎక్కువ ప్రభావం చూపిన serving engines లో ఇది ఒకటి, కాబట్టి ఇంకా లోతుగా చూద్దాం.
 
 vLLM కి పేరు తెచ్చిన కొత్త ఆలోచన **PagedAttention**. ఎందుకు ముఖ్యమో తెలియాలంటే అది తీర్చే సమస్య తెలియాలి. Model జవాబు రాసేటప్పుడు, ఒక్కో request కి పెరుగుతూ పోయే working data దాచుకోవాలి, దాన్ని **KV cache** అంటారు (section 9 లో). పాత పద్ధతులు ఒక్కో request కి GPU memory లో ఒక పెద్ద, విడిపోని block ని ముందే reserve చేసేవి, అది రాయగల **అతి పొడవైన** జవాబుకి సరిపోయేలా. చాలా requests అంత చోటు ఎప్పుడూ వాడవు. ఖరీదైన GPU memory చాలా వరకు reserve అయి, ఖాళీగా ఉండేది.
@@ -35,6 +37,8 @@ PagedAttention operating systems memory చూసుకునే తీరు �
 ---
 
 ## 2. TensorRT {#2-tensorrt}
+
+> **ఒక్క మాటలో:** TensorRT train అయిన model ని NVIDIA GPUs మీద ఇంకా fast గా నడుపుతుంది, బదులుగా setup పని ఎక్కువ.
 
 **TensorRT** అనేది train అయిన AI models ని NVIDIA GPUs మీద వీలైనంత fast గా నడపడానికి NVIDIA ఇచ్చే toolkit. తర్వాత section లోని TensorRT-LLM కి కింద ఉండే పునాది ఇదే. Language models మాత్రమే కాదు, చాలా రకాల models తో పనిచేస్తుంది.
 
@@ -51,15 +55,19 @@ Train అయిన model ని తీసుకుని, ఆ hardware కి �
 
 ## 3. TensorRT-LLM {#3-tensorrt-llm}
 
+> **ఒక్క మాటలో:** TensorRT-LLM కూడా అదే ఆలోచన, language models కోసం.
+
 **TensorRT-LLM** అంటే **పెద్ద language models** కోసమే తయారుచేసిన TensorRT.
 
 TensorRT ఇచ్చేవన్నీ ఉంటాయి, వాటి మీద language models పనిచేసే తీరుకి తగ్గ మెరుగులు కలుపుతుంది. ఉదా. బాగా వేగంగా చేసిన KV cache handling (section 9), speculative decoding (section 10) లాంటి పద్ధతులకి support. లక్ష్యం TensorRT దే: NVIDIA hardware నుంచి వీలైనంత ఎక్కువ performance, ఇప్పుడు LLMs మీద దృష్టితో.
 
-నిజంగా చూస్తే, **పూర్తిగా NVIDIA hardware తోనే ఉండాలని** నిర్ణయించుకున్న, కష్టమైన setup కి know-how, సమయం ఉన్న teams మామూలుగా TensorRT-LLM ఎంచుకుంటారు. బాగా నడిచేలా చేయడానికి రోజులు, వారాలు కూడా పట్టొచ్చు, vLLM లాంటి tool కి గంటలే. బదులుగా NVIDIA GPUs మీద దొరికే అతి మంచి performance మామూలుగా వస్తుంది. ఖర్చు: ఎక్కువ complexity, NVIDIA ecosystem కి ఇంకా గట్టిగా కట్టుబడిపోవడం.
+నిజంగా చూస్తే, **పూర్తిగా NVIDIA hardware తోనే ఉండాలని** నిర్ణయించుకున్న, కష్టమైన setup కి know-how, సమయం ఉన్న teams మామూలుగా TensorRT-LLM ఎంచుకుంటారు. మామూలుగా దీనికి vLLM కంటే ఎక్కువ పని ఉంటుంది. కొత్త versions నేరుగా PyTorch మీద నడుస్తాయి, కాబట్టి "ముందు engine build చేయాలి" అనే పాత పద్ధతి కంటే ఇప్పుడు సులువు. బదులుగా NVIDIA GPUs మీద దొరికే అతి మంచి performance మామూలుగా వస్తుంది. ఖర్చు: ఎక్కువ complexity, NVIDIA ecosystem కి ఇంకా గట్టిగా కట్టుబడిపోవడం.
 
 ---
 
 ## 4. Ollama {#4-ollama}
+
+> **ఒక్క మాటలో:** Ollama మీ laptop లో చాలా బాగుంటుంది, వేల మంది users కి serve చేయడానికి కాదు.
 
 Models ని **మీ సొంత computer మీదే** నడిపే tool గా Ollama ని Week 6 LLM APIs లో చూశాం. ఈ page లోని production tools మధ్య ఇది ఎక్కడ సరిపోతుందో స్పష్టంగా చూద్దాం.
 
@@ -70,6 +78,8 @@ Models ని **మీ సొంత computer మీదే** నడిపే tool
 ---
 
 ## 5. Hugging Face TGI {#5-hugging-face-tgi}
+
+> **ఒక్క మాటలో:** TGI మొదట్లో చాలామందికి ఇష్టమైనది. కొత్త projects కి vLLM లేదా SGLang ఎంచుకోండి.
 
 **TGI** (Text Generation Inference) Hugging Face production serving framework. దాని చరిత్ర, ఇప్పటి పరిస్థితి రెండూ తెలియడం మంచిది.
 
@@ -82,6 +92,8 @@ Models ని **మీ సొంత computer మీదే** నడిపే tool
 ---
 
 ## 6. SGLang {#6-sglang}
+
+> **ఒక్క మాటలో:** చాలా requests ఒకే text తో మొదలైతే (chat, agents లాంటివి) SGLang బలం కనిపిస్తుంది.
 
 **SGLang** తొందరగా పేరు తెచ్చుకున్న కొత్త serving framework. దీని అసలు పద్ధతి **RadixAttention**. ఇప్పుడు చాలా మామూలైన ఒక రకం పనికి ఇది ప్రత్యేకంగా మంచిది: **చాలా turns ఉన్న సంభాషణలు, RAG applications, AI agents**. వీటన్నిటిలో prompt చాలా భాగం ఒక request నుంచి ఇంకోదానికి **మళ్లీ అదే** వస్తుంది.
 
@@ -97,6 +109,8 @@ Models ని **మీ సొంత computer మీదే** నడిపే tool
 
 ## 7. LMDeploy {#7-lmdeploy}
 
+> **ఒక్క మాటలో:** LMDeploy దృష్టి ఎక్కువ throughput మీద, ముఖ్యంగా కుదించిన (quantized) models కి.
+
 **LMDeploy** InternLM project నుంచి వచ్చిన serving, model-compression toolkit. దీని అసలు engine పేరు **TurboMind**. దృష్టంతా **ఒక్కో GPU నుంచి వీలైనంత ఎక్కువ throughput** మీద, ముఖ్యంగా **quantized** models (section 11) serve చేసేటప్పుడు.
 
 ఈ page రెండో సగంలోని పద్ధతులకి LMDeploy తన సొంత versions వాడుతుంది: "persistent batching" (continuous batching లాంటిదే, section 8), blocks తో KV cache management (section 9). కొన్ని benchmarks లో vLLM కంటే ఎక్కువ throughput చూపించింది, ముఖ్యంగా కొన్ని పేరున్న model families 4-bit quantized versions కి.
@@ -106,6 +120,8 @@ Models ని **మీ సొంత computer మీదే** నడిపే tool
 ---
 
 ## 8. Continuous Batching {#8-continuous-batching}
+
+> **ఒక్క మాటలో:** కొత్త requests వెంటనే batch లో చేరతాయి, పూర్తయినవి వెళ్లిపోతాయి. GPU ఖాళీగా ఆగదు.
 
 ఇప్పుడు ఈ tools ని fast చేసే పద్ధతులు చూద్దాం. **Continuous batching** (**in-flight batching** అని కూడా అంటారు) అతి ముఖ్యమైన వాటిలో ఒకటి. సాదాగా చేసేదానికంటే serving engines ఎందుకు అంత fast గా ఉంటాయో చాలా వరకు ఇదే చెప్తుంది.
 
@@ -127,6 +143,8 @@ Bus కి, escalator కి ఉన్న తేడా. Static batching లో b
 
 ## 9. KV Cache {#9-kv-cache}
 
+> **ఒక్క మాటలో:** KV cache అంటే ముందు tokens గురించి model రాసుకున్న notes. టైమ్ ఆదా, కానీ GPU memory వాడుతుంది.
+
 **KV cache** (key-value cache) అంటే language model జవాబు రాసేటప్పుడు దాచుకునే working data. Serve చేసేటప్పుడు GPU memory ఎందుకు అంత పెద్ద అడ్డంకి అవుతుందో ఇది అర్థమైతే తెలుస్తుంది.
 
 లెక్కల్లోకి లోతుగా వెళ్లకుండా ఆలోచన చూద్దాం. Model జవాబుని **ఒక్కో token** రాస్తుంది. ఒక్కో కొత్త token ఎంచుకోవడానికి, ముందు వచ్చిన **అంతా** చూడాలి: prompt మొత్తం, ఇప్పటిదాకా తను రాసిన ప్రతి token. ప్రతి కొత్త token కి అదంతా మొదటి నుంచి లెక్కేస్తే చాలా వృథా. అందుకే model ముందు tokens అన్నిటికీ కొన్ని మధ్య values (attention లెక్కల్లోని "keys", "values") **దాచుకుని**, మళ్లీ వాడుకుంటుంది. ఆ దాచిన నిల్వే KV cache. పెద్ద లెక్క చేసేటప్పుడు మధ్యలో వచ్చిన మొత్తాలని పక్కన రాసుకున్నట్టు.
@@ -138,6 +156,8 @@ Bus కి, escalator కి ఉన్న తేడా. Static batching లో b
 ---
 
 ## 10. Speculative Decoding {#10-speculative-decoding}
+
+> **ఒక్క మాటలో:** చిన్న model తర్వాత కొన్ని words ఊహిస్తుంది, పెద్ద model వాటిని ఒకేసారి check చేస్తుంది.
 
 Model ఏం రాస్తుందో మార్చకుండా, జవాబు తొందరగా రాసేలా చేసే తెలివైన పద్ధతి **speculative decoding**.
 
@@ -159,6 +179,8 @@ Junior తర్వాత వాక్యం రాసి ఇస్తే, senio
 ---
 
 ## 11. Model Quantization {#11-model-quantization}
+
+> **ఒక్క మాటలో:** Quantization ఒక్కో number ని తక్కువ bits లో దాస్తుంది. Model చిన్నదవుతుంది, చాలాసార్లు fast కూడా.
 
 Quantization ఈ page లో చాలాసార్లు వచ్చింది, ఇప్పుడు దాన్నే విడిగా చూద్దాం. **Quantization** అంటే model parameters ని అసలుదానికంటే **ఒక్కో number కి తక్కువ bits** తో దాచడం.
 
@@ -182,6 +204,8 @@ Memory ఎంత మిగులుతుందో సులువుగా క�
 ---
 
 ## 12. AI Serving Optimization {#12-ai-serving-optimization}
+
+> **ఒక్క మాటలో:** మీ పనికి సరిపోయే serving engine ఎంచుకోండి, తర్వాత పైన చూసిన పద్ధతులు కలపండి.
 
 చివరిగా ఈ పద్ధతులన్నిటినీ ఒక పనికొచ్చే బొమ్మలో కలుపుదాం.
 

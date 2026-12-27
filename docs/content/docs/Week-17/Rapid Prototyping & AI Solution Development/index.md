@@ -7,15 +7,17 @@ toc: true
 
 ## The Big Picture First
 
-The previous explanation covered how a forward deployed engineer works out **what** needs to be built. This explanation covers what happens next: actually building it. But the way it gets built is quite different from how a lot of traditional software is built.
+The previous page covered how a forward deployed engineer works out **what** needs to be built. This page covers what happens next: actually building it. But the way it gets built is quite different from how a lot of traditional software is built.
 
 Here is the core mindset shift to understand upfront. In customer-facing AI work, the goal usually isn't to disappear for months and come back with a perfectly polished, complete system. The goal is to get something **real, working, and testable** in front of the customer as quickly as possible, and then keep improving it together with them in short, repeated cycles.
 
-Think of how a chef develops a new dish for a restaurant. They don't spend three months perfecting it alone and then put it on the menu. They cook a rough version, let a few people taste it, adjust the seasoning, and repeat until it's right. This explanation is about the practical skills and habits that make this way of working succeed.
+Think of how a chef develops a new dish for a restaurant. They don't spend three months perfecting it alone and then put it on the menu. They cook a rough version, let a few people taste it, adjust the seasoning, and repeat until it's right. This page is about the practical skills and habits that make this way of working succeed.
 
 ---
 
 ## 1. Rapid Prototyping
+
+> **In short:** Build a rough working version fast, to learn whether the idea works.
 
 Rapid prototyping means building a working, but simplified, version of a proposed solution as quickly as possible, so it can be tested against real conditions instead of staying a theory on paper.
 
@@ -23,11 +25,13 @@ This matters a lot in AI engineering because AI systems carry a special kind of 
 
 A good prototype cuts corners in specific, deliberate places. It might skip thorough error handling, security hardening, and a polished user interface. It skips these on purpose, so it can answer the single most important question as quickly as possible: **does this basic approach work well enough to be worth building properly?**
 
-This is the hands-on side of the technical feasibility analysis from the previous explanation. Feasibility analysis asks the question. Rapid prototyping gets the answer.
+This is the hands-on side of the technical feasibility analysis from the previous page. Feasibility analysis asks the question. Rapid prototyping gets the answer.
 
 ---
 
 ## 2. Proof of Concept (PoC) Development
+
+> **In short:** A PoC answers one clear question, with success agreed in advance.
 
 A **proof of concept**, usually shortened to **PoC**, is a specific type of prototype built for one narrow purpose: showing that a technical approach is viable before anyone invests in building it out fully.
 
@@ -38,13 +42,15 @@ It helps to see how a PoC differs from rapid prototyping in general:
 
 For example, a PoC might exist only to answer: *"Can a RAG system retrieve accurate answers from this customer's messy, inconsistent internal documentation?"* It doesn't try to prove out an entire end-to-end product.
 
-A well-scoped PoC also has **clear success criteria, agreed in advance**, using the scoping ideas from the previous explanation. For example: "the PoC succeeds if it answers at least 8 out of 10 test questions correctly, using the customer's real documents." Both sides then know what success looks like before the work starts.
+A well-scoped PoC also has **clear success criteria, agreed in advance**, using the scoping ideas from the previous page. For example: "the PoC succeeds if it answers at least 8 out of 10 test questions correctly, using the customer's real documents." Both sides then know what success looks like before the work starts.
 
 Without that upfront agreement, a PoC can easily end in confusion. The customer might look at a working PoC and still be unconvinced, for reasons that were never part of what it was meant to show, and both sides end up feeling their effort was wasted.
 
 ---
 
 ## 3. AI Application Development
+
+> **In short:** After the PoC works, build the real application together with the customer.
 
 Once a PoC has proven the idea, the next step is turning it into something much more complete and usable. That is AI application development. It builds on the AI product development material from Week 16, but here it happens in close, direct collaboration with a real customer.
 
@@ -65,15 +71,19 @@ A key skill here is balancing **engineering rigor** against **speed**. Drawing o
 
 ## 4. RAG Prototypes
 
+> **In short:** Start with simple RAG on the customer's real documents, and improve it later.
+
 RAG was covered in depth in Week 7. A RAG prototype means applying that knowledge quickly and pragmatically to prove out a RAG-based solution for a real customer.
 
-Building one quickly usually means making deliberate simplifications. A prototype might start with a simple chunking strategy and plain semantic search, and skip the re-ranking, hybrid search, and context compression techniques from the Advanced RAG explanation. That isn't because those techniques don't matter. It's because the prototype's first job is to answer **whether RAG works at all** for this customer's data, not to squeeze out every last bit of retrieval quality. Those improvements can be added later, once the basic approach is proven.
+Building one quickly usually means making deliberate simplifications. A prototype might start with a simple chunking strategy and plain semantic search, and skip the re-ranking, hybrid search, and context compression techniques from the Advanced RAG page. That isn't because those techniques don't matter. It's because the prototype's first job is to answer **whether RAG works at all** for this customer's data, not to squeeze out every last bit of retrieval quality. Those improvements can be added later, once the basic approach is proven.
 
-The most important habit in RAG prototyping is **testing against the customer's real documents as early as possible**, which connects back to the data and integration discovery step from the previous explanation. A prototype tested only on clean, tidy sample data can give a falsely optimistic picture. It is a bit like testing a car only on a smooth racetrack, and then being surprised when it struggles on the customer's bumpy country roads.
+The most important habit in RAG prototyping is **testing against the customer's real documents as early as possible**, which connects back to the data and integration discovery step from the previous page. A prototype tested only on clean, tidy sample data can give a falsely optimistic picture. It is a bit like testing a car only on a smooth racetrack, and then being surprised when it struggles on the customer's bumpy country roads.
 
 ---
 
 ## 5. Agent Prototypes
+
+> **In short:** Start with a few tools, keep a person in control, and test many situations.
 
 Agents were covered in depth in Week 8. An agent prototype means applying that knowledge quickly, to test whether an agent-based approach makes sense for a particular customer's workflow.
 
@@ -87,15 +97,19 @@ A few habits make agent prototypes much more likely to succeed:
 
 ## 6. API & System Integration
 
+> **In short:** Real systems rarely behave like their documentation, so handle errors from day one.
+
 The mechanics of API integration were covered in Week 2. During rapid prototyping, though, integration work brings its own challenges, because it happens quickly, under time pressure, against a customer's actual systems.
 
-One practical reality stands out: **customer systems rarely behave exactly the way their documentation says they will**. You learned to expect this during data and integration discovery in the previous explanation. Unexpected API responses, authentication quirks, and rate limits are the norm, not the exception, with real enterprise systems. So a skilled forward deployed engineer builds basic resilience into integration code from the start, using the error handling and retry patterns from the Week 2 GenAI application material.
+One practical reality stands out: **customer systems rarely behave exactly the way their documentation says they will**. You learned to expect this during data and integration discovery in the previous page. Unexpected API responses, authentication quirks, and rate limits are the norm, not the exception, with real enterprise systems. So a skilled forward deployed engineer builds basic resilience into integration code from the start, using the error handling and retry patterns from the Week 2 GenAI application material.
 
 Good integration work also means **managing expectations honestly**. Suppose that, halfway through prototyping, you discover the customer's system has a real limitation. For example, it only allows 100 requests per hour, far fewer than the solution needs. A skilled forward deployed engineer raises this with the customer promptly and openly. They don't quietly paper over it with a hacky workaround that will break later, once the solution has to handle real production traffic.
 
 ---
 
 ## 7. Working with Customer Data
+
+> **In short:** Treat customer data with care, and expect it to be messy.
 
 Working with customer data means using a customer's real data (documents, databases, historical records) to build and test a prototype. It connects back to the data privacy and security material from Week 12.
 
@@ -107,6 +121,8 @@ Two considerations deserve special care:
 ---
 
 ## 8. Connecting Enterprise Systems
+
+> **In short:** Linking to old company systems takes time and approvals, so plan for both.
 
 Enterprise AI platform architecture was covered in Week 11. Connecting enterprise systems, here, means the hands-on work of linking a prototype to a customer's existing business software, such as their CRM (customer relationship management system), their ticketing system, and their internal databases.
 
@@ -121,9 +137,11 @@ MCP, covered in Week 9, has become a very useful tool for this work. It provides
 
 ## 9. Workflow Automation
 
+> **In short:** Automate the single most painful step first.
+
 Workflow automation as a product category was covered in the Week 16 enterprise applications material. Here, the focus is on building it quickly and pragmatically for a specific customer.
 
-A good workflow automation prototype usually starts by **mapping the customer's current manual process**, using the discovery skills from the previous explanation. That means understanding:
+A good workflow automation prototype usually starts by **mapping the customer's current manual process**, using the discovery skills from the previous page. That means understanding:
 
 - What steps a person performs today, and in what order.
 - Which steps are slow, repetitive, or error-prone.
@@ -136,15 +154,19 @@ Workflow automation prototypes should also use the human-in-the-loop pattern fro
 
 ## 10. Iterative Development
 
+> **In short:** Take small steps, and check each one with the customer.
+
 Iterative development means building a solution in a series of small steps, testing and reviewing each one before moving to the next. The alternative is trying to design and build the whole solution in one large, unbroken effort.
 
 This matters especially in AI engineering, because of the uncertainty in how AI systems behave. Small steps let you catch problems early, while they are still cheap and easy to fix. With one big effort, a fundamental problem might only surface after a large amount of work has already been built on top of it.
 
-In customer-facing work, iterative development also means **keeping the customer involved throughout**. A skilled forward deployed engineer doesn't vanish for months and reappear with a big finished deliverable. They share progress regularly, collect feedback, and adjust course. It is the same spirit as the CI/CD and regression testing ideas from Week 3 (make small changes, check each one, keep things working), now applied to the working relationship with a customer.
+In customer-facing work, iterative development also means **keeping the customer involved throughout**. A skilled forward deployed engineer doesn't vanish for months and reappear with a big finished deliverable. They share progress regularly, collect feedback, and adjust course. It is the same spirit as the CI/CD and regression testing ideas from Weeks 3 and 10 (make small changes, check each one, keep things working), now applied to the working relationship with a customer.
 
 ---
 
 ## 11. Demo-Driven Development
+
+> **In short:** Show something working every week or two. It keeps everyone focused.
 
 Demo-driven development is a working style, common in forward deployed engineering, where regular demonstrations to the customer become a central, organizing part of the development process, rather than an occasional extra.
 
@@ -152,11 +174,13 @@ This works well for two reasons.
 
 **First, demos force discipline.** You can't demo something that doesn't work. So a regular demo schedule (for example, every week or every two weeks) keeps pushing the work toward always having something real and running, instead of drifting into a half-finished state for weeks on end.
 
-**Second, demos create natural moments for feedback.** This connects to the user feedback loops idea from Week 16. A customer watching a live demo will often notice things and ask questions that would never come up from a written description or a few screenshots. A skilled forward deployed engineer treats every demo as a **two-way conversation**, not a one-way presentation. It is another chance for the discovery work from the previous explanation.
+**Second, demos create natural moments for feedback.** This connects to the user feedback loops idea from Week 16. A customer watching a live demo will often notice things and ask questions that would never come up from a written description or a few screenshots. A skilled forward deployed engineer treats every demo as a **two-way conversation**, not a one-way presentation. It is another chance for the discovery work from the previous page.
 
 ---
 
 ## 12. Customer Feedback Loops
+
+> **In short:** Ask for feedback often, and decide which feedback should change the plan.
 
 User feedback loops were covered in a broader product context in Week 16. Customer feedback loops are the same idea, but happening in close, direct collaboration with one customer, rather than across a large, anonymous user base.
 
@@ -172,7 +196,7 @@ One especially important skill is telling apart **feedback that should change th
 
 ## Putting It All Together
 
-Rapid prototyping is how a forward deployed engineer turns a plan into evidence. Here is the flow this explanation walked through:
+Rapid prototyping is how a forward deployed engineer turns a plan into evidence. Here is the flow this page walked through:
 
 - **Prototype quickly** to test the riskiest assumptions first.
 - **Run a focused PoC** with success criteria agreed in advance.
@@ -181,4 +205,4 @@ Rapid prototyping is how a forward deployed engineer turns a plan into evidence.
 - **Integrate carefully** with customer systems and data, being honest about any limits you find.
 - **Iterate, demo, and gather feedback** regularly, so the solution keeps moving toward what the customer actually needs.
 
-By the end of this stage, you have a working solution that the customer has seen, tested, and shaped. But a prototype that works in a controlled setting is not the same as a system that runs reliably every day in the customer's live environment. Making that leap is the subject of the next explanation, Production Deployment & Customer Integration.
+By the end of this stage, you have a working solution that the customer has seen, tested, and shaped. But a prototype that works in a controlled setting is not the same as a system that runs reliably every day in the customer's live environment. Making that leap is the subject of the next page, Production Deployment & Customer Integration.

@@ -24,9 +24,11 @@ You'll use a lot of what you already know: Python, FastAPI, and Pydantic from We
 
 ## 1. Model Serialization Techniques
 
-You've trained a model. The training process ran for hours, consumed gigabytes of GPU memory, and produced a set of learned parameters — numbers representing the patterns the model discovered in your data. When training finishes, those parameters exist only in your process's memory. The moment that process ends, they're gone forever unless you save them to disk. Serialization is the process of converting those in-memory parameters and model structure into a format that can be stored persistently and loaded back later.
+> **In short:** serialization means saving a trained model to a file so another program can load it later. The file format decides where and how you can run it.
 
-But serialization is more than just saving and loading. The format you choose determines portability across frameworks, compatibility across versions, deployment flexibility, and inference performance. Choosing wrong creates problems that surface months later when you try to deploy to a different runtime or upgrade a library.
+Your model trained for hours, and what it learned is now a big set of numbers (parameters) in the computer's memory. When the program ends, they're gone, unless you save them to disk. Saving a model in a form you can load again later is called **serialization**.
+
+The format you choose matters. It decides which languages and frameworks can load the model, whether it still loads after a library upgrade, and how fast it runs. A poor choice often causes trouble months later.
 
 **Pickle and Joblib** are Python's general-purpose serialization tools. Scikit-learn models are almost universally serialized with pickle or joblib. Joblib is preferred over pickle for large numpy arrays because it handles them more efficiently.
 
@@ -87,6 +89,8 @@ SavedModel is portable across languages (Python, Java, C++, Go) and deployable o
 
 **ONNX (Open Neural Network Exchange)** is the format for true cross-framework portability. Models trained in PyTorch or TensorFlow can be exported to ONNX and then run with the ONNX Runtime, which is a highly optimized inference engine that doesn't require the original training framework to be installed. This is the key to decoupling your training stack (might use PyTorch with complex custom code) from your serving stack (ONNX Runtime, lean and fast).
 
+> **Newer PyTorch:** recent versions use a new ONNX exporter by default (`dynamo=True`), which describes variable sizes with `dynamic_shapes` instead of `dynamic_axes`. The classic style below is still what you'll see in most existing code.
+
 ```python
 import torch.onnx
 
@@ -135,9 +139,11 @@ ONNX Runtime applies hardware-specific optimizations automatically — fusing op
 
 ## 2. Model Packaging Strategies
 
-Serializing a model file is only part of making a model deployable. The model file alone is rarely sufficient — it needs preprocessing logic, feature engineering code, postprocessing, configuration, dependencies, and serving infrastructure. Model packaging is the process of assembling all these pieces into a self-contained, deployable unit.
+> **In short:** a model file alone isn't enough. Pack the model with its preprocessing, settings, library versions, and serving code, like a meal kit with everything in the box.
 
-The principle driving good packaging is: everything needed to go from raw input to a prediction should be in the package. When you hand a model package to someone or deploy it to a server, it should work without undocumented requirements or manual setup steps.
+To answer a real request, a model also needs its preprocessing steps, its settings, the right library versions, and code to serve it. Packaging puts all of these into one unit you can deploy.
+
+A simple test for a good package: someone else can run it without asking you any questions.
 
 **What a complete model package contains:**
 
@@ -242,15 +248,17 @@ The tradeoff in packaging is between completeness (everything included) and flex
 
 ## 3. REST API for ML Inference
 
-A REST API is the standard interface for making machine learning models accessible. Rather than calling model code directly (which requires the same language, the same library versions, and the same environment), a REST API exposes the model over HTTP — any system that can make an HTTP request can get predictions, regardless of language, platform, or location.
+> **In short:** a REST API puts your model behind a web address. Any program can send it data as JSON and get a prediction back.
 
-REST (Representational State Transfer) is an architectural style for APIs based on HTTP. For ML inference, the pattern is simple: the client sends an HTTP POST request with input data in the request body, the server runs the model on that data, and returns predictions in the response body. JSON is the universal data format for this exchange.
+Without an API, other programs would need Python, your exact library versions, and your code to use the model. With a **REST API**, they only need to send a web (HTTP) request. The language they're written in doesn't matter.
+
+The pattern is simple: the client sends an HTTP `POST` request with the input data as JSON. The server runs the model and sends the prediction back as JSON.
 
 **API design for ML inference** requires decisions that affect usability, performance, and maintainability.
 
 **Request schema design** — how do you structure the input? The options range from single-item requests (one example per request) to batched requests (multiple examples per request). Batching at the API level enables more efficient GPU utilization on the server side, but increases client complexity. A practical approach: support both, with the single-item API calling through to a batch-of-one internally.
 
-```json
+```text
 // Single-item request
 POST /v1/predict
 {
@@ -274,7 +282,7 @@ POST /v1/predict/batch
 
 **Response schema design** — what does the response contain? At minimum: the prediction value(s). Better: prediction with confidence or probability. Best: prediction, confidence, a request ID for tracing, processing latency, and the model version that produced the prediction.
 
-```json
+```text
 // Response
 {
   "request_id": "req-9f7c3e2a",
@@ -304,6 +312,8 @@ POST /v1/predict/batch
 ---
 
 ## 4. Batch vs Real-Time Inference
+
+> **In short:** real-time is a waiter answering one customer now. Batch is a kitchen preparing 500 meals overnight. Many systems use both.
 
 There are two fundamentally different ways to use a model: answer one request right now, or score a big pile of data on a schedule. Here we look at the technical considerations for each pattern when building the serving infrastructure.
 
@@ -335,17 +345,19 @@ The technical requirements for batch inference are very different. Models can be
 
 ## 5. Synchronous vs Asynchronous Serving
 
-Synchronous and asynchronous serving are about whether the client waits for the prediction or receives it later through a different channel. This distinction is independent of whether inference is real-time or batch — you can serve real-time predictions synchronously (client waits) or asynchronously (client gets a job ID and retrieves the result later).
+> **In short:** synchronous is a phone call: you stay on the line until you get the answer. Asynchronous is a food-order buzzer: you get a number now and the food later.
+
+The question here is: does the client wait for the prediction, or come back for it later?
 
 **Synchronous serving** is the familiar request-response pattern. Client sends a request, blocks and waits, receives a response. Simple to implement, simple to use. Every programming language and HTTP client supports this natively.
 
-The limitation is latency tolerance. If your model takes 500ms to process a request, the client waits 500ms. For user-facing applications, 500ms is often unacceptable. For batch-style requests with slow processing, holding open an HTTP connection for 30 seconds or 5 minutes is impractical — connections time out, load balancers close idle connections, clients give up.
+The weak point is waiting. If the model needs 500ms, the client waits 500ms, which already feels slow in a user-facing app. If the model needs 5 minutes, keeping the connection open isn't practical: connections time out and clients give up.
 
 Synchronous serving works well when inference completes within 100-500ms, when clients can tolerate the wait time, when the prediction is needed before the client can continue, and when request volume is manageable within a single server's capacity.
 
 **Asynchronous serving** decouples the request from the response. The client sends input data and immediately receives an acknowledgment (job ID). Processing happens in the background. The client retrieves the result later — either by polling the result endpoint or by receiving a callback (webhook) when the result is ready.
 
-```python
+```text
 # Asynchronous inference API design
 
 # Step 1: Submit inference job
@@ -391,6 +403,8 @@ Asynchronous serving works well for long-running inference (document analysis, v
 ---
 
 ## 6. FastAPI for Model Serving
+
+> **In short:** FastAPI turns a Python function into a web API. It checks the input for you and writes the API docs automatically.
 
 FastAPI, which you used in Week 2, is the most widely used Python framework for building ML inference APIs. It's chosen over Flask, Django, and other alternatives for ML use cases for several reasons: it supports modern Python async/await, it's fast, it automatically generates OpenAPI documentation, and its request/response validation with Pydantic integrates perfectly with ML serving patterns.
 
@@ -618,6 +632,8 @@ async def log_requests(request, call_next):
 
 ## 7. BentoML Fundamentals
 
+> **In short:** BentoML is like FastAPI, but made just for models. It handles model storage, batching, and building the container for you.
+
 BentoML is a framework specifically designed for packaging and serving ML models in production. Where FastAPI is a general-purpose web framework that you use for ML serving, BentoML is purpose-built for ML serving — it understands model artifacts, adaptive batching, resource allocation (CPU/GPU), and the full deployment lifecycle.
 
 The core abstractions in BentoML (version 1.2 and later):
@@ -721,9 +737,11 @@ bentoml deploy
 
 ## 8. Model Registry Concepts
 
+> **In short:** the registry is the official list of your models. Your serving code asks it for "the champion" instead of a hard-coded file.
+
 You met the MLflow Model Registry on the previous page. Here we go deep on the specific concepts relevant to model serving — how the registry integrates with the serving infrastructure, how versioning works in production serving context, and what patterns make registry integration reliable and safe.
 
-A model registry is the authoritative source of truth for which models exist, what their metadata is, and which version should be serving traffic in each environment. Without a registry, the question "what model is currently in production?" requires checking server configurations, asking people, or inspecting running containers. With a registry, it's a query.
+Without a registry, answering "which model is live right now?" means checking servers and asking around. With one, you just look it up.
 
 **Registry as a deployment target** — one pattern is using the registry itself as the deployment mechanism. Your serving infrastructure watches the registry for changes to the `champion` alias and automatically deploys the newly promoted model. This creates an elegant workflow: data scientist trains and registers model, ML engineer validates it and moves the `champion` alias to it, serving infrastructure detects the change and updates running services. The registry becomes a GitOps-like declarative system for what should be deployed. (In Week 4 you'll see the fully Git-based version of this idea.)
 
@@ -794,7 +812,7 @@ class HotReloadableModelServer:
 
 In Kubernetes, a simpler and often safer alternative is to **not** hot-reload at all: change the model version in the deployment config and let a rolling update replace pods one by one (readiness probes make sure new pods only get traffic once the new model is loaded).
 
-**Registry webhooks** — some registries (for example, managed MLflow on Databricks, SageMaker Model Registry through EventBridge, and recent open-source MLflow versions) can send notifications when models are registered or aliases change. A serving service can listen for these webhooks and trigger a hot reload when a new model is promoted to its stage. This creates a push-based deployment system — the registry pushes notifications rather than the serving service polling.
+**Registry webhooks** — some registries (for example, managed MLflow on Databricks, SageMaker Model Registry through EventBridge, and recent open-source MLflow versions) can send notifications when models are registered or aliases change. A serving service can listen for these webhooks and trigger a hot reload when the `champion` alias moves to a new version. This creates a push-based deployment system — the registry pushes notifications rather than the serving service polling.
 
 **Model metadata for serving** — the registry should store serving-relevant metadata alongside model artifacts. What is the model's expected inference latency? What resource requirements does it have? What's the minimum confidence threshold below which predictions should be flagged for review? What input schema does it expect? This metadata helps serving infrastructure configure itself appropriately for each model version.
 
@@ -802,9 +820,11 @@ In Kubernetes, a simpler and often safer alternative is to **not** hot-reload at
 
 ## 9. Containerizing ML Models
 
+> **In short:** put the model's code and libraries in a Docker image so it runs the same everywhere. The challenges with ML are image size and matching GPU versions.
+
 Containerizing ML models means packaging the model, its dependencies, and the serving code into a Docker image that runs identically anywhere. We covered Docker fundamentals and container security in Week 1 — here we focus specifically on the ML-specific challenges and patterns.
 
-ML containers have unique characteristics that make naive containerization produce poor results: they're large (PyTorch and CUDA alone can be several gigabytes), they have complex GPU driver dependencies, they often need large model weight files, and they benefit from specific optimization configurations.
+ML containers need extra care. They're large (PyTorch and CUDA alone can take several gigabytes), they depend on the GPU driver of the machine they run on, and they need big model files.
 
 **GPU-capable base images** — ML serving with CUDA requires carefully matching the CUDA version in the container image with the GPU driver version on the host. The CUDA library in the container doesn't need to match the driver exactly, but must be compatible. NVIDIA provides official base images:
 
@@ -927,6 +947,8 @@ GPUs are specified in `limits` (if you also put them in `requests`, the two numb
 
 ## 10. Health & Readiness Endpoints for Models
 
+> **In short:** "the server is running" doesn't mean "the model can predict". Your readiness check should prove the model works before traffic arrives.
+
 We covered liveness, readiness, and startup probes in Week 1's Kubernetes page. Here we focus specifically on what these endpoints should verify for ML serving containers, because the bar is different and higher than for regular web services.
 
 As a reminder, in plain words:
@@ -937,18 +959,18 @@ As a reminder, in plain words:
 | **Liveness** | "Are you still alive, or stuck?" | Restart the container |
 | **Readiness** | "Can you serve predictions right now?" | Stop sending traffic (no restart) |
 
-For a regular web service, a health check might just verify the HTTP server is responding. For an ML serving container, the service might be responding to HTTP but unable to serve predictions — model not loaded, GPU unavailable, preprocessing pipeline missing, feature store unreachable. A health check that doesn't verify these conditions provides false confidence.
+For a normal web service, it's often enough to check that the server responds. An ML server can respond and still be useless: the model isn't loaded, the GPU is missing, or the preprocessing file wasn't found. A good check looks at those things too.
 
-**The distinction matters enormously in production.** If Kubernetes considers a pod healthy and ready when it's actually unable to serve predictions, it routes real traffic to a pod that returns errors. If it correctly identifies the pod as not ready, it removes it from load balancing until the issue resolves.
+**Why this matters:** if Kubernetes thinks a broken pod is ready, it sends real users to it, and they get errors. If it knows the pod isn't ready, it sends traffic elsewhere until the pod recovers.
 
 **What an ML health endpoint should check:**
 
-Is the HTTP server running? (Basic — Kubernetes can check this itself)
-Is the model loaded into memory?
-Can the model actually run a simple inference?
-Is the GPU accessible and functional?
-Is the preprocessing pipeline loaded?
-Does the feature schema match expectations?
+- Is the HTTP server running? (Basic: Kubernetes can check this itself.)
+- Is the model loaded into memory?
+- Can the model run one simple prediction?
+- Is the GPU available and working?
+- Is the preprocessing pipeline loaded?
+- Do the input features match what the model expects?
 
 ```python
 from fastapi import FastAPI, HTTPException
@@ -1093,7 +1115,9 @@ class ReadinessCache:
 
 ## 11. Versioned Model Deployment
 
-In production, multiple model versions typically need to coexist. The current production model, a new version under canary testing, a shadow model capturing predictions for comparison, and sometimes legacy versions supporting specific client integrations. Managing this requires deliberate versioning in both the serving infrastructure and the API contract.
+> **In short:** keep more than one model version running, send a small share of traffic to the new one, and put the version number in every response.
+
+In production you often run several model versions at once: the current one, a new one getting a small share of traffic (a **canary**), and maybe one that runs silently for comparison (a **shadow**). You need a clear way to tell them apart.
 
 **URL-based API versioning** is the standard approach for API-level versioning. Major API changes (input schema changes, output schema changes) get new URL versions: `/v1/predict` and `/v2/predict` can coexist indefinitely. Clients choose which version they call. This is independent of the model version — `/v1/predict` might be served by model v3 or model v5 behind the scenes.
 
@@ -1191,13 +1215,15 @@ A single Kubernetes Service selecting `app: model-server` sends traffic to all 1
 
 ## 12. API Performance Optimization
 
-An ML serving API that's slow is not just a bad user experience — it directly affects throughput, costs, and whether the system can meet its SLOs. Performance optimization for ML APIs requires understanding where time is actually being spent: in network, in preprocessing, in model inference, or in response serialization.
+> **In short:** measure first, then fix the slowest part. The usual wins are batching, warming up the model, caching, and a smaller (quantized) model.
+
+A slow model API annoys users and costs more, because you need more servers for the same traffic. Time can go to four places: the network, preprocessing, the model itself, or building the response. Find out which one it is before changing anything.
 
 **Profile before optimizing** — the golden rule. Run a load test, capture traces, identify the actual bottleneck. Optimizing preprocessing when inference is the bottleneck wastes time. Use tools like py-spy (for profiling running Python processes), cProfile, or distributed tracing to find where time is spent.
 
-**Request batching** dramatically improves throughput for GPU inference. A GPU executing one example at a time wastes most of its parallel compute capacity. Batching 32 examples together uses the GPU's parallelism effectively:
+**Request batching** helps a lot on GPUs. A GPU is like a big bus: driving one passenger at a time wastes most of the seats. Grouping 32 requests and running them together uses the hardware properly.
 
-Here's a simplified version of how dynamic batching works inside a server, so you can see the idea. In practice, use the built-in batching in BentoML, NVIDIA Triton, or vLLM rather than writing your own.
+Here's a simplified version of how dynamic batching works inside a server. In practice, use the built-in batching in BentoML, NVIDIA Triton, or vLLM rather than writing your own.
 
 ```python
 import asyncio
@@ -1247,7 +1273,7 @@ class BatchProcessor:
                 future.set_result(result)
 ```
 
-**Model warmup** — the first inference request to a newly loaded model is always slow. The model weights must be paged into GPU memory, CUDA graphs must be compiled, memory allocations must be made. Warmup runs a batch of fake requests through the model immediately after loading, so the first real request hits a warm, pre-allocated model:
+**Model warmup** — the first inference request to a newly loaded model is always slow. The GPU still has to set up memory and prepare its code. Warmup runs a batch of fake requests through the model immediately after loading, so the first real request hits a warm, pre-allocated model:
 
 ```python
 def warmup_model(session, input_shape, n_warmup_runs=10):
@@ -1311,11 +1337,11 @@ quantize_dynamic(
     weight_type=QuantType.QInt8
 )
 
-# Quantized model is 4x smaller and typically 2-4x faster on CPU
+# Quantized model is up to 4x smaller and often clearly faster on CPU (measure speed and accuracy!)
 session = ort.InferenceSession("model_quantized.onnx")
 ```
 
-**ONNX Runtime execution providers** — ONNX Runtime selects the best execution provider automatically, but you can specify order of preference:
+**ONNX Runtime execution providers** — an execution provider is the engine that runs the model (NVIDIA GPU, CPU, and so on). For GPU use, list the ones you want in order of preference, and ONNX Runtime falls back down the list:
 
 ```python
 session = ort.InferenceSession(
@@ -1328,39 +1354,34 @@ session = ort.InferenceSession(
 )
 ```
 
-TensorRT typically provides 2-5x speedup over standard CUDA execution through kernel fusion and precision optimization. The TensorRT engine is compiled on first run and cached for subsequent runs.
+TensorRT is often faster than plain CUDA because it merges steps and can use lower precision. The price is a slow first run, while it compiles the model. You can turn on caching so later starts are quick.
 
 ---
 
 ## 13. GPU vs CPU Serving Considerations
 
-The decision of whether to serve ML models on GPU or CPU is more nuanced than it first appears. GPUs are not always the right choice, and the wrong choice wastes significant money. Understanding the tradeoffs requires understanding what makes GPU inference fast and when that speed advantage applies.
+> **In short:** a GPU is worth it for big models with steady traffic. For small models or light traffic, a CPU is cheaper and often just as fast.
+
+GPUs aren't always the right choice, and an idle GPU is an expensive mistake. Here's how to decide.
 
 **When GPU serving makes sense:**
 
-Large models with many parameters — transformer-based language models, large vision models, models with billions of parameters. The computation graph is so large that even with batching, CPU execution is prohibitively slow.
-
-High-throughput requirements — when you need to process thousands of requests per second, GPU's parallel compute enables a throughput impossible on CPU. A single A100 GPU can process more inference requests per second than dozens of CPU cores for large neural networks.
-
-Real-time latency requirements for large models — for a 175-billion-parameter model, even CPU parallelism across 128 cores produces latency of minutes per request. GPU is the only viable option.
+- **Large models:** language models, large vision models, anything with billions of parameters. A CPU is far too slow for these.
+- **Very high traffic:** a GPU can process many requests at the same time, so for large neural networks one GPU can replace dozens of CPU cores.
+- **Fast answers from a large model:** a model with 175 billion parameters is impractically slow on CPUs, no matter how many cores you add.
 
 **When CPU serving makes sense:**
 
-Small to medium models — gradient boosting models (XGBoost, LightGBM), small neural networks with fewer than 10 million parameters, logistic regression models. For these models, CPU inference is fast enough and much cheaper than GPU.
-
-Low or bursty traffic — GPUs cost money whether they're processing requests or idle. For a service handling 10 requests per minute, a GPU instance is almost entirely idle. CPU instances are cheaper and can scale to zero with serverless infrastructure.
-
-Latency-sensitive small models — for models where inference completes in 1-5ms on CPU, GPU doesn't help and adds overhead from GPU memory transfers. The GPU's advantage is batch parallelism, which only manifests with large batches.
-
-Cost sensitivity — a high-end GPU instance (A100) costs 10-30x more per hour than a comparable CPU instance. If CPU inference meets your latency SLO, CPU serving is far more cost-efficient.
+- **Small and medium models:** XGBoost, LightGBM, logistic regression, and small neural networks run fast enough on a CPU, for much less money.
+- **Low or uneven traffic:** you pay for a GPU even when it's idle. At 10 requests per minute, it's idle almost all the time.
+- **Small models that need instant answers:** if a prediction takes 1-5ms on a CPU, copying data to a GPU and back can cost more time than it saves.
+- **Tight budgets:** a high-end GPU server can cost 10-30x more per hour than a CPU server. If the CPU meets your speed target, use it.
 
 **Mixed serving strategies:**
 
-Batching makes GPU economical — GPU serving only makes economic sense when requests arrive frequently enough to form meaningful batches. At 1 request per second, GPU utilization is <1%. At 100 requests per second, batch processing keeps GPU utilization high and the economics improve dramatically.
-
-CPU for preprocessing, GPU for inference — a common architecture runs preprocessing (feature extraction, tokenization, scaling) on CPU while the model forward pass runs on GPU. The GPU is specialized for the compute-intensive matrix operations of neural network inference, while CPU handles the sequential logic of preprocessing.
-
-Model cascades — start with a cheap, fast CPU model for most requests. If the CPU model is uncertain (confidence below a threshold), escalate to a more accurate but expensive GPU model. This dramatically reduces GPU inference volume while maintaining quality where it matters.
+- **Batch to make the GPU pay off:** at 1 request per second, a GPU does almost nothing. At 100 per second, batches fill up and the cost per prediction drops.
+- **CPU for preparation, GPU for the model:** run tokenizing and feature steps on the CPU, and keep the expensive GPU for the heavy math.
+- **Model cascade:** send every request to a cheap, small model first. Only when it isn't confident, ask the big GPU model. Most requests never need the expensive one.
 
 **Practical GPU serving configuration with ONNX Runtime:**
 
@@ -1401,18 +1422,20 @@ cpu_session = ort.InferenceSession(
 # GPU utilization should be high during serving hours
 DCGM_FI_DEV_GPU_UTIL
 
-# GPU memory utilization - if too close to limit, risk OOMKill
-DCGM_FI_DEV_FB_USED / DCGM_FI_DEV_FB_TOTAL
+# GPU memory utilization - if too close to limit, you risk a CUDA out-of-memory error
+DCGM_FI_DEV_FB_USED / (DCGM_FI_DEV_FB_USED + DCGM_FI_DEV_FB_FREE)
 
-# Inference throughput per GPU dollar
-rate(inference_requests_total[5m]) / count(DCGM_FI_DEV_GPU_UTIL)
+# Requests per second, per GPU
+sum(rate(inference_requests_total[5m])) / count(DCGM_FI_DEV_GPU_UTIL)
 ```
 
 ---
 
 ## 14. Scaling ML Inference Services
 
-Scaling ML inference is fundamentally different from scaling regular web services. A stateless web service is trivially horizontally scalable — add more servers. An ML inference service has additional complexity: GPU resources are scarce and expensive, models are large and slow to load, and the relationship between load and resource requirements is non-linear.
+> **In short:** add more copies when traffic grows. Scale on something that shows real pressure (waiting requests or slow responses), not on CPU usage.
+
+A normal web service is easy to scale: start more copies. ML services are harder, because GPUs are scarce and expensive, and a big model can take minutes to load before a new copy is useful.
 
 **Horizontal scaling** — adding more replica pods of the model server. For stateless serving (each pod loads its own copy of the model and doesn't share state with other pods), horizontal scaling is the primary scaling mechanism. Kubernetes HPA scales replicas based on CPU, memory, or custom metrics.
 
@@ -1420,15 +1443,13 @@ You saw the HPA in Week 1. For GPU serving, horizontal scaling means adding more
 
 **Autoscaling metrics for ML inference:**
 
-CPU utilization is a poor autoscaling signal for GPU-based serving — inference work happens on GPU, not CPU, so CPU may be low even when the serving service is saturated.
-
-Request rate (requests per second) is a better signal but needs calibration — what request rate per pod is the target?
-
-Request queue depth — if you have a message queue in front of your serving fleet, the queue depth directly indicates backlog. Scale until the queue is consistently drained.
-
-GPU utilization — scale up when GPU utilization is consistently above 80%, scale down when below 20%. This requires custom metrics from dcgm-exporter through the Prometheus Adapter.
-
-Inference latency — the most user-relevant metric. Scale up when p99 latency exceeds your SLO threshold. This is the ultimate signal — it directly measures user experience.
+| Signal | Good for scaling? |
+|---|---|
+| **CPU usage** | Poor for GPU models. The work happens on the GPU, so the CPU looks calm even when the service is overloaded |
+| **Requests per second** | Better, but you must first measure how many requests one pod can handle |
+| **Queue length** | Very good when requests wait in a queue: it shows the backlog directly |
+| **GPU usage** | Useful. For example, scale up above 80%. Needs custom metrics from dcgm-exporter through the Prometheus Adapter |
+| **Response time (p99)** | Closest to what users feel. Scale up when it goes over your target |
 
 ```yaml
 apiVersion: autoscaling/v2

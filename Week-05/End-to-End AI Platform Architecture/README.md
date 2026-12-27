@@ -7,7 +7,7 @@ Over the last four weeks you learned the building blocks one at a time:
 - **Week 1:** Git and CI/CD, Docker, Kubernetes, and observability.
 - **Week 2:** Python, including APIs and data handling.
 - **Week 3:** MLOps: CI/CD for ML, data validation, the ML lifecycle with MLflow, and model packaging and serving.
-- **Week 4:** GitOps, Terraform, and Internal Developer Platforms.
+- **Week 4:** cloud platforms, Terraform, GitOps, and Internal Developer Platforms.
 
 Week 5 is about **putting all of it together**. Knowing what Kubernetes, MLflow, Kafka, and ArgoCD each do is one skill. Knowing how they **fit together** into one reliable system is another, and it's what employers look for in a platform engineer.
 
@@ -16,22 +16,22 @@ A helpful analogy is a **city**. You already know about individual buildings (se
 Here's the end-to-end picture of an ML platform:
 
 ```text
-          ┌──────────────── DATA ────────────────┐
-Sources ─►│ Ingest → Validate → Transform → Feature Store │
-          └──────────────────┬───────────────────┘
-                             ▼
-          ┌──────────────── MODEL LIFECYCLE ─────┐
-          │ Train → Validate → Register (registry)│
-          └──────────────────┬───────────────────┘
-                             ▼  (GitOps: change a version in Git)
-          ┌──────────────── SERVING ─────────────┐
-Users ───►│ API Gateway → Model services (K8s)    │
-          │        ↔ service mesh ↔ feature store │
-          └──────────────────┬───────────────────┘
-                             ▼
-          ┌──────────────── OPERATIONS ──────────┐
-          │ Monitoring, drift detection → retrain │
-          └───────────────────────────────────────┘
+           ┌─────────────────────── DATA ───────────────────────┐
+Sources ──►│  Ingest → Validate → Transform → Feature Store     │
+           └─────────────────────────┬──────────────────────────┘
+                                     ▼
+           ┌────────────────── MODEL LIFECYCLE ─────────────────┐
+           │  Train → Validate → Register (model registry)      │
+           └─────────────────────────┬──────────────────────────┘
+                                     ▼  (GitOps: change a version in Git)
+           ┌────────────────────── SERVING ─────────────────────┐
+Users ────►│  API Gateway → Model services (on Kubernetes)      │
+           │        ↔ service mesh ↔ feature store              │
+           └─────────────────────────┬──────────────────────────┘
+                                     ▼
+           ┌───────────────────── OPERATIONS ───────────────────┐
+           │  Monitoring, drift detection → retrain             │
+           └────────────────────────────────────────────────────┘
      All built on: cloud infrastructure (Terraform) + CI/CD + security
 ```
 
@@ -247,7 +247,7 @@ POST /analyze-document  →  202 Accepted  {"job_id": "a81f"}
 GET  /jobs/a81f         →  {"status": "done", "result": {...}}
 ```
 
-Dedicated serving frameworks handle many of these optimizations for you: **NVIDIA Triton**, **KServe**, **BentoML**, **TorchServe**, and, for LLMs, **vLLM** (Week 6). Week 13 goes deep into GPU serving.
+Dedicated serving frameworks handle many of these optimizations for you: **NVIDIA Triton**, **KServe**, **BentoML**, and, for LLMs, **vLLM**. (You may also see **TorchServe** in older projects, but it's no longer actively maintained.) Week 13 goes deep into GPU serving.
 
 ---
 

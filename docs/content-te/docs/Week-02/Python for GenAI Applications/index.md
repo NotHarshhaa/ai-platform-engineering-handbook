@@ -43,7 +43,7 @@ Week 2 లో ఇది చివరి page. ఇప్పటిదాకా న
 | 7. Async LLM applications | ఒకేసారి చాలా users, చాలా calls |
 | 8. Testing with pytest | అన్నీ పనిచేస్తున్నాయని automatic గా నిరూపించడం |
 
-ఇది చేత్తో చేసి చూసే **మొదటి పరిచయం**. తర్వాత వారాల్లో ఒక్కోటి లోతుగా వస్తుంది: LLM APIs, prompting Week 6 లో, RAG, vector databases Week 7 లో, agents, tool calling Week 8 లో. Week 3 లో ML model ని serve చేయడానికి కూడా FastAPI వాడతాం.
+ఇది చేత్తో చేసి చూసే **మొదటి పరిచయం**. తర్వాత వారాల్లో ఒక్కోటి లోతుగా వస్తుంది: LLM APIs, prompting Week 6 లో, RAG, vector databases Week 7 లో, agents Week 8 లో, tool calling Week 9 లో. Week 3 లో ML model ని serve చేయడానికి కూడా FastAPI వాడతాం.
 
 ```bash
 pip install fastapi "uvicorn[standard]" httpx pydantic openai chromadb pytest pytest-asyncio
@@ -169,7 +169,8 @@ def get_with_retry(url: str, attempts: int = 4) -> dict:
                 return r.json()
         except (httpx.ConnectError, httpx.ReadTimeout):
             pass                            # network problem: worth retrying
-        time.sleep(2 ** attempt)            # 1, 2, 4, 8 seconds
+        if attempt < attempts - 1:
+            time.sleep(2 ** attempt)        # wait 1, 2, then 4 seconds between tries
     raise RuntimeError(f"Gave up on {url} after {attempts} attempts")
 ```
 
@@ -341,7 +342,7 @@ else:
 | JSON mode | ⚠️ సరైన JSON ఏ, కానీ **మీ** fields ఉంటాయని గ్యారంటీ లేదు |
 | **Schema తో structured outputs** | ✅ మీ schema కి సరిపోతుంది, తర్వాత Pydantic check చేస్తుంది |
 
-అయినా check చేయడం ఆపకండి. **ఆకారం** కి గ్యారంటీ ఉంది, కానీ **లోపల ఉన్నది** తప్పు అవ్వొచ్చు (సరైన field లో కల్పించిన value). `Literal[...]`, `Field(...)` తో ఏ values రావొచ్చో హద్దు పెట్టొచ్చు. **Tool calling** కి కూడా ఇదే పునాది: మీ function కి కావాల్సిన arguments ని model నింపుతుంది (Week 8).
+అయినా check చేయడం ఆపకండి. **ఆకారం** కి గ్యారంటీ ఉంది, కానీ **లోపల ఉన్నది** తప్పు అవ్వొచ్చు (సరైన field లో కల్పించిన value). `Literal[...]`, `Field(...)` తో ఏ values రావొచ్చో హద్దు పెట్టొచ్చు. **Tool calling** కి కూడా ఇదే పునాది: మీ function కి కావాల్సిన arguments ని model నింపుతుంది (Week 9).
 
 ---
 

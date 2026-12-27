@@ -34,6 +34,8 @@ You write .tf files ──► terraform plan (preview the changes) ──► rev
 
 ## 1. Infrastructure as Code Principles {#1-infrastructure-as-code-principles}
 
+> **ఒక్క మాటలో:** Servers, networks, databases ఎలా ఉండాలో files లో రాయండి, వాటిని Git లో ఉంచండి, కట్టే పని ఒక tool కి వదిలేయండి.
+
 ముందు, ఇది ఎందుకు పుట్టింది? సమస్య అర్థమైతే మిగతాదంతా సులువు.
 
 ఒకప్పుడు infrastructure అంటే web console లో login అయి, menus click చేసి, forms నింపి, servers, networks, databases ఒక్కొక్కటిగా చేత్తో పెట్టడం. దీనికి సరదా పేరు **ClickOps**. దీంతో నాలుగు పెద్ద సమస్యలు:
@@ -63,6 +65,8 @@ You write .tf files ──► terraform plan (preview the changes) ──► rev
 ---
 
 ## 2. Declarative vs Imperative Infrastructure {#2-declarative-vs-imperative-infrastructure}
+
+> **ఒక్క మాటలో:** Imperative అంటే "ఎడమకి తిరుగు, కుడికి తిరుగు" అని దారి చెప్పడం. Declarative అంటే address ఇచ్చి, దారి driver కి వదిలేయడం. Terraform ఆ driver.
 
 Terraform ఎలా ఆలోచిస్తుందో అర్థం అవ్వాలంటే ఇది ముఖ్యం.
 
@@ -99,6 +103,8 @@ Terraform declarative. కావాల్సింది HCL (HashiCorp Configur
 
 ## 3. Terraform Architecture Overview {#3-terraform-architecture-overview}
 
+> **ఒక్క మాటలో:** ఆలోచించేది Terraform Core, ఒక్కో cloud తో మాట్లాడేది providers, గుర్తుపెట్టుకునేది state file.
+
 లోపల ఎలా ఉందో తెలిస్తే, అది ఎందుకు అలా ప్రవర్తిస్తుందో, తేడా వస్తే ఎక్కడ చూడాలో తెలుస్తుంది.
 
 **Terraform Core:** మెదడు. మీరు download చేసే program. మీ files చదివి, resources అన్నిటినీ, వాటి సంబంధాలని graph గా గీసి, తేడా లెక్కించి, ఏం ఏ వరుసలో చేయాలో నిర్ణయిస్తుంది. EC2 అంటే ఏంటో, Kubernetes namespace అంటే ఏంటో Core కి **తెలియదు**.
@@ -126,6 +132,8 @@ Providers విడి programs. `terraform init` నడిపితే మీ�
 ---
 
 ## 4. Providers & Resources {#4-providers--resources}
+
+> **ఒక్క మాటలో:** Provider అంటే ఒక platform కి plugin. Resource అంటే ఆ platform లో మీకు కావాల్సిన ఒక వస్తువు.
 
 Terraform భాషలో ఇవే ముఖ్యమైన పదాలు. ఇవి అర్థమైతే code చదవడం, రాయడం సులువు.
 
@@ -206,6 +214,8 @@ data "aws_ami" "ubuntu" {
 
 ## 5. Terraform State Management {#5-terraform-state-management}
 
+> **ఒక్క మాటలో:** State file అంటే Terraform జ్ఞాపకశక్తి. పోతే, ఏం కట్టిందో మర్చిపోతుంది. బయటపడితే, లోపలి secrets కూడా బయటపడతాయి. జాగ్రత్తగా కాపాడండి.
+
 Terraform లో అన్నిటికంటే ముఖ్యమైనది, ఎక్కువమంది తప్పుగా అర్థం చేసుకునేది ఇదే. Production లో Terraform తో వచ్చే పెద్ద సమస్యల్లో చాలావరకు state వల్లే.
 
 Terraform ఒక state file ఉంచుతుంది, మామూలుగా పేరు `terraform.tfstate`. తను ఏం తయారుచేసిందో, వాటి వివరాలేంటో అందులో ఉంటాయి. ఇది లేకపోతే Terraform కి మతిమరుపు వచ్చినట్టే.
@@ -249,6 +259,8 @@ import {
 ---
 
 ## 6. Remote Backends & State Locking {#6-remote-backends--state-locking}
+
+> **ఒక్క మాటలో:** State file ని మీ laptop లో కాదు, అందరికీ ఉన్న storage లో ఉంచండి. ఒకేసారి ఒక్కరే మార్చేలా lock పెట్టండి.
 
 మామూలుగా state మీ laptop లో ఒక file గా ఉంటుంది. ఒక్కరే నేర్చుకుంటుంటే సరే. Team కి అస్సలు కుదరదు. ముగ్గురి దగ్గర మూడు state files ఉంటే మూడు వేర్వేరు నిజాలు. ఇద్దరు ఒకేసారి `terraform apply` చేస్తే state పాడవుతుంది. File పోతే map పోయినట్టే.
 
@@ -294,6 +306,8 @@ Lock Info:
 ---
 
 ## 7. Terraform Modules & Reusability {#7-terraform-modules--reusability}
+
+> **ఒక్క మాటలో:** Module అంటే infrastructure కి function లాంటిది. ఒకసారి రాసి, వేరే వేరే inputs తో పిలవండి.
 
 Code పెరిగేకొద్దీ ఒకే pattern మళ్లీ మళ్లీ రాస్తారు. ప్రతి కొత్త ML environment కి VPC, subnets, security groups, IAM roles, EFS, EKS cluster, node groups, namespaces, అన్నీ అదే తీరు, పేర్లు, sizes మాత్రం వేరు. ప్రతిసారీ మొదటి నుంచి రాస్తే విసుగు, తప్పులు. ఒక మెరుగుదల చేయాలంటే పదుల చోట్ల మార్చాలి.
 
@@ -374,6 +388,8 @@ module "ml_cluster" {
 ---
 
 ## 8. Variable & Output Management {#8-variable--output-management}
+
+> **ఒక్క మాటలో:** Variables అంటే మీరు లోపలికి ఇచ్చేవి, outputs అంటే మీకు తిరిగి వచ్చేవి.
 
 Variables అంటే మీ Terraform code కి లోపలికి ఇచ్చేవి. Outputs అంటే తయారయ్యాక బయటికి ఇచ్చేవి, వేరే code కి లేదా మనుషులకి.
 
@@ -459,6 +475,8 @@ variable "node_groups" {
 
 ## 9. Workspaces for Environment Isolation {#9-workspaces-for-environment-isolation}
 
+> **ఒక్క మాటలో:** Workspace అంటే అదే code కి ఇంకో state copy. కొద్దిరోజుల test copies కి బాగుంటుంది. నిజమైన environments కి వేరే folders safe.
+
 **Workspace** అంటే ఒకే code తో, విడివిడిగా ఉండే చాలా state files. Dev కి ఒకటి, staging కి ఒకటి, production కి ఒకటి. ఒకే notebook లో వేరు వేరు sections లాగా.
 
 మొదట అందరూ `default` workspace లో ఉంటారు. `terraform workspace new staging` తో కొత్తది, `terraform workspace select production` తో మారడం. ఇప్పుడు ఎందులో ఉన్నారో code లో `terraform.workspace` చెప్తుంది, దాన్ని బట్టి values మార్చొచ్చు.
@@ -491,6 +509,8 @@ resource "aws_instance" "model_server" {
 ---
 
 ## 10. Dependency Management in Terraform {#10-dependency-management-in-terraform}
+
+> **ఒక్క మాటలో:** మీ code లో references చూసి, ఏది ముందు కట్టాలో Terraform తనే కనుక్కుంటుంది. దానికి కనిపించని సంబంధం ఉంటేనే మీరు చెప్పాలి.
 
 ఏది ముందు, ఏది తర్వాత, ఏవి ఒకేసారి చేయొచ్చో Terraform ఒక graph (DAG) గీసి తెలుసుకుంటుంది. ఇల్లు కట్టేటప్పుడు పునాది ముందు, గోడలు తర్వాత, కానీ రెండు గదులకి రంగులు ఒకేసారి వేయొచ్చు.
 
@@ -536,6 +556,8 @@ Node group code లో policy ని ఎక్కడా వాడలేదు. �
 ---
 
 ## 11. DRY Infrastructure Patterns {#11-dry-infrastructure-patterns}
+
+> **ఒక్క మాటలో:** ఒక్కోటి ఒకసారి రాసి మళ్లీ వాడండి, కానీ ఎవరికీ అర్థం కానంతగా కాదు.
 
 **DRY** అంటే Don't Repeat Yourself. ఒక విషయం ఒక్కచోటే రాసి ఉండాలి. మార్చాలంటే అక్కడ ఒక్కచోట మారిస్తే చాలు.
 
@@ -607,6 +629,8 @@ resource "kubernetes_namespace" "ml" {
 
 ## 12. Provisioners & When to Avoid Them {#12-provisioners--when-to-avoid-them}
 
+> **ఒక్క మాటలో:** Server తయారవ్వగానే దాని మీద scripts run చేసేవే provisioners. సులువుగా పాడవుతాయి. బదులుగా రెడీ image, లేదా startup script వాడండి.
+
 **Provisioner** అంటే resource తయారయ్యాక దాని మీద script నడపడం. మూడు రకాలు: `local-exec` Terraform నడుస్తున్న machine లోనే command నడుపుతుంది. `remote-exec` కొత్త machine లోకి (SSH లేదా WinRM తో) వెళ్లి నడుపుతుంది. `file` అక్కడికి files copy చేస్తుంది.
 
 ముందు ఎందుకు ఆశగా అనిపిస్తాయో చూద్దాం. EC2 instance చేశారు, దాంట్లో software install చేయాలి. మొదట తట్టే దారి:
@@ -619,7 +643,7 @@ resource "aws_instance" "training_server" {
   provisioner "remote-exec" {
     inline = [
       "sudo apt-get update",
-      "sudo apt-get install -y nvidia-driver-470",
+      "sudo apt-get install -y nvidia-driver-570",
       "sudo apt-get install -y python3-pip",
       "pip3 install torch transformers",
     ]
@@ -655,6 +679,8 @@ resource "aws_instance" "training_server" {
 
 ## 13. Terraform Plan & Apply Workflow {#13-terraform-plan--apply-workflow}
 
+> **ఒక్క మాటలో:** ఒకసారి `init`, చూడటానికి `plan`, దాన్ని జాగ్రత్తగా చదవండి, తర్వాత `apply`. చదవడం మాత్రం ఎప్పుడూ వదలకండి.
+
 రోజూ Terraform తో పని చేసే తీరు ఇదే. ఏ దశలో ఏం జరుగుతుందో తెలిస్తేనే production లో safe.
 
 **`terraform init`:** ఏ folder లోనైనా మొదటి command. Providers, modules download చేసి, backend కి connect అవుతుంది. కొత్త provider, module కలిపినా, versions లేదా backend మార్చినా మళ్లీ నడపాలి. ఎన్నిసార్లు నడిపినా infrastructure మారదు.
@@ -671,13 +697,15 @@ resource "aws_instance" "training_server" {
 
 మధ్యలో fail అయినా కంగారు పడకండి. ప్రతి resource అయ్యాక state లో రాసుకుంటుంది, మళ్లీ నడిపితే ఆగిన చోటి నుంచి కొనసాగుతుంది.
 
-**`terraform destroy`:** State లో ఉన్నవన్నీ తీసేస్తుంది. Production లో చాలా ప్రమాదం. ఒక్కదాన్ని మాత్రమే తీయాలంటే `terraform destroy -target=resource_type.name`.
+**`terraform destroy`:** State లో ఉన్నవన్నీ తీసేస్తుంది. Production లో చాలా ప్రమాదం. ఒక్కదాన్ని మాత్రమే తీయాలంటే, మామూలు దారి: దాన్ని code లోంచి తీసేసి `apply` కొట్టండి.
 
 **`-target` flag:** ఒక్క resource, దానికి కావాల్సినవి మాత్రమే. Debugging లో, emergency లో పనికొస్తుంది. రోజూ వాడుతుంటే, మీ code సరిగ్గా విడదీయలేదని అర్థం.
 
 ---
 
 ## 14. Infrastructure Versioning Strategy {#14-infrastructure-versioning-strategy}
+
+> **ఒక్క మాటలో:** మీ modules కి version numbers ఇవ్వండి, Terraform, providers versions fix చేయండి. అప్పుడు చెప్పకుండా ఏదీ మారదు.
 
 Git లో పెడితే సరిపోదు. ఏ version అయినా అర్థం చేసుకోగలగాలి, మళ్లీ తయారుచేయగలగాలి, వెనక్కి వెళ్లగలగాలి.
 
@@ -689,7 +717,7 @@ Git లో పెడితే సరిపోదు. ఏ version అయినా
 
 Git లో tags పెట్టి, module source లో ఆ tag వాడండి.
 
-**Provider versions fix చేయండి:** `version = "~> 5.0"` అంటే 5.0.0 లేదా పైన, కానీ 6.0.0 కంటే తక్కువ. చిన్న updates వస్తాయి, పెద్ద మార్పు మీకు తెలియకుండా రాదు. Version ఏమీ రాయకపోతే ఏ రోజైనా ఆశ్చర్యం ఎదురవ్వొచ్చు. Update చేయాలంటే తెలిసి, staging లో test చేసి చేయండి.
+**Provider versions fix చేయండి:** `version = "~> 5.0"` అంటే 5.0.0 లేదా పైన, కానీ 6.0.0 కంటే తక్కువ. చిన్న updates వస్తాయి, పెద్ద మార్పు మీకు తెలియకుండా రాదు. Version ఏమీ రాయకపోతే ఏ రోజైనా ఆశ్చర్యం ఎదురవ్వొచ్చు. Update చేయాలంటే తెలిసి, staging లో test చేసి చేయండి. Terraform తనే తయారుచేసే `.terraform.lock.hcl` file ని కూడా Git లో commit చేయండి. అందులో సరిగ్గా ఏ versions వాడారో ఉంటుంది, కాబట్టి team అంతా అవే వాడతారు.
 
 **Terraform version కూడా:** `.terraform-version` file (`tfenv` అనే tool వాడుతుంది) లేదా `required_version` లో. Team లో ఒక్కొక్కరి దగ్గర ఒక్కో version ఉంటే తేడాలు వస్తాయి.
 
@@ -702,6 +730,8 @@ Git లో tags పెట్టి, module source లో ఆ tag వాడండ
 ---
 
 ## 15. Managing Multi-Environment Infrastructure {#15-managing-multi-environment-infrastructure}
+
+> **ఒక్క మాటలో:** అన్ని environments కి అవే modules, వేరే sizes, పూర్తిగా వేరే state. మార్పులు ముందు development కి, చివర్లో production కి.
 
 Terraform లో ఎక్కువ కష్టాలు ఇక్కడే వస్తాయి. సరిగ్గా చేస్తే ప్రశాంతం, లేకపోతే రోజూ మంటలు ఆర్పడమే.
 
@@ -751,11 +781,13 @@ infrastructure/
 
 ## 16. Terraform Security Best Practices {#16-terraform-security-best-practices}
 
+> **ఒక్క మాటలో:** Code లో secrets వద్దు, తక్కువ permissions, ప్రతి plan కి review, తప్పులకి automatic scan.
+
 Terraform production ని తయారుచేయగలదు, పూర్తిగా తీసేయగలదు. అంత శక్తి ఉన్నదాన్ని జాగ్రత్తగా వాడాలి.
 
 **Credentials ని files లో ఎప్పుడూ రాయకండి.** ఎక్కువమంది చేసే, అతి ప్రమాదకరమైన తప్పు ఇది. AWS keys, passwords, tokens ని .tf లేదా .tfvars లో పెడితే అవి Git లోకి వెళ్తాయి, అక్కడి నుంచి ఎప్పటికీ పోవు. Environment variables, IAM roles, OIDC, లేదా secrets manager వాడండి.
 
-**State file ని కాపాడండి.** అందులో రహస్యాలు స్పష్టంగా ఉంటాయి. అవసరమైనవాళ్లకే access, encryption, versioning. Git లో ఎప్పుడూ వద్దు: `.gitignore` లో `*.tfstate`, `*.tfstate.backup` పెట్టండి.
+**State file ని కాపాడండి.** అందులో రహస్యాలు స్పష్టంగా ఉంటాయి. అవసరమైనవాళ్లకే access, encryption, versioning. Git లో ఎప్పుడూ వద్దు: `.gitignore` లో `*.tfstate`, `*.tfstate.*` పెట్టండి.
 
 **Terraform కి కూడా తక్కువ permissions.** తను చూసుకునేవాటికి కావాల్సినవి మాత్రమే. Billing, root account అక్కర్లేదు. Production కి పాతకాలపు long-lived keys కాకుండా OIDC తో కొద్దిసేపటి credentials.
 

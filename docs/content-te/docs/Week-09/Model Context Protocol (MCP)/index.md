@@ -104,9 +104,9 @@ Design లక్ష్యం **విడివిడిగా ఉండటం**:
 సింపుల్ server కట్టడం ఆశ్చర్యంగా చిన్నది. Official Python SDK తో ఉదాహరణ:
 
 ```python
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer      # SDK version 2 and later
 
-mcp = FastMCP("weather")
+mcp = MCPServer("weather")
 
 @mcp.tool()
 def get_weather(city: str) -> str:
@@ -117,6 +117,8 @@ def get_weather(city: str) -> str:
 if __name__ == "__main__":
     mcp.run()   # serves the tool over MCP
 ```
+
+(పాత tutorials లో `from mcp.server.fastmcp import FastMCP` అని కనిపిస్తుంది. అది SDK version 1. అదే class, పేరు మాత్రం వేరు. మిగతా example అంతా అలాగే ఉంటుంది.)
 
 Function పేరు, type hints, docstring automatic గా tool వివరణగా మారతాయి, ఏ MCP client అయినా చూడొచ్చు.
 
@@ -163,7 +165,7 @@ Tools, resources కంటే ఇది తక్కువ వాడతారు
 
 ముఖ్యమైన లక్షణం **dynamic discovery**. Server దగ్గర ఏ tools ఉన్నాయో client కి ముందే తెలియక్కర్లేదు. అడుగుతుంది, server ప్రతి tool కి structured వివరణ ఇస్తుంది. Hotel లో కూర్చుని menu అడిగినట్టు:
 
-```json
+```jsonc
 // Client asks: what tools do you have?
 { "jsonrpc": "2.0", "id": 1, "method": "tools/list" }
 

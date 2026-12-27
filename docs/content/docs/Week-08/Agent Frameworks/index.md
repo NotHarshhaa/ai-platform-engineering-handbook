@@ -344,4 +344,4 @@ Three tips for beginners:
 2. **Pick one framework and build something small** before comparing many.
 3. **Expect change.** Concepts (loops, tools, state, handoffs, human approval) last much longer than any specific framework.
 
-That wraps up Week 8. In **Week 9**, we give agents three key capabilities in depth: **memory** systems so they can remember, the **Model Context Protocol (MCP)** for connecting to tools in a standard way, and **tool calling** so they can take real actions safely.
+That wraps up Week 8. In **Week 9**, we give agents four key capabilities in depth: **memory** systems so they can remember, the **Model Context Protocol (MCP)** for connecting to tools in a standard way, **tool calling** so they can take real actions safely, and **interoperability and computer use** so they can work with other agents and with ordinary apps.

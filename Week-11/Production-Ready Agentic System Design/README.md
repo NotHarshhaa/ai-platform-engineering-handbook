@@ -21,6 +21,8 @@ This page covers end-to-end design, deployment, scaling, reliability, fault tole
 
 ## 1. End-to-End Agentic System Design
 
+> **In short:** Make six decisions early: goal, tools, information, control flow, human approval, and feedback.
+
 Six design decisions shape everything else. Make them early, and on purpose.
 
 **1. The goal boundary.** Decide precisely what the agent should do, and just as importantly, what it must **not** do. This is where most teams make their biggest mistakes.
@@ -60,6 +62,8 @@ The answers decide which tools to give freely, which to restrict, and which to p
 
 ## 2. Production Deployment
 
+> **In short:** Test with fake systems first, then release to a few users, and version your prompts like code.
+
 **Environment parity.** Regular software needs dev, staging, and production environments that differ mainly in size. Agents also need environments that differ in **what the agent can touch**:
 
 | Environment | What the agent's tools connect to |
@@ -89,6 +93,8 @@ These are judgment calls, so besides automatic metrics, humans should review a s
 ---
 
 ## 3. Scalability
+
+> **In short:** Long agent sessions get expensive fast, so store state safely and keep the context short.
 
 Scalability means the system keeps working well as users, concurrent sessions, task complexity, and data all grow. Agents make this harder because they hold more state, run longer, and use resources unevenly.
 
@@ -133,6 +139,8 @@ async def gather_incident_context():
 
 ## 4. Reliability
 
+> **In short:** Define what success means, test many times, and let the agent say "I can't do this."
+
 Reliability means the system consistently does what it's supposed to do, in the way it's supposed to, with predictable performance.
 
 **Task completion rate.** For normal functions, success is yes-or-no. For agents, it's a spectrum. The agent might:
@@ -147,7 +155,7 @@ To measure reliability, you first need a precise definition of success for each 
 
 **Behavioral consistency.** Give the same agent the same task twice and it may take different approaches. A bit of variation can be fine, but too much erodes trust and makes testing hard. To reduce it:
 
-- use a low **temperature** (the setting that controls how random the model's output is),
+- use a low **temperature** (the setting that controls how random the model's output is), if your model has one. Some newer models no longer accept it, so there you rely on the other two,
 - write strong system prompts that narrow the allowed approaches,
 - test across many runs to see the range of behaviors.
 
@@ -180,6 +188,8 @@ With ten tools at 99%, it drops to about 90%. So each tool needs a clear plan fo
 
 ## 5. Fault Tolerance
 
+> **In short:** Save progress, make repeated actions safe, and stop retrying when something is broken.
+
 Fault tolerance is the ability to keep working, or to fail in a controlled, recoverable way, when parts break. It matters a lot for agents because their tasks are often long and can't just be restarted from scratch.
 
 **Checkpoint and resume.** Save progress regularly so a crashed task can resume where it stopped, like a save point in a video game. If the agent crashes at step 7 of 20, it should restart at step 7, not step 1. You need to decide:
@@ -210,6 +220,8 @@ If all tool calls are idempotent, recovery is easy: just redo from the last chec
 
 ## 6. AI Disaster Recovery
 
+> **In short:** Prepare for a bad model, an attack, slow quality loss, and lost memory before they happen.
+
 Traditional disaster recovery (DR) is about getting back online after infrastructure failures: the data center goes down, you switch to a backup. AI disaster recovery includes that, **plus** AI-specific disasters:
 
 **Model rollback.** A new model or fine-tuned version starts giving bad, unsafe, or very different answers. You need to switch back fast. That means keeping the previous version ready to serve, having a simple way to switch versions, and monitoring that spots the problem quickly. For hosted API models this is usually easy (change the model name you call). For self-hosted models it's harder, because the weights and serving infrastructure are tied together (Week 13).
@@ -239,6 +251,8 @@ Write this plan **before** it happens. Making it up during an attack is slow and
 
 ## 7. High Availability
 
+> **In short:** Have a second option for the model, the data, and the tools, so one failure doesn't stop everything.
+
 High availability (HA) means the system stays up even when individual parts fail. The usual web-service HA practices still apply: multiple copies behind a load balancer, automatic failover, and no single point of failure. Agents add some special challenges.
 
 **Model provider availability.** If you use just one provider, **their uptime is your maximum uptime**. When they go down, every agent goes down. Options:
@@ -262,6 +276,8 @@ Cross-provider failover is harder than it sounds. APIs differ, capabilities diff
 ---
 
 ## 8. AI Architecture Reviews
+
+> **In short:** Before launch, walk through a checklist of safety, failures, privacy, cost, and monitoring.
 
 An **AI architecture review** is a structured check of an AI system's design before (or during) production. It's like a normal software architecture review, with extra AI-specific questions. Here's a checklist you can actually use:
 
@@ -302,6 +318,8 @@ An **AI architecture review** is a structured check of an AI system's design bef
 
 ## 9. Capstone Project
 
+> **In short:** Build one focused project from start to finish, with clear goals you can measure.
+
 A capstone project is where you bring all of this together and **build** something real. It turns "I've read about it" into "I've done it."
 
 Why it's valuable:
@@ -334,6 +352,8 @@ Why it's valuable:
 ---
 
 ## 10. Portfolio Preparation
+
+> **In short:** Show real projects, explain your choices, and write a good README.
 
 A portfolio shows what you've built, what you know, and what you can do. (Week 5 covered career planning more broadly. Here we focus on presenting AI and agent work.)
 
@@ -388,7 +408,7 @@ Many great projects get ignored because their README is one line long.
 | **Design** | What exactly should this agent do and not do? | Goal boundary, tool inventory, human-in-the-loop, feedback loop |
 | **Deployment** | How do we release it safely? | Environment parity, canary with human review, versioned prompts |
 | **Scalability** | Will it work at 100× the users? | Shared state store, context management, parallel tools, cost math |
-| **Reliability** | Does it consistently do the right thing? | Clear success criteria, low temperature, graceful degradation |
+| **Reliability** | Does it consistently do the right thing? | Clear success criteria, narrow prompts, repeated tests, graceful degradation |
 | **Fault tolerance** | What happens when a part breaks mid-task? | Checkpoints, idempotency, circuit breakers, compensation |
 | **Disaster recovery** | How do we recover from big failures? | Model rollback, injection response plan, memory backups |
 | **High availability** | Does it stay up when dependencies don't? | Multi-provider failover, critical vs. enhancement tools |

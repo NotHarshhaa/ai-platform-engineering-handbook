@@ -94,7 +94,7 @@ Here's what a security stage might look like in a GitHub Actions workflow:
 
 ```yaml
 - name: Scan image for vulnerabilities
-  uses: aquasecurity/trivy-action@master   # in real pipelines, pin a specific version
+  uses: aquasecurity/trivy-action@<full-commit-sha>   # pin to a commit; tags and branches can be moved
   with:
     image-ref: registry.example.com/fraud-model:${{ github.sha }}
     severity: CRITICAL,HIGH
@@ -115,7 +115,8 @@ RUN useradd --create-home --uid 10001 appuser
 WORKDIR /app
 COPY --chown=appuser:appuser . .
 RUN pip install --no-cache-dir -r requirements.txt
-USER appuser                 # everything after this runs as a non-root user
+# Everything after this line runs as a non-root user
+USER appuser
 CMD ["python", "serve.py"]
 ```
 

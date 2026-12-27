@@ -164,7 +164,7 @@ GDPR, EU AI Act **కలిసి పనిచేసేలా** design చేశ
 
 నిజంగా teams రెండు పనికొచ్చే దారులు వాడతాయి:
 
-1. **జవాబులో తన ఆలోచన వివరించమని model ని అడగడం** (Week 8 Agent Fundamentals లోని chain-of-thought).
+1. **జవాబులో తన ఆలోచన వివరించమని model ని అడగడం** (Week 6 Prompt Engineering లోని chain-of-thought).
 2. Week 7 RAG pages లోని citation, grounding తో **sources చూపించడం**: "ఈ జవాబు Policy Doc 4, section 2 నుంచి."
 
 రెండూ సాయపడతాయి, కానీ జాగ్రత్త: model రాసిన వివరణ, దాని లోపల నిజంగా జరిగినదానితో సరిపోతుందనే **guarantee లేదు**. పనికొచ్చే కిటికీ అది, పర్ఫెక్ట్ X-ray కాదు.

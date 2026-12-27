@@ -38,15 +38,15 @@ The three letters you'll see on this page: **CI** (Continuous Integration: test 
 
 ## 1. ML Pipeline Architecture
 
-Before getting into individual concepts, you need a mental model of what an ML pipeline actually is and why it needs to be a pipeline at all rather than a collection of scripts someone runs manually.
+> **In short:** a pipeline is a set of automated steps that turns raw data into a deployed, monitored model, the same way every time, without anyone running scripts by hand.
 
-In the early stages of any ML project, the workflow is informal. A data scientist downloads some data, writes preprocessing code in a Jupyter notebook, trains a model, evaluates it, and if it looks good, somehow gets it to production. This works for prototypes. It completely falls apart when you need to retrain the model regularly, when multiple people are working on different parts of the process, when you need to reproduce results from six months ago, when production model quality degrades and you need to debug why, or when the business demands a new model version every week instead of every quarter.
+Most ML projects start informally. Someone downloads data, writes code in a notebook, trains a model, and somehow gets it into production. That works for a prototype. It breaks down when you must retrain every week, work as a team, repeat a result from six months ago, or find out why the live model got worse.
 
-An ML pipeline is a structured, automated sequence of steps that takes raw data and produces a deployed, monitored model. It's not a script — it's an orchestrated workflow where each step has defined inputs, defined outputs, defined failure behavior, and defined dependencies on other steps. The pipeline can be triggered, monitored, versioned, and reproduced. It produces artifacts at each stage that are tracked and auditable.
+An ML pipeline replaces that with an automated workflow. Each step has clear inputs, clear outputs, and a clear rule for what happens if it fails. Every run is recorded, so you can check or repeat it later.
 
-The architecture of a complete ML pipeline has several distinct layers that each solve different problems.
+A complete pipeline has six layers, and each solves a different problem.
 
-**The data layer** is where raw data comes from and how it flows into the pipeline. This includes data ingestion from source systems, data validation to catch quality problems before they corrupt downstream steps, and data versioning so you always know exactly which data trained each model. The data layer is often the most complex and least glamorous part of ML infrastructure. Getting it right is what makes everything else reliable.
+**The data layer** is where raw data comes from and how it flows into the pipeline. This includes data ingestion from source systems, data validation to catch quality problems before they corrupt downstream steps, and data versioning so you always know exactly which data trained each model. It's rarely the exciting part, but everything else depends on it.
 
 **The feature layer** transforms raw data into model-ready features. Feature engineering code lives here — the logic that creates meaningful representations of your data. This layer must be executed consistently across training and serving to avoid training-serving skew. It also handles feature storage so that expensive-to-compute features can be reused across experiments and by multiple models.
 
@@ -58,19 +58,17 @@ The architecture of a complete ML pipeline has several distinct layers that each
 
 **The monitoring layer** watches the deployed model continuously, detecting when its performance degrades due to data drift, concept drift, or operational issues, and triggering retraining when necessary.
 
-These layers are connected by an orchestration system — Airflow, Kubeflow Pipelines, Prefect, Metaflow, or Vertex AI Pipelines — that manages execution order, handles failures, passes artifacts between steps, and provides visibility into pipeline runs. The orchestration system is the nervous system that makes the pipeline a coherent whole rather than a collection of independent scripts.
-
-For ML systems at any meaningful scale, the pipeline architecture is not optional. It's the foundation that makes everything else — reproducibility, automation, governance, monitoring, and team collaboration — possible.
+These layers are connected by an orchestration system — Airflow, Kubeflow Pipelines, Prefect, Metaflow, or Vertex AI Pipelines — that manages execution order, handles failures, passes artifacts between steps, and provides visibility into pipeline runs. Think of it as the conductor of an orchestra: it plays no instrument, but it tells each step when to start.
 
 ---
 
 ## 2. Training Pipeline Automation
 
-A training pipeline is automated end-to-end so that training a new model version is as simple as pushing a button or having it triggered automatically, rather than requiring manual execution of steps in the right order with the right parameters.
+> **In short:** one trigger (a schedule, a code change, or a button) should run the whole training process, from fetching data to a recorded model.
 
-The case for automation is compelling. Manual training processes are slow because they require human intervention at each step. They're error-prone because humans make mistakes — running an old version of preprocessing code, forgetting to set a random seed, evaluating on the wrong test split. They're non-reproducible because the exact steps and parameters aren't recorded systematically. And they don't scale — a team trying to run experiments frequently while also retraining production models on a schedule quickly runs out of capacity to do both manually.
+Training by hand is slow, because someone has to start each step. It's risky, because people forget things: an old script, a missing random seed, the wrong test data. And it can't be repeated exactly, because nobody wrote down every detail.
 
-An automated training pipeline addresses all of these. Given a trigger (a schedule, a code change, a data threshold being crossed, a manual trigger), the pipeline runs the complete training workflow without human intervention, records everything needed to reproduce the run, and produces a registered model ready for evaluation and deployment.
+An automated pipeline fixes all three. Something triggers it, it runs every step in order, and it records everything needed to repeat the run.
 
 **A concrete automated training pipeline with Kubeflow Pipelines:**
 
@@ -80,7 +78,7 @@ from kfp.dsl import Artifact, Dataset, Model, Metrics, Input, Output
 
 @dsl.component(
     base_image="python:3.11-slim",
-    packages_to_install=["pandas", "scikit-learn", "mlflow", "boto3"]
+    packages_to_install=["pandas", "pyarrow", "s3fs"]
 )
 def fetch_training_data(
     start_date: str,
@@ -89,12 +87,7 @@ def fetch_training_data(
     output_dataset: Output[Dataset]
 ):
     import pandas as pd
-    import boto3
-    import json
-    
-    s3 = boto3.client('s3')
-    
-    # Fetch data for the specified date range
+    # Fetch data for the specified date range (pandas uses s3fs to read from S3)
     df = pd.read_parquet(
         f"s3://ml-data/transactions/{start_date}_{end_date}.parquet"
     )
@@ -107,7 +100,7 @@ def fetch_training_data(
 
 @dsl.component(
     base_image="python:3.11-slim",
-    packages_to_install=["pandas", "scikit-learn", "great-expectations"]
+    packages_to_install=["pandas", "pyarrow", "great-expectations"]
 )
 def validate_data(
     input_dataset: Input[Dataset],
@@ -141,7 +134,7 @@ def validate_data(
 
 @dsl.component(
     base_image="python:3.11-slim",
-    packages_to_install=["pandas", "scikit-learn", "feature-engine"]
+    packages_to_install=["pandas", "pyarrow", "joblib"]
 )
 def engineer_features(
     input_dataset: Input[Dataset],
@@ -179,7 +172,7 @@ def engineer_features(
 
 @dsl.component(
     base_image="python:3.11",
-    packages_to_install=["pandas", "scikit-learn", "mlflow", "xgboost"]
+    packages_to_install=["pandas", "pyarrow", "scikit-learn", "mlflow", "xgboost"]
 )
 def train_model(
     feature_dataset: Input[Dataset],
@@ -300,11 +293,13 @@ How to read it: each `@dsl.component` function becomes **one container** that ru
 
 ## 3. Continuous Training (CT)
 
-Continuous Training is the practice of automatically retraining models on a regular cadence or in response to specific triggers, rather than training once and leaving the model in production indefinitely. It's the ML analog of continuous integration — just as CI automatically builds and tests code whenever changes are pushed, CT automatically trains and evaluates models whenever the conditions for retraining are met.
+> **In short:** a model gets worse as the world changes, even if you never touch the code. Continuous Training retrains it automatically so it keeps up.
 
-The motivation for Continuous Training is the fundamental characteristic of ML models that distinguishes them from traditional software: they degrade over time without code changes. A fraud detection model trained in January performs worse in September because fraudster behavior evolves. A recommendation model trained before a major product change performs poorly after the change because user behavior patterns are different. A demand forecasting model trained before an economic disruption fails afterward because the economic context has changed.
+CI automatically builds and tests your code when it changes. **Continuous Training (CT)** does the same kind of thing for models: it retrains and evaluates them automatically, on a schedule or when something changes.
 
-Traditional software doesn't have this problem — a function that correctly sorts a list in January still correctly sorts a list in September. ML models are different because their performance is tied to the statistical distribution of the world at the time they were trained, and the world changes.
+Why is this needed? Because models go stale. A fraud model trained in January does worse in September, because fraudsters change their tricks. A demand forecast made before an economic shock fails after it.
+
+Normal software doesn't have this problem: a function that sorts a list in January still sorts it in September. A model learned how the world looked **when it was trained**, and the world moves on.
 
 **Scheduled retraining** is the simplest form of CT. On a fixed schedule (weekly, monthly, quarterly depending on how fast the domain changes), a training pipeline runs, produces a new model version, evaluates it against the current production model, and promotes it if it's better or at least not significantly worse.
 
@@ -316,15 +311,15 @@ The schedule should be informed by how fast model quality degrades. A news recom
 
 The compute cost of CT is why not all models should be continuously trained. The right question is: does the business value of a fresher model outweigh the compute cost of retraining frequently? For a model that makes high-value real-time decisions (fraud detection, pricing), yes. For a model that generates weekly reports, perhaps not.
 
-**CT vs traditional ML development** — in traditional ML, there's a clear beginning (start training) and end (model is deployed). In CT, there's no end — training is a continuous process that runs indefinitely. This requires infrastructure that's designed to run robustly for months and years, not just for a one-time project. It requires monitoring of the training process itself (are pipelines succeeding? are models improving?), not just monitoring of the deployed model. And it requires governance — automated systems that prevent bad models from being deployed without introducing human bottlenecks for every training run.
+**CT vs traditional ML development** — a traditional project has an end: the model is deployed. CT never ends, so it needs three extra things: infrastructure that runs reliably for months, monitoring of the training itself (are runs succeeding? are new models better?), and automatic checks that stop a bad model without needing a person to review every run.
 
 ---
 
 ## 4. Continuous Integration for ML
 
-Continuous Integration for ML extends the standard software CI concept to handle the unique challenges of machine learning code. Standard CI builds and tests code. ML CI does that plus validates data, tests model behavior, and ensures the training pipeline itself works correctly.
+> **In short:** test the code, the data, and the model on every change. A model trained by buggy code can still run without a single error.
 
-The distinction matters because ML code has multiple failure modes that standard code testing doesn't cover. Your Python code might be syntactically correct and pass all unit tests, but the model it trains might be catastrophically wrong because the feature engineering has a subtle bug, because the train/test split has data leakage, or because the evaluation metric is being computed incorrectly. Standard CI catches syntax errors and unit test failures. ML CI must catch model quality problems too.
+Normal CI asks "does the code work?" That's not enough here. Your code can pass every unit test and still train a terrible model, because of a small feature bug, leaked test data, or a wrongly calculated metric. ML CI has to catch those too.
 
 **What ML CI validates:**
 
@@ -401,7 +396,7 @@ def test_feature_schema():
 
 The `ci_smoke_test.yaml` config uses a tiny dataset (1000 samples instead of millions), a minimal model (10 trees instead of 500), and skips expensive validation steps. It runs in 2-3 minutes in CI and catches integration bugs before they reach the full training pipeline.
 
-**Model quality gates** — even on the small CI dataset, you can validate that the trained model beats random (AUC > 0.5), that outputs are in the expected range, and that the model can be serialized and loaded:
+**Model quality gates** — even on the small CI dataset, you can validate that the trained model clearly beats random guessing (an AUC of 0.5), that outputs are in the expected range, and that the model can be serialized and loaded:
 
 ```python
 def test_trained_model_quality():
@@ -434,19 +429,19 @@ def test_model_serialization():
     )
 ```
 
-**CI for ML is expensive** — running even a smoke test training run costs more compute than running unit tests. This forces prioritization: which checks must run on every PR, which run only on merges to main, which run nightly. The principle is the same as standard CI: fast feedback on common failures, slower comprehensive checks less frequently.
+**CI for ML is expensive** — running even a smoke test training run costs more compute than running unit tests. So decide what runs when: quick checks on every PR, slower ones on merges to main, and the heaviest ones every night.
 
 ---
 
 ## 5. Continuous Deployment for ML Models
 
-Continuous Deployment for ML means that a model which passes all automated quality gates is automatically deployed to production — or at least to a staging environment — without requiring manual intervention. This is the ML analog of software CD, and it has the same fundamental purpose: reducing the time between a validated change and its impact on users.
+> **In short:** a model that passes every check is released automatically, but in small steps: staging first, then 5% of users, then everyone.
 
-The case for CD in ML is the same as in software: manual deployment processes are slow, error-prone, and create a bottleneck. If deploying a new model version requires a data scientist to run a script, wait for it to finish, check that it completed correctly, then file a ticket for an engineer to update the serving infrastructure, then wait for that to be reviewed and executed — the process might take days. With CD, a model that completes training, passes evaluation, and meets promotion criteria is deployed automatically, potentially within hours of training completing.
+By hand, releasing a model can take days: someone runs a script, files a ticket, waits for a review, and another person updates the servers. With Continuous Deployment (CD), a model that passes its checks can be live within hours.
 
-But CD for ML has unique complexities that don't exist in standard software CD. A new software version that passes tests is almost certainly an improvement or at least not a regression. A new model version that passes all automated tests might still behave worse than the production model in subtle ways that tests didn't catch. Model predictions can be confidently wrong — the model produces a high-confidence prediction that happens to be incorrect — in ways that only manifest at scale on real user behavior.
+But ML needs more care than normal software. A model can pass all your tests and still do worse than the old one on real users. It can even be **confidently wrong**, which no error log will show.
 
-This is why ML CD almost always includes graduated deployment: the new model version doesn't immediately serve 100% of traffic. Instead, it's promoted through stages.
+That's why ML releases are almost always gradual. The new model starts with a small share of the traffic and gets more only if it behaves well.
 
 **A complete ML CD pipeline:**
 
@@ -471,6 +466,8 @@ jobs:
     outputs:
       deployment-approved: ${{ steps.gate.outputs.approved }}
     steps:
+    - uses: actions/checkout@v4      # get the scripts/ folder (Python setup steps left out for brevity)
+    
     - name: Download model artifacts
       run: |
         python scripts/download_model.py \
@@ -509,6 +506,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     steps:
+    - uses: actions/checkout@v4
+    
     - name: Deploy to staging
       run: |
         python scripts/deploy_model.py \
@@ -534,6 +533,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
+    - uses: actions/checkout@v4
+    
     - name: Deploy canary (5% traffic)
       run: |
         python scripts/deploy_model.py \
@@ -569,13 +570,15 @@ jobs:
 
 Notice the `environment: staging` and `environment: production` lines. In GitHub, you can configure an environment to require a **manual approval** from named reviewers before the job runs. That's how this workflow puts a human checkpoint in front of production without anyone running scripts by hand. (In Week 4 you'll see how a GitOps setup replaces the `deploy_model.py` scripts with a commit to a Git repository, and Week 5 covers canary deployments in depth.)
 
-**The difference between ML CD and software CD** — software CD typically deploys immediately after tests pass. ML CD includes a monitoring period (the canary watch) where the new model runs on real traffic and automated systems check whether real-world behavior matches expectations. This monitoring period is ML-specific because model behavior can be subtly wrong in ways that only become apparent at real production scale with real user distributions.
+**How this differs from software CD** — normal software often goes live as soon as the tests pass. ML adds a watching period (the canary), because some model mistakes only show up on real traffic with real users.
 
 ---
 
 ## 6. Model Testing Strategies
 
-Testing ML models is fundamentally different from testing software functions. A software function either returns the correct output or it doesn't — the test checks for correctness. A model produces probabilistic outputs that vary across inputs — the test checks for quality, consistency, robustness, and appropriate behavior across different input conditions.
+> **In short:** you can't check a model with one right answer. Instead, check that it behaves sensibly: on known cases, on strange inputs, for different groups of people, and fast enough.
+
+A normal function gives the right output or it doesn't, so testing is simple. A model gives probabilities and is sometimes wrong even when it's good. So we test its **behavior** instead of one exact answer.
 
 Model testing has multiple levels, each answering different questions:
 
@@ -665,7 +668,7 @@ def test_edge_case_inputs():
         assert 0 <= prob <= 1, f"Invalid probability {prob} for edge case"
         assert not np.isnan(prob), f"NaN probability for edge case"
 
-def test_adversarial_inputs():
+def test_small_changes_do_not_flip_prediction():
     """Model should not produce extreme outputs for slightly perturbed inputs"""
     base = create_normal_transaction()
     
@@ -735,15 +738,15 @@ def test_inference_latency():
 
 ## 7. Data Validation in Pipelines
 
-Data validation is the process of automatically checking data quality and properties at each stage of the ML pipeline before the data is used for training or inference. It's the safety net that prevents corrupted, drifted, or incorrectly formatted data from silently producing bad models.
+> **In short:** check the data before you train on it. Bad data doesn't cause an error message; it quietly causes a bad model.
 
-The critical insight about data validation is that data problems are often silent failures. A training pipeline without validation will happily train a model on corrupted data, evaluate it against an equally corrupted test set, produce seemingly reasonable metrics, and deploy a model that makes terrible predictions in production. The failure is invisible until its effects are felt by users. Data validation makes silent failures visible and loud.
+Data problems are usually silent. Without checks, a pipeline will happily train on broken data, test on equally broken data, report nice-looking numbers, and deploy a model that makes terrible predictions. Validation makes these silent failures loud.
 
 **Schema validation** is the first layer — checking that data has the expected structure:
 
 ```python
-import pandera as pa
-from pandera import Column, DataFrameSchema, Check
+import pandera.pandas as pa   # older versions: import pandera as pa
+from pandera.pandas import Column, DataFrameSchema, Check
 
 # Define the expected schema for training data
 training_data_schema = DataFrameSchema({
@@ -845,7 +848,7 @@ def validate_and_fail_if_needed(
     if failures:
         raise ValueError(
             f"Data distribution validation failed for: {failures}. "
-            f"Results: {json.dumps(results, indent=2)}"
+            f"Results: {json.dumps(results, indent=2, default=str)}"
         )
     
     logging.info("Distribution validation passed")
@@ -932,9 +935,9 @@ if not result.success:
 
 ## 8. Automated Model Evaluation
 
-Automated model evaluation is the systematic, code-defined process of assessing whether a trained model meets the quality bar required for deployment. Rather than a data scientist manually reviewing metrics and making a judgment call, automated evaluation applies predefined criteria and makes a deterministic pass/fail decision.
+> **In short:** let code decide whether a model is good enough, using rules you agreed on beforehand: good scores, not worse than the live model, and fast enough.
 
-The goal is to make the deployment decision consistent, auditable, and fast. Consistent because the same criteria are applied to every model version — no variation based on who's reviewing or how busy they are. Auditable because the evaluation results are recorded and linked to the model version. Fast because it runs automatically as part of the pipeline without waiting for human review.
+This makes the decision **consistent** (the same rules for every model, no matter who's busy), **traceable** (the results are saved with the model version), and **fast** (nobody has to wait for a review).
 
 **Absolute threshold evaluation** checks that metrics exceed minimum acceptable values:
 
@@ -1019,22 +1022,29 @@ def compare_against_production(
         'candidate_better': candidate_auc > production_auc,
     }
     
-    # Statistical significance test
-    candidate_probs = candidate_model.predict_proba(X)[:, 1]
-    production_probs = production_model.predict_proba(X)[:, 1]
+    # Is the difference real or just luck? Recompute it on 500 random resamples of the test set
+    # (this is called a "bootstrap"; it needs numpy as np)
+    y_arr = y.to_numpy()
+    cand_p = candidate_model.predict_proba(X)[:, 1]
+    prod_p = production_model.predict_proba(X)[:, 1]
+    rng = np.random.default_rng(42)
+    diffs = []
+    for _ in range(500):
+        idx = rng.integers(0, len(y_arr), len(y_arr))
+        if y_arr[idx].min() == y_arr[idx].max():
+            continue   # AUC needs both classes in the sample
+        diffs.append(roc_auc_score(y_arr[idx], cand_p[idx]) - roc_auc_score(y_arr[idx], prod_p[idx]))
+    low, high = np.percentile(diffs, [2.5, 97.5])
+    results['auc_diff_95ci'] = (float(low), float(high))
+    results['statistically_significant'] = bool(low > 0 or high < 0)
     
-    from scipy import stats
-    t_stat, p_value = stats.ttest_rel(candidate_probs, production_probs)
-    results['p_value'] = p_value
-    results['statistically_significant'] = p_value < 0.05
-    
-    # Decision: approve if not significantly worse
+    # Decision: approve if it isn't worse than production by more than we allow
     approved = relative_change >= minimum_relative_improvement
     
     if not approved:
         results['rejection_reason'] = (
-            f"Candidate model ({candidate_auc:.4f}) is significantly worse "
-            f"than production ({production_auc:.4f}): "
+            f"Candidate model ({candidate_auc:.4f}) is worse "
+            f"than allowed vs production ({production_auc:.4f}): "
             f"{relative_change*100:.2f}% change"
         )
     
@@ -1066,7 +1076,7 @@ def evaluate_latency(model, sample_inputs: list, slo_p99_ms: float) -> dict:
         'p99_ms': np.percentile(latencies_ms, 99),
         'max_ms': max(latencies_ms),
         'slo_p99_ms': slo_p99_ms,
-        'slo_passed': np.percentile(latencies_ms, 99) <= slo_p99_ms
+        'slo_passed': bool(np.percentile(latencies_ms, 99) <= slo_p99_ms)
     }
     
     return results
@@ -1118,9 +1128,11 @@ def record_evaluation_results(
 
 ## 9. Model Promotion Strategies (Staging → Production)
 
-Model promotion is the controlled process of moving a validated model version through environments toward production. The strategy for how promotion happens — what gates must pass, who must approve, how much traffic the model receives at each stage — determines the balance between deployment velocity and deployment risk.
+> **In short:** a model earns its way to production in steps: staging (no users), shadow (runs silently), canary (a few users), then everyone.
 
-The fundamental principle of model promotion is the same as the fundamental principle of canary deployments for software: validate on progressively larger audiences with progressively more real-world conditions before full exposure. The difference from software is that you're also running the model against real user behavior, which is the most important validation possible — offline metrics sometimes don't predict online performance.
+Promotion means moving a checked model through these steps, with a gate before each one. More gates mean less risk but slower releases, so each team finds its own balance.
+
+The idea is the same as for normal software: show the change to a few people before you show it to everyone. It matters even more for ML, because good scores on a test set don't always mean good results with real users.
 
 **The promotion stages:**
 
@@ -1234,11 +1246,13 @@ class ModelPromotionController:
 
 ## 10. Feature Pipeline Automation
 
-Feature pipelines are the systems that compute features — transforming raw data into the inputs your models use. Feature pipeline automation means these computations run reliably, on schedule or on trigger, producing fresh features that both training and serving can use with guaranteed consistency.
+> **In short:** calculate features automatically, in one shared place, so training and production always see the same numbers.
 
-The feature pipeline challenge for ML systems is the training-serving skew problem. If feature computation during training uses different code than feature computation during serving, models trained on computed features see different inputs than they receive during inference. Even subtle differences — different null handling, different encoding logic, different aggregation windows — produce predictions that are consistently slightly wrong in ways that are very hard to diagnose.
+A feature pipeline turns raw data into model inputs. Automating it means the features are always fresh, and nobody has to remember to run a script.
 
-Automated feature pipelines solve this by making feature computation a first-class, versioned, centrally managed concern rather than ad-hoc code in training notebooks and serving scripts.
+The big danger here is **training-serving skew**: features calculated one way in training and slightly differently in production. A different rule for missing values or a different time window is enough. The model still runs, but its predictions are a little wrong all the time, and that's very hard to track down.
+
+The fix: write the feature logic once, keep it in Git, and use it in both places.
 
 **Batch feature pipeline** runs on a schedule and computes features for all entities:
 
@@ -1310,14 +1324,15 @@ def write_features_to_store(
     r = redis.Redis(host='feature-store', port=6379)
     
     for _, row in features.iterrows():
-        key = f"{feature_group}:{row['user_id']}:{timestamp}"
+        # "latest" = the newest values; the serving code below reads this same key
+        key = f"{feature_group}:{row['user_id']}:latest"
         feature_values = row.drop('user_id').to_dict()
         
-        # Store with TTL matching lookback window
+        # Store with TTL a bit longer than the 30-day lookback window
         r.hset(key, mapping=feature_values)
         r.expire(key, 86400 * 35)  # 35 days TTL
     
-    # Also write to feature registry for training data assembly
+    # Also keep the full history (with timestamps) for building training data
     features['computed_at'] = timestamp
     features['feature_group'] = feature_group
     features.to_parquet(
@@ -1403,9 +1418,11 @@ This pattern — batch computation for expensive aggregate features, real-time c
 
 ## 11. Trigger-Based Retraining
 
-Scheduled retraining is simple but wasteful — you retrain on a fixed schedule whether or not the model actually needs it. Trigger-based retraining is smarter: retraining happens when specific conditions indicate that a new model version is needed, whether that's a week or three months after the last training run.
+> **In short:** don't retrain just because it's Monday. Retrain when there's enough new data, when results get worse, or when the inputs change.
 
-The triggers for retraining fall into several categories, each indicating different types of model degradation or business change.
+Retraining on a fixed schedule is simple but can waste money, because you retrain even when nothing changed. Trigger-based retraining waits for a real reason, whether that comes after a week or after three months.
+
+There are three common triggers.
 
 **Data volume triggers** — retrain when enough new labeled data has accumulated. If you need at minimum 100,000 new fraud labels to meaningfully improve the model, trigger retraining when 100,000 new labeled transactions are available since the last training run:
 
@@ -1557,9 +1574,11 @@ def evaluate_retraining_triggers():
 
 ## 12. Model Drift Detection Concepts
 
-Model drift is the degradation of model performance over time due to changes in the relationship between input features and the target variable, or changes in the distribution of input data itself. Understanding the types of drift and how to detect them is essential for maintaining model quality in production.
+> **In short:** **data drift** means the inputs changed. **Concept drift** means the rules changed. You can spot the first without labels; the second usually needs them.
 
-There are two fundamentally different types of drift, each requiring different detection approaches.
+Drift means the live world no longer looks like the data the model learned from, so its predictions slowly get worse.
+
+There are two main types, and you detect them in different ways.
 
 **Data drift (covariate shift)** — the distribution of input features changes, but the relationship between features and the target stays the same. Imagine a fraud detection model trained when most transactions were in-person retail. After e-commerce becomes dominant, the distribution of merchant categories, transaction amounts, and timing patterns is very different from training — but the patterns that indicate fraud haven't fundamentally changed. The model may still work, but features are in distribution ranges the model rarely saw during training.
 
@@ -1598,6 +1617,7 @@ class DataDriftDetector:
                 # Continuous features: KS test
                 statistic, p_value = stats.ks_2samp(ref_values, cur_values)
                 test_name = "kolmogorov_smirnov"
+                psi = self._compute_psi(ref_values, cur_values)
             else:
                 # Categorical features: chi-squared test
                 # Align categories
@@ -1610,11 +1630,9 @@ class DataDriftDetector:
                 expected = ref_props * cur_counts.sum()
                 statistic, p_value = stats.chisquare(cur_counts, f_exp=expected)
                 test_name = "chi_squared"
+                psi = self._psi_from_counts(ref_counts, cur_counts)
             
             drifted = p_value < significance_level
-            
-            # Population Stability Index (PSI) for additional signal
-            psi = self._compute_psi(ref_values, cur_values)
             
             drift_results[column] = {
                 'test': test_name,
@@ -1644,18 +1662,18 @@ class DataDriftDetector:
     
     def _compute_psi(self, reference: pd.Series, current: pd.Series, bins: int = 10) -> float:
         """Population Stability Index - industry standard drift metric"""
-        # Bin the data
-        ref_percentiles = np.percentile(reference, np.linspace(0, 100, bins + 1))
-        ref_counts, _ = np.histogram(reference, bins=ref_percentiles)
-        cur_counts, _ = np.histogram(current, bins=ref_percentiles)
-        
-        # Convert to proportions
-        ref_pct = ref_counts / len(reference) + 1e-4  # Avoid division by zero
-        cur_pct = cur_counts / len(current) + 1e-4
-        
-        # PSI formula
-        psi = np.sum((cur_pct - ref_pct) * np.log(cur_pct / ref_pct))
-        return psi
+        # Split the reference data into 10 equal-sized bins; the outer bins are open-ended
+        edges = np.unique(np.percentile(reference, np.linspace(0, 100, bins + 1)))
+        edges[0], edges[-1] = -np.inf, np.inf
+        ref_counts, _ = np.histogram(reference, bins=edges)
+        cur_counts, _ = np.histogram(current, bins=edges)
+        return self._psi_from_counts(ref_counts, cur_counts)
+    
+    def _psi_from_counts(self, ref_counts, cur_counts) -> float:
+        # Turn counts into shares (the tiny number avoids division by zero)
+        ref_pct = np.asarray(ref_counts) / np.sum(ref_counts) + 1e-4
+        cur_pct = np.asarray(cur_counts) / np.sum(cur_counts) + 1e-4
+        return float(np.sum((cur_pct - ref_pct) * np.log(cur_pct / ref_pct)))
 ```
 
 **Detecting concept drift with prediction monitoring:**
@@ -1721,9 +1739,11 @@ class ConceptDriftDetector:
 
 ## 13. Automated Model Rollbacks
 
-When a newly deployed model version shows problems — elevated error rates, unexpected prediction distributions, degraded business metrics, or failing health checks — you need to get back to a known-good state as quickly as possible. Automated rollbacks do this without waiting for human intervention during an incident.
+> **In short:** if the new model misbehaves, switch back to the old one automatically, in minutes, without waiting for a person to wake up.
 
-The fundamental challenge of ML model rollbacks compared to software rollbacks is that ML failures can be subtle and delayed. A software rollback is triggered by obvious signals — the service is returning 500 errors, it's crashed, requests are timing out. Model quality failures can be subtle — the error rate looks fine, the latency is normal, but prediction confidence has dropped or a specific user segment is being systematically mis-predicted. These require model-specific monitoring signals beyond standard infrastructure metrics.
+When a new model causes trouble (more errors, strange predictions, slow answers, worse business numbers), you want the last good version back quickly. An automated rollback does that for you.
+
+ML makes this trickier than normal software. When software breaks, it's obvious: errors, crashes, timeouts. A model can look perfectly healthy while its predictions get worse for one group of users. So you also need to watch model signals, not just server signals.
 
 **Automatic rollback triggers:**
 
@@ -1955,9 +1975,11 @@ def rollback_via_gitops(
 
 ## 14. GitOps for ML Deployments
 
-GitOps for ML combines GitOps principles (which you'll study in depth in Week 4's GitOps & Continuous Delivery page) with the specific requirements of ML model deployments. In one sentence, **GitOps** means: the desired state of your deployments lives in a Git repository, and an agent running in the cluster (such as Argo CD) continuously makes the cluster match it. Here's a preview of how that applies to models. The result is a deployment model where Git is the source of truth not just for application configuration but also for which model version should be deployed where, with automated reconciliation ensuring that the running system always matches what Git declares.
+> **In short:** the model version that should be live is written in a Git file. A tool in the cluster reads it and makes it true. To release or roll back, you change the file.
 
-The unique challenge for ML GitOps compared to software GitOps is that ML deployments have more state: the deployed code (the serving infrastructure), the deployed model version (the artifacts), the deployed configuration (feature pipeline settings, evaluation thresholds), and the monitoring configuration (drift detection settings, alert thresholds). All of this state needs to be captured in Git.
+**GitOps** (covered in depth in Week 4) means that Git describes how things should be, and a tool in the cluster, such as Argo CD, keeps the cluster matching it. Here's a preview for models: Git doesn't only hold your app settings, it also says **which model version runs where**.
+
+ML has more to keep track of than normal software: the serving code, the model version, the feature and threshold settings, and the monitoring rules. All of it belongs in Git.
 
 **GitOps repository structure for ML:**
 
@@ -2032,6 +2054,7 @@ jobs:
   update-gitops:
     runs-on: ubuntu-latest
     steps:
+    # Assumes mlflow is installed and MLFLOW_TRACKING_URI / MLFLOW_URL are set for this job
     - name: Checkout GitOps repository
       uses: actions/checkout@v4
       with:
@@ -2068,6 +2091,7 @@ jobs:
         yq eval ".data.deployed_at = \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"" -i "$CONFIG_PATH"
         yq eval ".data.deployed_by = \"${{ github.actor }}\"" -i "$CONFIG_PATH"
         yq eval ".data.training_run_id = \"${{ steps.model-meta.outputs.training_run_id }}\"" -i "$CONFIG_PATH"
+        yq eval ".data.registry_uri = \"${{ steps.model-meta.outputs.registry_uri }}\"" -i "$CONFIG_PATH"
     
     - name: Create pull request for production
       if: github.event.inputs.environment == 'production'

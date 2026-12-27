@@ -7,9 +7,9 @@ toc: true
 
 ## The Big Picture First
 
-The previous two explanations covered the individual building blocks of multimodal AI: vision models, audio models, and video models, mostly one at a time. This final explanation of Week 15 is about what happens when you **combine** those pieces into real, working production systems that deliver value to real users.
+The previous two pages covered the individual building blocks of multimodal AI: vision models, audio models, and video models, mostly one at a time. This final page of Week 15 is about what happens when you **combine** those pieces into real, working production systems that deliver value to real users.
 
-Think of it like learning to cook. The previous explanations taught individual skills: chopping, boiling, frying, baking. This one is about putting those skills together to cook complete meals for real guests, reliably, every night.
+Think of it like learning to cook. The previous pages taught individual skills: chopping, boiling, frying, baking. This one is about putting those skills together to cook complete meals for real guests, reliably, every night.
 
 The same pattern appears again in Week 16, where individual techniques are assembled into complete AI products and application types. Here, we focus on systems that work across text, images, audio, and video together.
 
@@ -17,9 +17,11 @@ The same pattern appears again in Week 16, where individual techniques are assem
 
 ## 1. Vision-Language Models
 
-A **vision-language model** (VLM) is a single model trained to understand images and text **together**, and to reason across both at the same time. It builds on CLIP from the Computer Vision explanation, but goes much further. CLIP can only match images to captions. A VLM can hold a real conversation about what's in an image.
+> **In short:** A VLM can look at a picture and talk with you about it.
 
-What makes VLMs distinctive is that they don't simply stitch a separate image model onto a separate language model. Using the vision transformer idea from the Computer Vision explanation, the image is cut into patches, and those patches are fed into the model **alongside the text tokens**. The same attention mechanism then works across both together. This lets the model connect specific visual details with specific words in your question.
+A **vision-language model** (VLM) is a single model trained to understand images and text **together**, and to reason across both at the same time. It builds on CLIP from the Computer Vision page, but goes much further. CLIP can only match images to captions. A VLM can hold a real conversation about what's in an image.
+
+What makes VLMs distinctive is that they don't simply stitch a separate image model onto a separate language model. Using the vision transformer idea from the Computer Vision page, the image is cut into patches, and those patches are fed into the model **alongside the text tokens**. The same attention mechanism then works across both together. This lets the model connect specific visual details with specific words in your question.
 
 For example, you could upload a photo of a product label and ask, "What's the expiration date?", and the model can find and read that exact detail. VLMs can also:
 
@@ -27,17 +29,19 @@ For example, you could upload a photo of a product label and ask, "What's the ex
 - Compare several images (for example, "What changed between these two versions of the diagram?").
 - Follow multi-step instructions that refer to visual content (for example, "Fill in this form using the details from the attached ID card photo").
 
-VLMs are the foundation that most of the remaining topics in this explanation build on.
+VLMs are the foundation that most of the remaining topics in this page build on.
 
 ---
 
 ## 2. Retrieval-Augmented Vision
 
+> **In short:** Find the most relevant images first, then let the model look at them and answer.
+
 RAG was covered in depth in Week 7. **Retrieval-augmented vision** applies the same idea (retrieve relevant information first, then generate an answer) to **visual** content.
 
 Why is this needed? Recall that RAG solves the problem of a language model's fixed, frozen knowledge, by fetching relevant, up-to-date information at the moment of a question. Vision has the same problem. A VLM might be excellent at general visual reasoning, but it knows nothing about **your company's** product catalog or **your team's** internal diagrams, unless those specific images are retrieved and shown to it when needed.
 
-Retrieval-augmented vision combines image embeddings (from the Computer Vision explanation) with the retrieval steps from Week 7:
+Retrieval-augmented vision combines image embeddings (from the Computer Vision page) with the retrieval steps from Week 7:
 
 1. Turn the user's query, which could be text **or** an image, into an embedding.
 2. Search a vector database of stored image embeddings to find the most relevant images.
@@ -48,6 +52,8 @@ For example, a field technician photographs an unfamiliar part on a machine. The
 ---
 
 ## 3. Multimodal RAG
+
+> **In short:** One question can search documents, images, calls, and videos together.
 
 Multimodal RAG was introduced in the Week 7 Advanced RAG material. Here, it's the full production pattern that combines **everything in Week 15** (text, images, audio, and video) into one retrieval-and-generation system.
 
@@ -66,13 +72,15 @@ The main engineering challenge connects to the **context assembly** idea from We
 
 ## 4. AI Assistants
 
+> **In short:** A multimodal assistant can see, listen, and speak, not only type.
+
 In Week 16, you'll see chatbots and copilots as application categories. A **multimodal AI assistant** is a richer version of that idea: an assistant that can **see, hear, and speak**, instead of working only with typed text.
 
 A multimodal assistant combines several capabilities from this week:
 
-- **Speech-to-text and text-to-speech** (Audio & Video explanation), for holding a natural spoken conversation.
+- **Speech-to-text and text-to-speech** (Audio & Video page), for holding a natural spoken conversation.
 - **Vision-language models** (above), so a user can show it something, such as a photo or a shared screen, and talk about it.
-- **Real-time streaming** (Audio & Video explanation), so the conversation feels quick and natural rather than slow and awkward.
+- **Real-time streaming** (Audio & Video page), so the conversation feels quick and natural rather than slow and awkward.
 
 For example, a user points their phone camera at a broken appliance and asks out loud, "What's wrong with this?" The assistant looks, listens, and answers in speech.
 
@@ -82,11 +90,13 @@ Good design matters even more here, using the AI UX principles you'll meet in We
 
 ## 5. Document AI
 
-Document understanding was covered as a technical capability in the Computer Vision explanation. **Document AI** means packaging that capability into a complete, production-ready system that processes real business documents at scale, such as thousands of invoices, forms, or contracts every day.
+> **In short:** Document AI reads thousands of invoices or forms and asks a person when it's unsure.
+
+Document understanding was covered as a technical capability in the Computer Vision page. **Document AI** means packaging that capability into a complete, production-ready system that processes real business documents at scale, such as thousands of invoices, forms, or contracts every day.
 
 Beyond the core extraction, a production document AI system needs to handle several practical concerns:
 
-- **Varied document quality.** Using OCR (Computer Vision explanation), it must reliably handle clean digital PDFs, scanned paper, and phone photos of documents taken at an angle.
+- **Varied document quality.** Using OCR (Computer Vision page), it must reliably handle clean digital PDFs, scanned paper, and phone photos of documents taken at an angle.
 - **Structured extraction.** Using the structured outputs ideas from Weeks 2 and 9, it must reliably produce data in a consistent, usable format, with the same fields every time.
 - **Human review of uncertain results.** Using the human-in-the-loop pattern from the Week 8 agent patterns material, it should flag extractions it isn't confident about for a person to check, instead of confidently entering wrong data. For example, if a smudged total could be "$1,280" or "$7,280," a human should decide.
 
@@ -96,15 +106,19 @@ Document AI is one of the most widely adopted kinds of enterprise multimodal AI,
 
 ## 6. Intelligent Search
 
+> **In short:** Search by meaning across text, images, audio, and video.
+
 Semantic search was covered in the Week 7 RAG Foundations material. **Intelligent search** extends it across **multiple modalities**. A user types a plain-language query, and gets relevant results whether they're stored as text, images, audio, or video.
 
-Compare this to traditional search, which only matches exact keywords. With intelligent search, a user could type, "Show me the meeting where we discussed the Q3 budget." The system finds the right recorded meeting by searching transcripts created with speech-to-text, and might even jump straight to the moment the budget came up. The user doesn't need to know a file name or the exact words that were said. Similarly, using CLIP-style embeddings (Computer Vision explanation), a user could search a photo library for "whiteboard sketches of the network diagram."
+Compare this to traditional search, which only matches exact keywords. With intelligent search, a user could type, "Show me the meeting where we discussed the Q3 budget." The system finds the right recorded meeting by searching transcripts created with speech-to-text, and might even jump straight to the moment the budget came up. The user doesn't need to know a file name or the exact words that were said. Similarly, using CLIP-style embeddings (Computer Vision page), a user could search a photo library for "whiteboard sketches of the network diagram."
 
 Good intelligent search usually also uses **hybrid search** (Week 7): combining semantic search, which understands **meaning**, with traditional keyword search, which catches **exact terms** such as a product code, an order number, or a person's name. Together, they give the most reliable results across all these content types.
 
 ---
 
 ## 7. AI Workflow Automation
+
+> **In short:** Automate a process that includes photos or recordings, and keep a person for the big decisions.
 
 You'll see workflow automation as an application category in Week 16. **AI workflow automation** in a multimodal setting means automating business processes that involve images, audio, or video alongside text.
 
@@ -120,19 +134,23 @@ For high-stakes decisions such as insurance payouts or medical triage, a well-de
 
 ## 8. Performance Optimization
 
+> **In short:** Images, audio, and video are heavy, so only do the expensive work when it's needed.
+
 Performance optimization has come up before, especially in the Week 6 LLM APIs material and the Week 13 production AI serving material. Multimodal systems bring extra challenges, because their data is so much **larger and heavier to process**.
 
-Processing an image, and especially audio or video, takes far more computation than processing the same amount of text (the GPU material from Week 13). So a well-optimized multimodal system thinks carefully about **when full, detailed processing is really needed**, and when something lighter would do. This is the frame-sampling idea from the Audio & Video explanation, applied more broadly. For example, a system might use a small, fast model to check whether an uploaded photo contains a document at all, and only send it to a large, expensive model if it does.
+Processing an image, and especially audio or video, takes far more computation than processing the same amount of text (the GPU material from Week 13). So a well-optimized multimodal system thinks carefully about **when full, detailed processing is really needed**, and when something lighter would do. This is the frame-sampling idea from the Audio & Video page, applied more broadly. For example, a system might use a small, fast model to check whether an uploaded photo contains a document at all, and only send it to a large, expensive model if it does.
 
 Practical techniques include:
 
-- **Caching:** avoid processing the same image or audio clip more than once. For example, store the embedding or description of an image after the first time it's analyzed. (You'll see caching in more depth in the Week 16 production deployment explanation.)
+- **Caching:** avoid processing the same image or audio clip more than once. For example, store the embedding or description of an image after the first time it's analyzed. (You'll see caching in more depth in the Week 16 production deployment page.)
 - **Quantization:** reduce the memory and compute needed to run vision-language models by storing their numbers at lower precision (the Week 13 production serving material).
 - **Right-sized models and inputs:** save the most powerful, most expensive models for the tasks that truly need them (the model selection ideas from Week 6), and resize images to the smallest resolution that still works for the task.
 
 ---
 
 ## 9. Multimodal Evaluation
+
+> **In short:** Check that the answer matches what's really in the picture or recording.
 
 AI evaluation has been covered in depth earlier in this course, especially in the Week 7 RAG evaluation material and the Week 10 observability and guardrails material. **Multimodal evaluation** extends that discipline to systems that work across several modalities.
 
@@ -150,7 +168,9 @@ Good multimodal evaluation usually combines:
 
 ## 10. Production Deployment
 
-Production deployment is covered in depth in the Week 16 Production Deployment & Scaling explanation. Here we focus on the **extra considerations** that come with deploying a multimodal system rather than a text-only one:
+> **In short:** Plan for more storage, more network traffic, and one input type failing.
+
+Production deployment is covered in depth in the Week 16 Production Deployment & Scaling page. Here we focus on the **extra considerations** that come with deploying a multimodal system rather than a text-only one:
 
 - **Storage grows a lot.** Storing images, audio, and video, plus their embeddings, takes far more space than storing text. The vector storage optimization ideas from the Week 7 Vector Databases material help, and the original files themselves are usually kept in cheaper object storage, with only their embeddings in the vector database.
 - **Bandwidth and transfer costs matter.** Sending a 10-second video over the network uses vastly more data than sending a paragraph of text. This affects both speed and cost, and connects to the cost management ideas you'll see in the Week 16 AI product development material.
@@ -160,7 +180,7 @@ Production deployment is covered in depth in the Week 16 Production Deployment &
 
 ## Putting It All Together
 
-This explanation completes Week 15's multimodal material. Here's how the pieces fit together:
+This page completes Week 15's multimodal material. Here's how the pieces fit together:
 
 - **Vision-language models** are the core engine that reasons across images and text.
 - **Retrieval-augmented vision and multimodal RAG** ground that engine in your own images, documents, audio, and video.

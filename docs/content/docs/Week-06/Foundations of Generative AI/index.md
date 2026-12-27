@@ -116,6 +116,8 @@ Understanding "it":
    big      0.07
 ```
 
+(One detail: chat models such as GPT and Claude generate text from left to right, so each token can only attend to the tokens **before** it. By the time the model writes the next word, though, it has read the whole sentence.)
+
 **Query, Key, Value.** Under the hood, each token produces three vectors. A good analogy is searching a library:
 
 | Vector | Question it answers | Library analogy |
@@ -349,7 +351,7 @@ Two things to remember:
 - **Temperature doesn't change what the model knows.** A low temperature isn't "smarter," just more conservative. A high temperature isn't "dumber," just more adventurous.
 - **Temperature 0 isn't perfectly deterministic in practice.** Small numerical differences on GPUs and server-side batching can still cause occasional variation. Don't build systems that depend on byte-for-byte identical outputs.
 
-(Some newer reasoning models fix or limit these settings. Check the provider's documentation.)
+(Many newer models, especially reasoning models, **don't let you change these settings** and return an error if you try. With those, you control the style through your instructions instead. Check the provider's documentation.)
 
 ---
 

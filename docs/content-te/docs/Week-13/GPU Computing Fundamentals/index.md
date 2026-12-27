@@ -23,6 +23,8 @@ telugu: true
 
 ## 1. AI Infrastructure Overview {#1-ai-infrastructure-overview}
 
+> **ఒక్క మాటలో:** AI infrastructure అంటే అంతస్తులు: కింద hardware, మధ్యలో drivers, libraries, పైన మీ code.
+
 AI models ని పెద్ద స్థాయిలో train చేసి, నడపడానికి కావాల్సిన hardware, దానికి తోడు software, మొత్తం కలిపి AI infrastructure. కింద లెక్కలు చేసే chips నుంచి, hardware వివరాలన్నీ తెలియకుండానే developer AI code రాయనిచ్చే software దాకా.
 
 దీన్ని **పొరల దొంతర** లా ఊహించుకోండి, ఒక్కో పొర కింద పొర మీద కడుతుంది:
@@ -51,6 +53,8 @@ AI models ని పెద్ద స్థాయిలో train చేసి, �
 
 ## 2. GPU Architecture {#2-gpu-architecture}
 
+> **ఒక్క మాటలో:** GPU వేల చిన్న లెక్కలని ఒకేసారి చేస్తుంది. AI కి కావాల్సింది సరిగ్గా అదే.
+
 **GPU** అంటే Graphics Processing Unit. AI కి ఇంత ముఖ్యం ఎందుకు అయిందో తెలియాలంటే, ఎక్కడి నుంచి వచ్చిందో చూడాలి. GPUs ని మొదట **video games, graphics** కోసం తయారుచేశారు. కదిలే బొమ్మ smooth గా చూపించాలంటే, computer screen మీద లక్షల pixels రంగుని ప్రతి second కి పదుల సార్లు లెక్కేయాలి.
 
 అసలు విషయం ఇక్కడ ఉంది. ఒక pixel రంగు లెక్క **చిన్నది, సింపుల్**. ముఖ్యంగా, ఒక pixel లెక్క మామూలుగా **వేరే pixel మీద ఆధారపడదు**. అంటే ఈ లక్షల లెక్కలు ఒకదాని తర్వాత ఒకటి కాకుండా **ఒకేసారి, parallel గా** జరగొచ్చు.
@@ -65,6 +69,8 @@ AI ది కూడా సరిగ్గా ఇదే స్వభావం. Ne
 ---
 
 ## 3. CPU vs GPU {#3-cpu-vs-gpu}
+
+> **ఒక్క మాటలో:** రకరకాల, step-by-step పనులకి CPU. అదే చిన్న లెక్క లక్షల సార్లు చేయాలంటే GPU.
 
 ఏ పనికి ఏది వాడాలో తెలియడం AI infrastructure అర్థం చేసుకోవడంలో ముఖ్యమైన భాగం. రెండిటినీ నేరుగా పోల్చి చూద్దాం.
 
@@ -90,6 +96,8 @@ AI ది కూడా సరిగ్గా ఇదే స్వభావం. Ne
 
 ## 4. CUDA Fundamentals {#4-cuda-fundamentals}
 
+> **ఒక్క మాటలో:** మీ code GPU ని వాడుకునేలా చేసే NVIDIA software నే CUDA.
+
 GPUs AI కి మంచివని తెలియడం ఒక విషయం. కానీ మీ AI code ని ఎలా నడపాలో GPU కి తనంతట తనకి తెలియదు. **CUDA** (మొదట్లో Compute Unified Device Architecture కి short form) అనేది **NVIDIA** తయారుచేసిన platform. AI కి GPUs తయారుచేసేవాళ్లలో ఇప్పుడు NVIDIA దే పెద్ద చేయి. GPU parallel hardware ని పూర్తిగా వాడుకునే code రాయడానికి CUDA developers కి సాయపడుతుంది.
 
 CUDA తీర్చే సమస్య ఇది. ఒక పనిని వేల cores మధ్య సరిగ్గా పంచి, తర్వాత results అన్నీ కలిపే code రాయడం, CPU కి step-by-step code రాయడం కంటే వేరు, కష్టం కూడా. Chip లోపలి ప్రతి వివరం తెలియకుండానే ఇలాంటి parallel code రాయడానికి CUDA ఒక పద్ధతి, మంచి documentation ఇస్తుంది.
@@ -104,6 +112,8 @@ NVIDIA GPUs AI లో ముందుండటానికి పెద్ద �
 ---
 
 ## 5. CUDA Cores {#5-cuda-cores}
+
+> **ఒక్క మాటలో:** CUDA cores అంటే GPU లో ఉన్న చిన్న చిన్న పనివాళ్లు. ఎక్కువ ఉంటే మామూలుగా fast, కానీ అదొక్కటే కాదు.
 
 **CUDA cores** అంటే NVIDIA GPU లోపల నిజంగా ఉండే ఒక్కో processing unit. CUDA అనే software platform, మీ code ని వాడనిచ్చే అసలు hardware ఇదే.
 
@@ -121,6 +131,8 @@ CPU vs GPU లో చెప్పిన "వేలమంది సింపు�
 
 ## 6. GPU Memory {#6-gpu-memory}
 
+> **ఒక్క మాటలో:** Model GPU memory లో పట్టాలి. సులువైన లెక్క: parameters (billions లో) × 2 = 16-bit కి కావాల్సిన GB.
+
 **GPU memory** ని తరచుగా **VRAM** అంటారు (video RAM, graphics cards రోజుల నుంచి మిగిలిన పేరు). GPU మీదే ఉండి, ఇప్పుడు పనిచేస్తున్న data ని పెట్టుకునే memory ఇది. CPU వాడే computer main memory (RAM) నుంచి వేరు. Data-center GPUs మామూలుగా **HBM** (High Bandwidth Memory) అనే fast, ప్రత్యేక రకం వాడతాయి.
 
 GPU memory ఎందుకు అంత ముఖ్యం? కారణం సింపుల్: GPU ఒక model ని అసలు వాడాలంటే, **ఆ model, అది పనిచేసే data రెండూ GPU memory లో పట్టాలి**. వంట బల్ల మీద చోటు లాంటిది: ఎంత fast గా వండినా, గిన్నెలు బల్ల మీద పట్టకపోతే పని సాగదు.
@@ -128,7 +140,7 @@ GPU memory ఎందుకు అంత ముఖ్యం? కారణం స�
 Model కి ఎంత memory కావాలో అంచనా వేయడానికి సులువైన లెక్క. ఒక్కో parameter ఒక number. మామూలుగా వాడే 16-bit precision లో ఒక్కో number కి **2 bytes**. అంటే:
 
 - **7-billion-parameter** model కి parameters పెట్టుకోవడానికే దాదాపు 7 billion × 2 bytes ≈ **14 GB**.
-- **70-billion-parameter** model కి దాదాపు **140 GB**, ఈరోజు ఏ ఒక్క GPU లోనూ పట్టనంత.
+- **70-billion-parameter** model కి దాదాపు **140 GB**, చాలావరకు ఒక్క GPU లో పట్టనంత. (అతి కొత్త data-center GPUs కొన్నిటికి మాత్రం 200 GB దాకా, ఇంకా ఎక్కువ కూడా ఉంటుంది.)
 
 Model ని నిజంగా నడపడానికి కావాల్సిన అదనపు working memory, KV cache (తర్వాత page లో) లాంటివి, లెక్కపెట్టక **ముందే** ఇది.
 
@@ -144,6 +156,8 @@ Model ఒక్క GPU లో పట్టకపోతే మూడు ముఖ
 
 ## 7. Tensor Cores {#7-tensor-cores}
 
+> **ఒక్క మాటలో:** Tensor cores అంటే GPU లో matrix multiplication ఒక్కటే, చాలా fast గా చేసే ప్రత్యేక భాగాలు.
+
 **Tensor cores** కొత్త NVIDIA GPUs లో, మామూలు CUDA cores పక్కనే ఉండే ఇంకా ప్రత్యేకమైన processing units. ఇవి ఒక్క పనినే అతి fast గా చేయడానికి కట్టినవి: **matrix multiplication**, GPU Architecture లో చెప్పిన neural networks అసలు పని.
 
 మామూలు CUDA cores ఈ లెక్కలకి ఇప్పటికే మంచివి. Tensor cores ఇంకా ముందుకెళ్తాయి. చిన్న చిన్న numbers blocks ని ఒకే step లో గుణించడానికి ప్రత్యేకంగా design చేశారు, ముఖ్యంగా AI లో మామూలైన తక్కువ precisions లో (16-bit, 8-bit numbers లాంటివి). AI models ఆధారపడే లెక్కలకి, CUDA cores ఒక్కటే ఉన్నదానికంటే చాలా రెట్లు fast అవ్వొచ్చు.
@@ -153,6 +167,8 @@ Hardware design లో ఒక పెద్ద మార్పుని ఇది
 ---
 
 ## 8. NVIDIA Driver Stack {#8-nvidia-driver-stack}
+
+> **ఒక్క మాటలో:** Operating system, GPU తో మాట్లాడేది driver ద్వారానే. `nvidia-smi` తో check చేయండి.
 
 **Driver** అంటే, మామూలుగా, computer operating system ఒక hardware తో మాట్లాడి, దాన్ని నడిపేలా చేసే software. Computer లో పెట్టిన NVIDIA GPU ని అసలు గుర్తుపట్టి, వాడేలా చేసేది **NVIDIA driver**.
 
@@ -165,6 +181,8 @@ AI infrastructure పెట్టేవాళ్లకి మొదట్లో 
 ---
 
 ## 9. CUDA Toolkit {#9-cuda-toolkit}
+
+> **ఒక్క మాటలో:** Driver పైన ఉండే tools, libraries గుంపే CUDA toolkit.
 
 **CUDA toolkit** అంటే developers CUDA code కట్టి, నడపడానికి NVIDIA ఇచ్చే tools, code libraries, documentation అన్నీ కలిపి. Driver కి ఒక పొర పైన ఉంటుంది.
 
@@ -179,6 +197,8 @@ Chip తో నేరుగా మాట్లాడటం driver చూసు�
 
 ## 10. cuDNN {#10-cudnn}
 
+> **ఒక్క మాటలో:** cuDNN అంటే రెడీగా ఉన్న, చాలా fast deep learning operations library. PyTorch దాన్ని మీ కోసం వాడుకుంటుంది.
+
 **cuDNN** (CUDA Deep Neural Network library) ఇంకో NVIDIA library, CUDA toolkit మీద కట్టింది. Neural network layers లోపలి లెక్కల్లాంటి, deep learning లో మళ్లీ మళ్లీ వచ్చే పనుల కోసమే దీన్ని వేగంగా చేశారు. మామూలు CUDA toolkit మాత్రం deep learning ఒక్కటే కాదు, చాలా రకాల parallel computing కి.
 
 CUDA cores, tensor cores మధ్య ఉన్న సంబంధం లాంటిదే:
@@ -192,6 +212,8 @@ CUDA toolkit లాగే, చాలా developers cuDNN ని నేరుగ�
 
 ## 11. NCCL {#11-nccl}
 
+> **ఒక్క మాటలో:** చాలా GPUs తమ results ని fast గా పంచుకోవడానికి NCCL సాయం చేస్తుంది.
+
 **NCCL** ("nickel" అని పలుకుతారు, NVIDIA Collective Communications Library కి short form) **చాలా GPUs కలిసి పనిచేయాల్సి** రాగానే వచ్చే సమస్యని తీరుస్తుంది. ఇప్పటి models ఎంత పెద్దవో చూస్తే (GPU memory section చూడండి), ఇది రోజూ ఉండే పరిస్థితే.
 
 Model ని చాలా GPUs మీద train చేసినా, నడిపినా, మొత్తం system ఒకే సరైన జవాబుకి రావాలంటే ఆ GPUs తమ **సగం సగం results ని ఎప్పుడూ పంచుకుని, కలపాలి**. ఉదా. training లో, ఒక్కో GPU తన వంతు data చూసి model parameters ఎలా మారాలో లెక్కేస్తుంది. తర్వాత ఆ మార్పులని GPUs అన్నిటి మీదా average చేయాలి, అప్పుడే model ప్రతి copy ఒకేలా ఉంటుంది.
@@ -203,6 +225,8 @@ Model ని చాలా GPUs మీద train చేసినా, నడిప�
 ---
 
 ## 12. GPU Scheduling {#12-gpu-scheduling}
+
+> **ఒక్క మాటలో:** ఏ job కి ఏ GPU, ఎప్పుడు ఇవ్వాలో GPU scheduling నిర్ణయిస్తుంది.
 
 **GPU scheduling** అంటే **ఏ job కి ఏ GPU, ఎప్పుడు** అని నిర్ణయించడం. చాలామంది users, teams, applications ఉన్న కొన్ని GPUs నే పంచుకునే చోట ఇది ఎక్కువ ముఖ్యం.
 

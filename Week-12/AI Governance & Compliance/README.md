@@ -158,7 +158,7 @@ For **simpler models**, explanations can be quite direct: "the loan was declined
 
 In practice, teams use two practical approaches:
 
-1. **Ask the model to explain its reasoning** in its answer (chain-of-thought, from Week 8's Agent Fundamentals).
+1. **Ask the model to explain its reasoning** in its answer (chain-of-thought, from Week 6's Prompt Engineering).
 2. **Show sources** using citation and grounding from the RAG pages in Week 7: "This answer is based on Policy Doc 4, section 2."
 
 Both help, but be careful: a model's written explanation is **not guaranteed** to match what actually happened inside it. It's a useful window, not a perfect X-ray.

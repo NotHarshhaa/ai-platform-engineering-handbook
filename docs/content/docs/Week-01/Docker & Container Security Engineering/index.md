@@ -38,19 +38,31 @@ The vocabulary you'll need:
 
 ## 1. Containerization Fundamentals
 
-Before containers existed, deploying software was genuinely painful in ways that are hard to appreciate if you haven't lived through it. You'd write an application on your laptop, running Python 3.9 with specific library versions on macOS. The staging server runs Python 3.7 on Ubuntu. Production runs Python 3.8 on CentOS. Each environment has different library versions installed, different system dependencies, different file paths, different environment variables. Your application works perfectly on your laptop and mysteriously breaks in production. The phrase "it works on my machine" became a running joke in the industry because it was so universally true and so universally frustrating.
+> **In short:** a container is a normal program running inside its own private bubble. Linux decides what it can **see** (namespaces) and how much it can **use** (cgroups).
 
-Virtual machines were the first attempt at solving this. You package the entire operating system along with your application into a VM image. Now you have consistency — the VM is the same everywhere. But VMs are heavy. They include a full OS kernel, gigabytes of operating system files, and take minutes to start. Running 50 services means running 50 full VMs, each with its own OS consuming gigabytes of RAM just for the operating system overhead. This is expensive and slow.
+Picture this. You write an app on your laptop with Python 3.9 on macOS. Staging runs Python 3.7 on Ubuntu, and production runs 3.8 on CentOS. Each machine has different library versions, file paths, and settings. Your app works perfectly on your laptop and mysteriously breaks in production. "It works on my machine" became a running joke because it happened to everyone.
 
-Containers solve the same problem as VMs — application isolation and consistency — but with a fundamentally different approach. Instead of virtualizing the hardware and running separate OS kernels, containers share the host machine's OS kernel and use Linux kernel features to create isolated environments for each application.
+**Virtual machines (VMs)** were the first good answer. You package a whole operating system together with your app, so it's the same everywhere. But VMs are heavy: gigabytes of files, and minutes to start. Running 50 services means running 50 operating systems, each using memory before your app does anything.
 
-The two key Linux kernel features that make containers work are namespaces and cgroups.
+**Containers** give you the same consistency in a lighter way. They don't carry a full operating system. All the containers on a machine share its one Linux **kernel** (the core of the operating system), and Linux keeps them apart from each other.
 
-**Namespaces** provide isolation. Linux has several types of namespaces, each isolating a different aspect of the system. The PID namespace means processes inside a container can only see their own processes — the container thinks it's the only thing running on the machine, unaware of thousands of other processes on the host. The network namespace gives the container its own network stack — its own network interfaces, routing tables, and port space. A container can bind to port 8080 without conflicting with other containers also binding to port 8080, because each has its own isolated port space. The mount namespace isolates the filesystem — the container has its own view of the filesystem, completely separate from the host's filesystem. The UTS namespace isolates the hostname. The IPC namespace isolates inter-process communication. Together, these namespaces create the illusion that the container is running in its own isolated machine.
+Two features of the Linux kernel make this work: namespaces and cgroups.
 
-**Cgroups** (control groups) provide resource control. While namespaces create isolation, cgroups enforce limits. They allow the kernel to limit how much CPU, memory, network bandwidth, and disk I/O a group of processes can use. When you say a container can use at most 2 CPUs and 4GB of RAM, cgroups enforce that boundary. If the container tries to allocate more memory than allowed, the kernel's OOM killer terminates the process.
+**Namespaces** control what a container can **see**. Each type hides one part of the machine:
 
-A container image is the static, immutable blueprint of a container — the filesystem snapshot that defines what's inside the container. When you run a container, the runtime creates an isolated environment from the image, adds a writable layer on top (so the running container can write files without modifying the shared image), and starts the specified process.
+| Namespace | What the container gets |
+|---|---|
+| **PID** | It sees only its own processes, as if nothing else were running |
+| **Network** | Its own network interfaces and ports, so two containers can both use port 8080 |
+| **Mount** | Its own view of the files |
+| **UTS** | Its own hostname |
+| **IPC** | Its own private channels between processes |
+
+Together, they make the container feel like it has a machine all to itself.
+
+**Cgroups** (control groups) control how much a container can **use**: CPU, memory, and disk I/O. If you allow 2 CPUs and 4GB of RAM, cgroups enforce it. A container that goes over its memory limit gets its process killed by the kernel's **OOM killer** (OOM = out of memory).
+
+An **image** is the read-only blueprint. When you run it, Docker creates the isolated environment, adds a thin writable layer on top (so the container can write files without changing the image), and starts your program.
 
 | | Virtual machine | Container |
 |---|---|---|
@@ -60,9 +72,9 @@ A container image is the static, immutable blueprint of a container — the file
 | **Density** | A handful per machine | Dozens to hundreds per machine |
 | **Isolation strength** | Stronger (separate kernels) | Weaker (a kernel bug can affect all containers), which is why the security sections below matter |
 
-Because containers share the host kernel, they're dramatically lighter than VMs. Starting a container takes milliseconds instead of minutes. Running 50 containers on a machine uses a fraction of the memory of 50 VMs because there's only one OS kernel, not 50. You can run hundreds of containers on a single machine.
+Because there's only one kernel to run, 50 containers use a fraction of the memory of 50 VMs, and each one starts almost instantly.
 
-The consistency guarantee comes from the image itself. A container image contains everything the application needs to run: the application code, the exact runtime version, all library dependencies, configuration files. The image is built once and runs identically on any machine with a compatible container runtime — your laptop, CI/CD, staging, production. "It works on my machine" becomes "it works in this container" and the container is the same everywhere.
+The "same everywhere" promise comes from the image itself. A container image contains everything the application needs to run: the application code, the exact runtime version, all library dependencies, configuration files. The image is built once and runs identically on any machine with a compatible container runtime — your laptop, CI/CD, staging, production. "It works on my machine" becomes "it works in this container" and the container is the same everywhere.
 
 Try it (with Docker Desktop or Docker Engine installed):
 
@@ -78,11 +90,11 @@ docker ps -a           # containers (running and stopped)
 
 ## 2. Dockerfile Best Practices
 
-A Dockerfile is the recipe for building a container image. It's a text file containing a series of instructions that the container build tool (Docker, Buildah, Kaniko) executes in order to produce an image. Writing Dockerfiles well matters enormously — poor Dockerfiles produce large, slow-to-build, insecure images that make your entire development and deployment cycle worse.
+> **In short:** start from a small, fixed base image. Copy the things that rarely change first and your code last. Never let secrets or junk files into the image.
 
-Let's go through what good Dockerfile practice looks like and why each decision matters.
+A Dockerfile is a text file with a list of instructions for building an image. A careless one gives you images that are huge, slow to build, and less safe. The habits below fix that.
 
-**Choose your base image carefully** — the `FROM` instruction is the first line of every Dockerfile and sets your starting point. The choice of base image determines the attack surface, image size, and available tooling. Using `FROM ubuntu:latest` gives you a full Ubuntu installation with hundreds of packages you almost certainly don't need. For a Python ML application, `FROM python:3.12-slim` is a much better starting point — it's based on Debian with non-essential packages removed. Better still is `FROM python:3.12-slim-bookworm`, which also pins the Debian release. Always pin specific versions, never use `latest` — `latest` changes without warning and makes your builds non-reproducible.
+**Choose your base image carefully** — the `FROM` instruction is the first line of every Dockerfile and sets your starting point. It decides how big the image is, what tools it contains, and how much there is for an attacker to use. `FROM ubuntu:latest` gives you a general-purpose system with things you don't need, and without the one thing you do: Python. For a Python ML application, `FROM python:3.12-slim` is a much better starting point — it's based on Debian with non-essential packages removed. Better still is `FROM python:3.12-slim-bookworm`, which also pins the Debian release. Always pin specific versions, never use `latest` — `latest` changes without warning and makes your builds non-reproducible.
 
 **Pin dependency versions** — both in the base image tag and in your application dependencies. Your `requirements.txt` should have exact versions (`fastapi==0.115.6`, not `fastapi>=0.100`), for example generated with `pip freeze` or a lock-file tool such as `uv` or `pip-tools`. If you don't pin versions, rebuilding your image six months from now might produce a completely different application because dependencies updated. This causes subtle bugs that are extremely hard to trace to their source.
 
@@ -127,7 +139,7 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 ```
 
-If you ran `apt-get update` and `apt-get install` as separate layers, and then `rm -rf /var/lib/apt/lists/*` as another, the cache files from `apt-get update` would exist permanently in the second layer even though the third layer deletes them. In a single layer, the entire operation produces a layer that never contained the cache files in the first place.
+If you ran `apt-get update` and `apt-get install` as separate layers, and then `rm -rf /var/lib/apt/lists/*` as another, the cache files from `apt-get update` would stay in the first layer forever, even though the third layer deletes them. In a single layer, the entire operation produces a layer that never contained the cache files in the first place.
 
 **Use `.dockerignore`** — just like `.gitignore` tells Git which files to exclude, `.dockerignore` tells Docker which files and directories to exclude from the build context (the set of files sent to the Docker daemon for building). Without `.dockerignore`, `COPY . /app` copies everything — your entire `.git` directory, local development configurations, test data, documentation, virtual environments. This massively increases build time and image size, and can leak secrets like a `.env` file into the image. A good starting point:
 
@@ -176,11 +188,11 @@ docker run --rm -p 8080:8080 model-server:dev
 
 ## 3. Multi-Stage Builds
 
-Multi-stage builds solve one of the most common problems in container image construction: the tension between needing a rich build environment and wanting a minimal runtime image.
+> **In short:** use one stage as a messy workshop with all the tools, then copy only the finished product into a clean final image.
 
-To understand the problem, think about building a compiled application. You need compilers, build tools, development headers, and test frameworks to build and test the application. But to run it in production, you need only the compiled binary and its runtime dependencies. If you use a single Dockerfile that includes everything needed to build the application, your final image contains all those build tools that you only needed during compilation — making your production image gigabytes larger than necessary.
+Building software needs a lot: compilers, development headers, test tools. **Running** it needs very little. If one Dockerfile does everything, all those build tools end up in your production image and make it much larger than necessary.
 
-For ML systems, this problem appears in a different form. To build a Python ML package that has native extensions (like numpy, scipy, or PyTorch), you might need C compilers, CUDA development headers, and build toolchains. To train or serve the model, you need only the installed Python packages, not the compilers used to build them.
+ML projects have the same problem. Some Python packages contain C or CUDA code that must be compiled during installation. You need compilers to install them, but not to use them.
 
 Multi-stage builds let you have multiple `FROM` statements in a single Dockerfile, each starting a new build stage. You can copy artifacts from one stage to another, and only the final stage ends up in the produced image.
 
@@ -259,9 +271,11 @@ The result of well-implemented multi-stage builds for ML services is often drama
 
 ## 4. Image Layer Optimization
 
-Every instruction in a Dockerfile that produces filesystem changes creates a new layer. Understanding layers — what they are, how they're stored, and how they affect image size and build performance — lets you make deliberate decisions that result in smaller, faster images.
+> **In short:** an image is a stack of transparent sheets. Each instruction adds a sheet. Covering something up on a later sheet doesn't remove it from the one below, so clean up in the same step that made the mess.
 
-A layer is a diff — the set of filesystem additions, modifications, and deletions that an instruction produces relative to the previous layer. Docker stores images as a stack of these diffs. When you run a container, Docker overlays all the layers into a unified filesystem view using a union filesystem (overlayfs in modern systems). The container sees a single unified filesystem, but the storage driver manages it as a stack of read-only layers with a writable layer on top.
+Every instruction that changes files creates a new **layer**. Once you understand layers, you can make images that are smaller and build faster.
+
+A layer records only the *differences* from the layer below: files added, changed, or deleted. Docker stores an image as a stack of these differences and shows the container one combined view of them. When a container runs, it gets one extra writable layer on top.
 
 Several important properties of layers:
 
@@ -300,7 +314,7 @@ dive myregistry/model-server:v2.1.0     # explore files layer by layer
 
 Dive shows you each layer, what's in it, what's changed relative to the previous layer, and how much space each layer uses. This helps you identify unexpectedly large layers, files that shouldn't be in the image, and opportunities for optimization. Running dive regularly during image development is the fastest way to understand where size is coming from and where to optimize.
 
-**Layer caching in CI/CD** — for CI/CD builds, explicitly cache the Docker layer cache between builds. Without this, every CI build starts from scratch and re-downloads all dependencies. With BuildKit cache mounts and registry cache layers (shown on the previous page), CI builds can achieve near-local build speeds. A cache mount keeps pip's download cache between builds **without** putting it in the image:
+**Layer caching in CI/CD** — for CI/CD builds, save the Docker layer cache between builds. Without this, every CI build starts from scratch and re-downloads all dependencies. With BuildKit cache mounts and registry cache layers (shown on the previous page), CI builds can achieve near-local build speeds. A cache mount keeps pip's download cache between builds **without** putting it in the image:
 
 ```dockerfile
 # syntax=docker/dockerfile:1
@@ -312,13 +326,12 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 
 ## 5. Distroless & Minimal Base Images
 
-The base image you choose is the foundation of your container's security posture. A base image is not neutral — every package included in it is a potential vulnerability. A package you never use is a vulnerability that can never benefit you. Distroless and minimal base images reduce your attack surface by including only what's actually needed to run your application.
+> **In short:** anything inside your image can have security holes, even if you never use it. So pick the smallest base image that still works for you.
 
-Let's understand the spectrum from largest to smallest.
 
-**Full distribution images** like `ubuntu:22.04` or `debian:bookworm` include a complete Linux userspace — shell (`/bin/bash`), package manager (`apt`), common utilities (`curl`, `wget`, `tar`, `gzip`, `grep`, `find`), system libraries, and more. These are large (70-120MB compressed), have hundreds of installed packages, and present a large attack surface. Most of this is useful for interactive debugging but serves no purpose in a production container. An attacker who compromises your application and gets code execution inside the container has a full shell and utilities to work with.
+**Full distribution images** like `ubuntu:22.04` or `debian:bookworm` include a shell (`/bin/bash`), a package manager (`apt`), common utilities (`tar`, `gzip`, `grep`, `find`), system libraries, and more. The plain ones are about 30–50MB compressed, but full language images such as `python:3.12`, which add compilers and development files, reach several hundred. Most of this is useful for interactive debugging but serves no purpose in a production container. An attacker who compromises your application and gets code execution inside the container has a full shell and utilities to work with.
 
-**Slim variants** like `python:3.12-slim` or `debian:bookworm-slim` strip out many packages — documentation, development headers, unnecessary utilities — but retain the shell and package manager. They're significantly smaller (30-50MB compressed) and have fewer vulnerabilities, while still being relatively easy to work with during development and debugging.
+**Slim variants** like `python:3.12-slim` or `debian:bookworm-slim` strip out many packages — documentation, development headers, unnecessary utilities — but retain the shell and package manager. They're much smaller than the full language images (about 45MB compressed for Python) and have fewer vulnerabilities, while still being relatively easy to work with during development and debugging.
 
 **Alpine images** like `python:3.12-alpine` are based on Alpine Linux, an extremely minimal distribution using musl libc instead of glibc (the standard C library on most Linux systems). The Alpine base itself is only a few MB, and `python:3.12-alpine` is roughly 20MB compressed, with a very small package count. The tradeoff is compatibility — Python packages with native extensions need musl-specific wheels; many popular ones now publish them, but others (notably PyTorch and most GPU libraries) don't, forcing slow compilation from source or simply not working. For ML images, slim Debian-based images are usually the safer choice.
 
@@ -342,7 +355,7 @@ ENTRYPOINT ["python3", "src/model_server.py"]
 
 The `:nonroot` tag runs the container as an unprivileged user by default (see section 6).
 
-The security benefits are significant. If an attacker exploits a vulnerability in your model server and gains code execution, they have a Python interpreter and nothing else. No shell to run commands, no curl to download tools, no utilities to explore the filesystem. The lateral movement options from a compromised distroless container are dramatically limited compared to a full Ubuntu container.
+The security benefits are significant. If an attacker exploits a vulnerability in your model server and gains code execution, they have a Python interpreter and nothing else. No shell to run commands, no curl to download tools, no utilities to explore the filesystem. Moving on from there to attack other systems is much harder than from a full Ubuntu container.
 
 The operational tradeoff is debugging difficulty. When something goes wrong in a distroless container, you can't `kubectl exec` into it and run shell commands to investigate. You need to rely on logs, metrics, and traces for debugging, which is better practice anyway for production systems. For situations where you need to debug a specific container, you can use Kubernetes's ephemeral containers feature (`kubectl debug -it <pod> --image=busybox --target=<container>`) to attach a temporary debugging container with full tooling to a running distroless container without modifying the container itself.
 
@@ -357,17 +370,19 @@ The operational tradeoff is debugging difficulty. When something goes wrong in a
 | Alpine | `python:3.12-alpine` | ~20MB | Yes | Small services without tricky native deps |
 | Distroless / Chainguard | `gcr.io/distroless/python3-debian12` | ~20–50MB | No | Hardened production images |
 
-Reducing from 8GB to 3GB still represents a massive improvement in pull time, attack surface, and storage cost, even if you can't reach the 50MB distroless ideal.
+Don't be discouraged if ML images can't get near 50MB. Going from 8GB to 3GB is still a huge win for download time, storage cost, and security.
 
 ---
 
 ## 6. Non-Root Containers
 
-By default, processes inside a container run as root (UID 0) unless explicitly configured otherwise. This is one of the most common security misconfigurations in containerized applications, and it's important to understand why it matters and how to fix it.
+> **In short:** don't run your app as the all-powerful `root` user. If an attacker breaks in, they should arrive with as little power as possible.
 
-First, let's understand container root vs host root. The root user inside a container is not the same as the root user on the host — namespaces provide isolation. But this isolation is imperfect. Container escape vulnerabilities have been found and will continue to be found in container runtimes and the Linux kernel. If an attacker compromises your application and gets code execution inside the container running as root, and they then find a container escape vulnerability, they arrive on the host machine as root. Host root is unlimited power — they can read any file, kill any process, install anything, access any other container.
+Unless you say otherwise, processes in a container run as **root** (user ID 0). It's one of the most common security mistakes with containers, and it's easy to fix.
 
-If your application runs as a non-root user inside the container and the attacker exploits the same application vulnerability, they have code execution as a low-privilege user. A container escape still potentially exists, but they arrive on the host as a low-privilege user with dramatically fewer capabilities. Defense in depth means making each level of exploitation harder, and running as non-root is a low-cost, high-value layer.
+Why does it matter? By default, root inside the container is the **same user ID** as root on the host. Namespaces and other restrictions hold it back, but those walls sometimes have holes, called **container escape** vulnerabilities. If an attacker takes over your app *and* finds such a hole, they land on the host as root. Then they can read any file, stop any process, and reach every other container.
+
+If your app runs as a normal user instead, the same attacker lands on the host with very little power. This layering of protections is called **defense in depth**: each layer makes the next step harder, and this one costs you almost nothing.
 
 Beyond security, there are operational reasons to run as non-root. Many organizations' security policies require it. Kubernetes security policies (PodSecurityAdmission with Restricted profile) can prevent root containers from being scheduled. Compliance frameworks may mandate it.
 
@@ -420,7 +435,7 @@ securityContext:
 
 For applications that need to write files (temporary files, logs, model downloads), you explicitly mount writable volumes at specific paths rather than making the entire filesystem writable. This forces deliberate decisions about where writes happen and limits what a compromised process can modify.
 
-**Dropped capabilities** — Linux capabilities break root's monolithic privilege into discrete units. Even when running as root inside a container, you can drop all capabilities except the ones your application genuinely needs (which is usually none). Adding this to your Kubernetes pod spec:
+**Dropped capabilities** — Linux splits root's power into small pieces called **capabilities**, such as "change the network settings" or "load kernel modules". Even when running as root inside a container, you can drop all capabilities except the ones your application genuinely needs (which is usually none). Adding this to your Kubernetes pod spec:
 
 ```yaml
 securityContext:
@@ -429,7 +444,7 @@ securityContext:
     - ALL
 ```
 
-Drops all Linux capabilities from the container process. A container with no capabilities has far less power even if it's running as root.
+This removes them all. A container with no capabilities has far less power, even if it's running as root.
 
 **File permissions matter** — when running as non-root, ensure your application files have appropriate permissions. Configuration files should be readable but not necessarily writable. Log directories the application writes to should be owned by the application user. Model weight files loaded at startup should be readable. Getting permissions right during the Dockerfile build is important — changing permissions at container startup is slow and error-prone.
 
@@ -437,7 +452,9 @@ Drops all Linux capabilities from the container process. A container with no cap
 
 ## 7. Health Checks in Containers
 
-Kubernetes has its own probe system (covered on the Kubernetes page later this week), but Docker also has a native health check mechanism that operates at the container level, independent of any orchestrator. Understanding Docker health checks matters because they work in environments beyond Kubernetes — Docker Compose, Docker Swarm, and standalone Docker — and they provide a foundation that Kubernetes can build on.
+> **In short:** a health check is Docker regularly asking your app "are you OK?" and noting the answer.
+
+Docker has its own health checks. They're useful with Docker Compose, Docker Swarm, and plain Docker. Kubernetes has a separate system called probes, which the next page covers.
 
 The `HEALTHCHECK` instruction in a Dockerfile defines a command that Docker runs periodically inside the container to determine if it's healthy. Docker tracks health status and uses it for various purposes: `docker ps` shows health status, Docker Swarm uses it for service management, and some deployment tools use it to gate traffic.
 
@@ -450,10 +467,11 @@ HEALTHCHECK --interval=30s \
 ```
 
 The parameters:
-`--interval=30s` — how often to run the health check. Too frequent and you're adding unnecessary load. Too infrequent and you take longer to detect failures.
-`--timeout=10s` — how long to wait for the health check command to complete before considering it failed. Should be shorter than the interval.
-`--start-period=60s` — grace period after container start during which health check failures don't count against the retry limit. This is for applications (like model servers loading large weights) that take time to initialize. Setting this too short causes containers to be marked unhealthy during normal startup.
-`--retries=3` — how many consecutive failures before the container is marked unhealthy.
+
+- `--interval=30s`: how often to check. Too often adds load. Too rarely means slow detection.
+- `--timeout=10s`: how long to wait for an answer before counting it as a failure.
+- `--start-period=60s`: a grace period after starting, when failures don't count. Model servers that load large files need this. If it's too short, a container that is starting normally gets marked unhealthy.
+- `--retries=3`: how many failures in a row before the container is marked unhealthy.
 
 The health check command must exit 0 for healthy, exit 1 for unhealthy. The example uses `curl --fail` which exits non-zero on HTTP error responses. Note that slim and distroless images usually **don't include curl**; rather than installing it just for this, use a dedicated health check binary compiled into the image, or a Python one-liner:
 
@@ -462,7 +480,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')" || exit 1
 ```
 
-**What your health endpoint should check** — a health endpoint that just returns 200 OK unconditionally is nearly useless. A good health endpoint verifies that the application is actually functional. For a model server, this means: can I access the model in memory? Is the model loaded and can it make a simple inference? Is the database connection pool healthy? Are critical dependencies reachable? A health check that validates actual functionality catches deadlocks, resource exhaustion, and partial failures that a simple process-alive check misses.
+**What your health endpoint should check** — an endpoint that always returns 200 OK tells you almost nothing. For a model server, check what matters: is the model loaded, and can it answer a tiny test request? That catches problems a simple "is the process running?" check misses, such as a server that is up but stuck.
 
 **Liveness vs readiness in Docker** — Docker's HEALTHCHECK is a single signal. Kubernetes's split into liveness and readiness (and startup) is more nuanced and more useful. In Docker-only environments, the HEALTHCHECK does double duty — it both signals whether the container is alive and whether it can receive traffic. **Kubernetes ignores the Dockerfile HEALTHCHECK entirely**; it only uses the probes defined in the Pod spec. So a HEALTHCHECK is useful for local development and Docker Compose, but never a substitute for proper Kubernetes probes.
 
@@ -491,9 +509,7 @@ This ensures the inference gateway only starts after the model server has passed
 
 ## 8. Container Networking Basics
 
-Container networking is one of the most conceptually tricky aspects of containers because there are multiple networking contexts happening simultaneously — the host machine's network, the container's private network, bridge networks, and overlay networks — and understanding which applies in which situation requires some foundation building.
-
-Let's build up from scratch.
+> **In short:** put containers that need to talk on the same Docker network, and they can call each other by name. Publish a port only when something **outside** Docker needs to get in.
 
 A helpful analogy: each container is like an **apartment** with its own internal phone extensions (its own ports). The building's switchboard (a Docker network) connects apartments to each other by name, and **port publishing** is like giving one apartment a direct line to the outside world.
 
@@ -527,9 +543,11 @@ Now the gateway container can connect to `model-server:8080` regardless of what 
 
 ## 9. Docker Compose for Multi-Service Apps
 
-Most real ML applications are not a single container — they're a collection of services that need to work together. A model server, a feature store, a Redis cache, a PostgreSQL database, a monitoring agent, an API gateway. During development and testing, spinning up all of these manually with individual `docker run` commands is tedious and error-prone. Docker Compose solves this by defining an entire multi-service application in a single YAML file and managing it with simple commands.
+> **In short:** Compose starts your whole app (API, database, cache) with one command, from one file.
 
-A Docker Compose file describes: what services (containers) make up the application, how to build or pull each service's image, what environment variables each service needs, what ports to publish, what volumes to mount, what networks to create, and what dependencies exist between services.
+Most real applications are several services working together: a model server, a cache, a database, an API gateway. Starting each one by hand with `docker run` is slow and easy to get wrong. With Docker Compose, you describe them all in one YAML file and start them with one command.
+
+The file lists each service with its image, environment variables, ports, volumes (storage), networks, and what it depends on.
 
 A realistic Docker Compose file for a local ML development environment:
 
@@ -595,7 +613,8 @@ services:
       bash -c "pip install --quiet psycopg2-binary &&
                mlflow server --host 0.0.0.0 --port 5000
                --backend-store-uri postgresql://mlflow:mlflowpass@db/mlflow
-               --default-artifact-root /mlflow/artifacts"
+               --artifacts-destination /mlflow/artifacts
+               --allowed-hosts 'mlflow:*,localhost:*'"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
       interval: 30s
@@ -659,11 +678,13 @@ services:
 
 ## 10. Container Image Scanning
 
-Every container image you build is a collection of software — your application code, language runtimes, system libraries, and base OS utilities. Any of these components can have known security vulnerabilities (CVEs — Common Vulnerabilities and Exposures). Image scanning is the automated process of checking every component in your image against databases of known vulnerabilities and reporting what it finds.
+> **In short:** a scanner lists everything inside your image and checks it against a public list of known security holes.
 
-The CVE ecosystem: when a security researcher discovers a vulnerability in a software package, they report it responsibly, it gets assigned a CVE identifier (like CVE-2021-44228, the Log4Shell vulnerability), and it's published in the National Vulnerability Database with a severity score (Critical, High, Medium, Low) and affected version ranges. Image scanners check every package in your image against this database.
+Every image contains a lot of software you didn't write: a language runtime, system libraries, utilities. Any of it can have a known security hole, called a **CVE** (Common Vulnerabilities and Exposures).
 
-How scanners work: they extract the software bill of materials from your image (the complete list of every installed package and version across every layer), look up each package-version pair against CVE databases, and report which packages have known vulnerabilities and how severe they are. This happens in seconds and catches vulnerabilities that would otherwise require manual tracking of every security bulletin for every package in your image.
+How it works: when a researcher finds a security hole, it gets a public CVE number (like CVE-2021-44228, the Log4Shell vulnerability), and it's published in the National Vulnerability Database with a severity score (Critical, High, Medium, Low) and affected version ranges. Image scanners check every package in your image against this database.
+
+A scanner reads the list of every package and version in your image, looks each one up, and reports the matches with their severity. It takes seconds, and saves you from reading every security bulletin yourself.
 
 **Trivy** is the most widely used open-source scanner (Grype and Docker Scout are popular alternatives). Running it is straightforward:
 
@@ -686,7 +707,7 @@ It produces output showing every vulnerability found, the affected package, the 
       myregistry/model-server:${{ github.sha }}
 ```
 
-`--exit-code 1` causes Trivy to exit with a non-zero code if vulnerabilities above the specified severity are found, failing the pipeline. `--severity CRITICAL,HIGH` means only Critical and High severities block the pipeline (Medium and Low are reported but don't fail the build).
+`--severity CRITICAL,HIGH` tells Trivy to look only at Critical and High problems. Lower ones are left out of this report. `--exit-code 1` makes the command fail if it finds any, which stops the pipeline.
 
 **Vulnerability management beyond just scanning** — scanning gives you a list, but you still need a process for what to do with it. Critical vulnerabilities with known exploits need immediate attention — update the affected package or base image. High vulnerabilities should be addressed on a defined timeline (typically within a week). Medium and Low can go through normal maintenance cycles.
 
@@ -703,13 +724,13 @@ CVE-2023-12345
 
 This prevents the same "known false positive" from blocking your pipeline every build while maintaining a record of why it was accepted.
 
-**Continuous scanning of registry images** — scanning at build time is necessary but not sufficient. New CVEs are published constantly. An image you scanned six months ago as clean may have dozens of critical vulnerabilities today because new vulnerabilities were discovered in packages that were already installed. Your container registry (ECR, GCR, Docker Hub with Scout, Harbor) should continuously re-scan stored images and alert when new vulnerabilities are discovered in production images.
+**Continuous scanning of registry images** — scanning at build time is necessary but not sufficient. New CVEs are published constantly. An image you scanned six months ago as clean may have dozens of critical vulnerabilities today because new vulnerabilities were discovered in packages that were already installed. Your container registry (Amazon ECR, Google Artifact Registry, Docker Hub with Scout, Harbor) should continuously re-scan stored images and alert when new vulnerabilities are discovered in production images.
 
 ---
 
 ## 11. Software Bill of Materials (SBOM)
 
-A **Software Bill of Materials (SBOM)** is like the **ingredients label** on packaged food: a complete list of everything inside. When a food recall happens ("peanuts in batch X"), the label tells you instantly whether you're affected. When a new vulnerability is announced in some library, an SBOM tells you instantly which of your images contain it. Here we focus on the container-specific mechanics — how SBOMs are generated for container images, what they contain, how they're stored and used, and why they matter for ML infrastructure specifically. (Week 5 and Week 12 return to software supply-chain security more broadly.)
+A **Software Bill of Materials (SBOM)** is like the **ingredients label** on packaged food: a complete list of everything inside. When a food recall happens ("peanuts in batch X"), the label tells you instantly whether you're affected. When a new vulnerability is announced in some library, an SBOM tells you instantly which of your images contain it. (Week 5 and Week 12 return to supply-chain security more broadly.)
 
 A container image SBOM is a complete, machine-readable inventory of every software component inside the image — every OS package installed, every Python library, every system library, every file that came from a package. This inventory is structured data that can be searched, queried, and analyzed programmatically.
 
@@ -758,11 +779,13 @@ This immediately tells you whether your model server image contains the vulnerab
 
 ## 12. Image Signing & Verification
 
-You build a container image in your CI/CD pipeline, push it to your registry, and your deployment infrastructure pulls and runs it. How does your deployment infrastructure know that the image it's pulling is the same image your pipeline built? How does it know the image wasn't tampered with in transit, that the registry wasn't compromised and the image replaced with a malicious one, or that someone didn't manually push a backdoored image to your registry?
+> **In short:** signing is a wax seal on a letter. It proves who sent the image, and that nobody has opened or swapped it on the way.
 
-Without image signing, it doesn't. Your deployment infrastructure accepts any image from the configured registry, trusting that the registry is authoritative. Image signing adds cryptographic verification — the pipeline signs the image after building it, and the deployment infrastructure verifies the signature before running it. Unsigned images are rejected.
+Your pipeline builds an image and pushes it to a registry. Later, your cluster pulls it and runs it. How does the cluster know it's really the image your pipeline built, and not one that an attacker swapped in?
 
-**How signing works** — cryptographic signing uses asymmetric key pairs. The signer has a private key kept secret. The verifier has the corresponding public key (can be widely shared). The signer creates a cryptographic signature of the image's content hash using the private key. Anyone with the public key can verify the signature — confirming that someone with the private key signed this exact image. If even one byte of the image changed after signing, verification fails.
+Without signing, it doesn't know. It trusts whatever is in the registry. With signing, the pipeline signs each image after building it, and the cluster checks the signature before running it. Unsigned images are refused.
+
+**How signing works** — the signer has two matching keys. The **private key** is secret and creates signatures. The **public key** is shared with everyone and can only check them. If even one byte of the image changes after signing, the check fails.
 
 **Cosign** from the Sigstore project is the modern standard for container image signing. It integrates with OCI registries and supports multiple key management strategies.
 
@@ -780,7 +803,7 @@ cosign verify --key cosign.pub myregistry/model-server:v2.1.0
 
 The signature is stored in the same registry as the image (as an OCI artifact attached to the image manifest), so no separate storage is needed.
 
-**Keyless signing with Sigstore** — managing signing keys is itself a security challenge. If the private key is compromised, an attacker can sign malicious images. Keyless signing with Sigstore's Fulcio certificate authority eliminates long-lived signing keys entirely. Instead, the CI/CD pipeline authenticates with its OIDC identity (GitHub Actions has an OIDC token, GCP service accounts have tokens, etc.), and Sigstore issues a short-lived certificate tied to that identity. The signature is bound to the identity (`https://github.com/myorg/myrepo/.github/workflows/build.yml@refs/heads/main`) rather than a key. Verification checks that the image was signed by the expected CI/CD identity, not just any holder of a key.
+**Keyless signing with Sigstore** — managing signing keys is itself a security challenge. If the private key is compromised, an attacker can sign malicious images. Keyless signing with Sigstore's Fulcio certificate authority eliminates long-lived signing keys entirely. Instead, the pipeline proves who it is with OIDC (the same idea as on the previous page), and Sigstore gives it a short-lived certificate tied to that identity. The signature is bound to the identity (`https://github.com/myorg/myrepo/.github/workflows/build.yml@refs/heads/main`) rather than a key. Verification checks that the image was signed by the expected CI/CD identity, not just any holder of a key.
 
 ```bash
 # Keyless signing in GitHub Actions (sign the digest, so the signature covers exactly this image)
@@ -801,7 +824,9 @@ cosign verify \
 
 ## 13. Secure Registry Practices
 
-Your container registry is where all your images live — the authoritative source from which all deployments pull. It's a high-value target: compromising the registry and replacing images with malicious versions would let an attacker run arbitrary code in every environment that pulls those images. Securing the registry is critical.
+> **In short:** the registry is the warehouse every deployment takes from. Lock it, log who comes and goes, and never let anyone swap a labelled box.
+
+If attackers can replace an image in your registry, they can run their code everywhere you deploy it. So protect it well.
 
 **Use a private registry** — public repositories on Docker Hub are appropriate for public open-source images, not for proprietary ML models, internal applications, or images that contain any embedded configuration. Run a private registry — AWS ECR, Google Artifact Registry, Azure Container Registry, GitHub Container Registry, or self-hosted Harbor. Private registries require authentication to pull images, preventing unauthorized access.
 
@@ -833,11 +858,11 @@ image: myregistry/model-server@sha256:7d9c9b6f1a2e3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d
 
 ## 14. Runtime Container Security
 
-Everything discussed so far — secure Dockerfiles, minimal base images, image scanning, signing — addresses security of the image before it runs. Runtime container security is about monitoring and protecting containers while they're actually executing in production. This is where the rubber meets the road: your container is running in production, processing real requests, and potentially being actively targeted by attackers.
+> **In short:** everything so far made the image safe **before** it runs. Now we watch and restrict it **while** it runs.
 
-**Understanding what runtime security protects against** — by the time a container is running in production, it's passed all your pre-deployment checks. Runtime threats come from different vectors: a vulnerability in your application code is exploited by malicious user input, a previously unknown vulnerability (zero-day) is exploited in a library your scanner didn't know was vulnerable, a developer's account is compromised and someone is trying to use running containers for lateral movement, or a dependency you pulled in had malicious code that activates at runtime.
+**Understanding what runtime security protects against** — even an image that passed every check can be attacked. Someone may exploit a bug in your own code, or a hole nobody knew about yet (a **zero-day**). A dependency may contain hidden malicious code. Or an attacker with a stolen account may use a running container as a stepping stone to other systems.
 
-**Seccomp profiles** — syscall filtering is one of the most powerful runtime security controls available. Linux applications communicate with the kernel through system calls (syscalls). A typical container process might legitimately use 50-100 different syscalls. But Linux has over 400 syscalls, many of which your application will never call. Seccomp (Secure Computing Mode) allows you to define an allowlist of syscalls a container is allowed to make. Any attempt to call a syscall not on the list is blocked (the call fails with an error, or the process is killed, depending on the profile).
+**Seccomp profiles** — programs ask the Linux kernel to do things (open a file, use the network) through **system calls**, or syscalls. Linux has over 300 of them, and a typical app needs only a small part. **Seccomp** lets you list which ones a container may use. Any attempt to call a syscall not on the list is blocked (the call fails with an error, or the process is killed, depending on the profile).
 
 Docker applies a default seccomp profile that blocks the most dangerous syscalls. Kubernetes, however, runs containers **without** seccomp filtering unless you ask for it, so set it explicitly:
 
@@ -867,7 +892,7 @@ Falco alerts in real time when these rules are violated:
 
 This rule fires whenever a shell (bash, sh, zsh) is spawned inside any container. For production model servers built on distroless images, this should never happen legitimately — any alert is a genuine security event.
 
-**Immutable containers** — in production, containers should be treated as immutable. The application code, dependencies, and configuration were baked into the image at build time. Nothing should change at runtime. Enforcing this through `readOnlyRootFilesystem: true` in the pod security context means even if an attacker gets code execution, they can't modify the container's filesystem to install persistence mechanisms. Combine this with network egress restrictions and you dramatically limit what an attacker can do with code execution in a container.
+**Immutable containers** — in production, containers should be treated as immutable. The application code, dependencies, and configuration were baked into the image at build time. Nothing should change at runtime. Enforcing this through `readOnlyRootFilesystem: true` in the pod security context means even if an attacker gets code execution, they can't modify the container's filesystem to leave something behind that keeps them in. Combine this with network egress restrictions and you dramatically limit what an attacker can do with code execution in a container.
 
 **Resource limits as security** — as the Kubernetes page explains, resource limits are security controls, not just operational concerns. A container without CPU limits can perform a denial-of-service attack against other containers on the same node by consuming all available CPU. Memory without limits can OOM the entire node. Always set limits on production containers.
 

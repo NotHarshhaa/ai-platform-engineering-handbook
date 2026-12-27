@@ -483,10 +483,10 @@ def find_user(user_id: int) -> dict | None:     # returns a dict, or None if not
 | `tuple[int, int]` | సరిగ్గా రెండు ints |
 | `str \| None` | String లేదా `None` (Python 3.10+) |
 
-**ముఖ్యం:** Run అయ్యేటప్పుడు Python వీటిని **check చేయదు**. Hint తప్పినా hint వల్ల error రాదు:
+**ముఖ్యం:** Run అయ్యేటప్పుడు Python వీటిని **check చేయదు**. తప్పు type ఇచ్చినా function call దగ్గర ఎవరూ ఆపరు. Error తర్వాత, function లోపల ఎక్కడో వస్తుంది:
 
 ```python
-count_words(123)   # no error from the hint itself... but .split() fails, because ints don't have it
+count_words(123)   # ❌ AttributeError: 'int' object has no attribute 'split'  (the hint didn't stop us)
 ```
 
 మరి ఉపయోగం ఏంటి? వీటిని చదివే **tools** ఉన్నాయి:

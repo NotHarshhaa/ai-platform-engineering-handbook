@@ -42,7 +42,7 @@ Every section on this page is one of those pieces:
 | 7. Async LLM applications | Serving many users and calls at once |
 | 8. Testing with pytest | Proving it all works, automatically |
 
-This page is a hands-on **first look**. Later weeks go deep on each topic: LLM APIs and prompting in Week 6, RAG and vector databases in Week 7, and agents and tool calling in Week 8. You'll also use FastAPI again in Week 3 to serve an ML model.
+This page is a hands-on **first look**. Later weeks go deep on each topic: LLM APIs and prompting in Week 6, RAG and vector databases in Week 7, agents in Week 8, and tool calling in Week 9. You'll also use FastAPI again in Week 3 to serve an ML model.
 
 ```bash
 pip install fastapi "uvicorn[standard]" httpx pydantic openai chromadb pytest pytest-asyncio
@@ -164,7 +164,8 @@ def get_with_retry(url: str, attempts: int = 4) -> dict:
                 return r.json()
         except (httpx.ConnectError, httpx.ReadTimeout):
             pass                            # network problem: worth retrying
-        time.sleep(2 ** attempt)            # 1, 2, 4, 8 seconds
+        if attempt < attempts - 1:
+            time.sleep(2 ** attempt)        # wait 1, 2, then 4 seconds between tries
     raise RuntimeError(f"Gave up on {url} after {attempts} attempts")
 ```
 
@@ -334,7 +335,7 @@ else:
 | JSON mode | ⚠️ Valid JSON, but not necessarily **your** fields |
 | **Structured outputs with a schema** | ✅ Output matches your schema, then Pydantic validates it |
 
-Even with structured outputs, keep validating: the **shape** is guaranteed, but the **content** can still be wrong (a hallucinated value in a perfectly valid field). `Literal[...]` and `Field(...)` constraints help keep values within allowed options. Structured outputs are also the foundation of **tool calling**, where the model fills in the arguments for one of your functions (Week 8).
+Even with structured outputs, keep validating: the **shape** is guaranteed, but the **content** can still be wrong (a hallucinated value in a perfectly valid field). `Literal[...]` and `Field(...)` constraints help keep values within allowed options. Structured outputs are also the foundation of **tool calling**, where the model fills in the arguments for one of your functions (Week 9).
 
 ---
 
@@ -422,7 +423,7 @@ async def main():
 asyncio.run(main())
 ```
 
-Ten articles take about as long as the slowest one, not ten times as long.
+These three articles take about as long as the slowest one, not three times as long. With ten articles, the limit of 5 means they run in roughly two rounds, which is still far faster than one by one.
 
 ### Async inside FastAPI
 

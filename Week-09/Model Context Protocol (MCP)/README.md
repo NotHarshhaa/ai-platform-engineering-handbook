@@ -98,9 +98,9 @@ The design goal is **modularity**:
 Building a simple server is surprisingly short. Here's an example using the official Python SDK:
 
 ```python
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer      # SDK version 2 and later
 
-mcp = FastMCP("weather")
+mcp = MCPServer("weather")
 
 @mcp.tool()
 def get_weather(city: str) -> str:
@@ -111,6 +111,8 @@ def get_weather(city: str) -> str:
 if __name__ == "__main__":
     mcp.run()   # serves the tool over MCP
 ```
+
+(Older tutorials write `from mcp.server.fastmcp import FastMCP`. That's version 1 of the SDK, where the same class had a different name. The rest of this example is unchanged.)
 
 The function's name, type hints, and docstring are automatically turned into a tool description that any MCP client can discover.
 
@@ -157,7 +159,7 @@ Here's the easy way to remember the difference:
 
 A key feature is **dynamic discovery**. The client doesn't need to know in advance which tools a server has. It simply asks, and the server replies with a structured description of each tool:
 
-```json
+```jsonc
 // Client asks: what tools do you have?
 { "jsonrpc": "2.0", "id": 1, "method": "tools/list" }
 

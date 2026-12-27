@@ -118,7 +118,7 @@ Episodic కి తేడా:
 
 మంచి memory systems సంఘటనల్లోంచి facts ని automatic గా **తీస్తాయి**. మాటలు అయ్యాక system అడుగుతుంది: *"ఎప్పటికీ పనికొచ్చే facts, ఇష్టాలు ఏమైనా తెలిశాయా?"* వాటిని చిన్న, విడివిడి facts గా దాస్తుంది, తర్వాత సులువుగా దొరికేలా:
 
-```json
+```jsonl
 { "user_id": "u_381", "fact": "Allergic to peanuts", "source": "chat 2026-03-11" }
 { "user_id": "u_381", "fact": "Prefers metric units", "source": "chat 2026-04-02" }
 ```

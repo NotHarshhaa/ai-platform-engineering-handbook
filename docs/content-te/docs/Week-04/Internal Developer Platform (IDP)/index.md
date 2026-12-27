@@ -37,6 +37,8 @@ Developer కి నిమిషాల్లో పనిచేసే, monitorin
 
 ## 1. Platform Engineering Fundamentals {#1-platform-engineering-fundamentals}
 
+> **ఒక్క మాటలో:** ఒక team మిగతా teams అందరికీ మంచి tools కడుతుంది. అప్పుడు అదే infrastructure సమస్యని ఎవరూ రెండోసారి తీర్చక్కర్లేదు.
+
 ఇది ఎందుకు పుట్టింది?
 
 DevOps మొదట్లో ఒక మంచి మాట చెప్పింది: "you build it, you run it", అంటే కట్టినవాళ్లే నడపాలి. ప్రతి team తమ infrastructure, CI/CD, monitoring, security అన్నీ తామే చూసుకోవడం మొదలుపెట్టింది. Code రాసి గోడ అవతలికి విసిరేసే పాత పద్ధతి కంటే చాలా మంచిది.
@@ -56,6 +58,8 @@ ML companies కి ఇది ఇంకా ముఖ్యం. Data scientists, 
 ---
 
 ## 2. DevOps vs Platform Engineering {#2-devops-vs-platform-engineering}
+
+> **ఒక్క మాటలో:** DevOps "ఎవరు కట్టింది వాళ్లే నడపాలి" అంటుంది. Platform engineering వాళ్లకి మంచి tools ఇస్తుంది, అప్పుడే అది నిజంగా కుదురుతుంది.
 
 రెండూ దగ్గర చుట్టాలే, కానీ ఒకటి కాదు.
 
@@ -95,6 +99,8 @@ Platform engineer అంటే అందరికీ DevOps పని చేస�
 
 ## 3. Internal Developer Platform (IDP) Concepts {#3-internal-developer-platform-idp-concepts}
 
+> **ఒక్క మాటలో:** IDP అంటే platform team కట్టే product: వెనక ఉన్న గజిబిజి machinery ని దాచేసే సులువైన ముందు భాగం.
+
 Platform engineering అనేది పని, team. **Internal Developer Platform (IDP)** వాళ్లు కట్టే product.
 
 Developer కి, కింద ఉన్న కష్టానికి మధ్య ఒక పొర. Developer UI, CLI, API, template తో చెప్తారు. IDP దాన్ని నిజమైన పనులుగా మారుస్తుంది: namespace చేయడం, pipeline పెట్టడం, monitoring, secrets, security.
@@ -123,6 +129,8 @@ Developer కి, కింద ఉన్న కష్టానికి మధ�
 ---
 
 ## 4. Golden Path Strategy {#4-golden-path-strategy}
+
+> **ఒక్క మాటలో:** Golden path అంటే ఒక మామూలు పని చేయడానికి రెడీగా ఉన్న, మంచిదని చెప్పిన దారి. సులువైనది అదే, సరైనదీ అదే.
 
 Platform engineering లో అతి ముఖ్యమైన ఆలోచనల్లో ఇది ఒకటి.
 
@@ -155,6 +163,8 @@ Team ఏం చేస్తుంది? అందరూ ఎక్కువగ�
 
 ## 5. Self-Service Infrastructure {#5-self-service-infrastructure}
 
+> **ఒక్క మాటలో:** Ticket పెట్టి రోజుల తరబడి ఆగడం బదులు, form నింపి నిమిషాల్లో కావాల్సినది తెచ్చుకోండి.
+
 కావాల్సిన infrastructure ని **ఎవరినీ అడగకుండా**, కావాల్సినప్పుడు తెచ్చుకోవడం.
 
 పాత పద్ధతి: database కావాలి, ticket పెట్టండి. ఎవరో చూస్తారు, ప్రశ్నలు అడుగుతారు, ఒప్పుకుంటారు, రోజులు, వారాలు. కొత్త పద్ధతి: form నింపండి, నిమిషాల్లో company rules ప్రకారం తయారైన database రెడీ. Ration office line కి, online order కి ఉన్న తేడా.
@@ -174,6 +184,8 @@ Team ఏం చేస్తుంది? అందరూ ఎక్కువగ�
 ---
 
 ## 6. Developer Experience (DevEx) Principles {#6-developer-experience-devex-principles}
+
+> **ఒక్క మాటలో:** మీ పని చేసుకోవడం ఎంత సులువుగా, ఎంత చిరాకుగా ఉందో అదే developer experience (DevEx). దాన్ని సులువు చేయడమే platform team పని.
 
 **DevEx** అంటే మీ company లో engineer గా పని చేయడం **ఎలా అనిపిస్తుంది**. బాగుంటే ఎక్కువ సమయం నిజమైన, ఆసక్తికరమైన పనికి. బాలేకపోతే tools తో గొడవ, ఆగడం, చిరాకు. Platform team కట్టే అసలు product ఇదే.
 
@@ -196,6 +208,8 @@ Team ఏం చేస్తుంది? అందరూ ఎక్కువగ�
 ---
 
 ## 7. Backstage Architecture Overview {#7-backstage-architecture-overview}
+
+> **ఒక్క మాటలో:** Backstage అంటే మీ engineers కోసం ఒక website. ప్రతి service, దాని owner, అది ఎలా ఉందో చూపిస్తుంది. కొత్తవి చేయడానికి forms కూడా ఉంటాయి.
 
 **Backstage** అంటే developer portal కట్టడానికి open-source framework. Spotify తయారుచేసి 2020 లో CNCF కి ఇచ్చింది. ఇప్పుడు దాదాపు అందరూ portal అంటే దీన్నే వాడతారు.
 
@@ -220,11 +234,11 @@ metadata:
     grafana/dashboard-selector: model-server
     backstage.io/techdocs-ref: dir:.
     argocd/app-name: fraud-detection-production
-links:
-  - url: https://grafana.company.com/d/fraud-model
-    title: Monitoring Dashboard
-  - url: https://mlflow.company.com/models/fraud-detection
-    title: MLflow Registry
+  links:
+    - url: https://grafana.company.com/d/fraud-model
+      title: Monitoring Dashboard
+    - url: https://mlflow.company.com/models/fraud-detection
+      title: MLflow Registry
 spec:
   type: ml-model
   lifecycle: production
@@ -256,6 +270,8 @@ Backstage repos ని వెతికి (లేదా మీరు చెప�
 ---
 
 ## 8. Service Templates & Scaffolding {#8-service-templates--scaffolding}
+
+> **ఒక్క మాటలో:** ఒక form నింపితే, కొన్ని నిమిషాల్లో repository, pipeline, monitoring, docs తో పనిచేసే service రెడీ.
 
 మంచి IDP లో అన్నిటికంటే ప్రభావం చూపేది ఇదే. ఒక చిన్న form నింపితే పూర్తి, production కి రెడీగా ఉన్న service వస్తుంది.
 
@@ -354,13 +370,12 @@ spec:
       name: Create GitHub Repository
       action: publish:github
       input:
-        allowedHosts: ['github.com']
         description: ${{ parameters.description }}
         repoUrl: github.com?owner=myorg&repo=${{ parameters.name }}
         defaultBranch: main
-        requireCodeOwner: true
+        requireCodeOwnerReviews: true
         repoVisibility: private
-        topics: ['ml', 'model-serving', ${{ parameters.modelType }}]
+        topics: ['ml', 'model-serving', '${{ parameters.modelType }}']
     
     # Note: actions like `argocd:create-resources` and `http:backstage:request`
     # come from community plugins (e.g. Roadie's). Install them first; names
@@ -380,8 +395,9 @@ spec:
       name: Trigger Initial CI Pipeline
       action: github:actions:dispatch
       input:
-        repoUrl: ${{ steps.publish-github.output.remoteUrl }}
+        repoUrl: github.com?owner=myorg&repo=${{ parameters.name }}
         workflowId: ci.yml
+        branchOrTagName: main
     
     - id: register-catalog
       name: Register in Service Catalog
@@ -426,6 +442,8 @@ skeleton/
 ├── gitops/
 │   ├── development/
 │   │   └── values.yaml
+│   ├── staging/
+│   │   └── values.yaml
 │   └── production/
 │       └── values.yaml
 ├── Dockerfile
@@ -456,6 +474,8 @@ spec:
 ---
 
 ## 9. CI/CD Template Automation {#9-cicd-template-automation}
+
+> **ఒక్క మాటలో:** Pipeline ఒకసారి రాయండి, అన్ని teams వాడుకోనివ్వండి, మెరుగుపరచాలంటే ఒకేచోట.
 
 ప్రతి team తమ pipeline తామే రాస్తే, కొంచెం కొంచెం తేడాతో వందల files. ప్రతిదాన్నీ విడిగా చూసుకోవాలి, update చేయాలి.
 
@@ -525,6 +545,7 @@ jobs:
   
   build-push:
     needs: [test, security-scan]
+    if: github.event_name == 'push'   # pull requests only run the tests and scans
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -580,6 +601,10 @@ on:
   pull_request:
     branches: [main]
 
+
+permissions:            # a reusable workflow can't have more rights than its caller gives it
+  contents: read
+  id-token: write       # needed for OIDC login to AWS and for signing
 jobs:
   pipeline:
     uses: myorg/.github/.github/workflows/ml-service-ci.yml@main
@@ -592,7 +617,7 @@ jobs:
       gitops-token: ${{ secrets.GITOPS_TOKEN }}
 ```
 
-Team file దాదాపు 15 lines. బరువైన పనంతా platform team file లో. తప్పనిసరి security scan కొత్తది వస్తే, అక్కడ ఒక్కచోట కలిపితే చాలు, ప్రతి service కి తర్వాత run నుంచి వచ్చేస్తుంది.
+Team file దాదాపు 20 lines. బరువైన పనంతా platform team file లో. తప్పనిసరి security scan కొత్తది వస్తే, అక్కడ ఒక్కచోట కలిపితే చాలు, ప్రతి service కి తర్వాత run నుంచి వచ్చేస్తుంది.
 
 **Versions పెట్టండి:** Git tags తో, teams ఒక version కి fix అవ్వగలగాలి:
 
@@ -600,13 +625,15 @@ Team file దాదాపు 15 lines. బరువైన పనంతా platfo
 uses: myorg/.github/.github/workflows/ml-service-ci.yml@v3
 ```
 
-అప్పుడు platform team v4 లో పెద్ద మార్పులు చేసినా, v3 లో ఉన్నవాళ్లవి పనిచేస్తూనే ఉంటాయి, తీరిగ్గా మారొచ్చు. ఏం మారిందో ఒక changelog, ఎలా మారాలో ఒక guide ఇవ్వండి.
+`@main` అని పెడితే ప్రతి మెరుగుదల వెంటనే వస్తుంది, కానీ ప్రతి తప్పు కూడా వెంటనే వస్తుంది. `@v3` పెడితే safe: platform team v4 లో పెద్ద మార్పులు చేసినా, v3 లో ఉన్నవాళ్లవి పనిచేస్తూనే ఉంటాయి, తీరిగ్గా మారొచ్చు. ఏం మారిందో ఒక changelog, ఎలా మారాలో ఒక guide ఇవ్వండి.
 
 **అందరూ వాడుతున్నారా?** Repos ని scan చేసి, platform templates వాడని pipelines ని గుర్తించొచ్చు. Security scans ని, approvals ని ఎవరూ తప్పించుకోకుండా.
 
 ---
 
 ## 10. Infrastructure Template Automation {#10-infrastructure-template-automation}
+
+> **ఒక్క మాటలో:** Cloud resources కి కూడా అదే ఆలోచన: company rules లోపలే ఉన్న రెడీ Terraform modules.
 
 అదే ఆలోచన, ఇప్పుడు databases, queues, storage, compute కి. Teams మొదటి నుంచి Terraform రాయకుండా, platform ఇచ్చిన modules వాడతాయి.
 
@@ -688,6 +715,12 @@ resource "aws_budgets_budget" "training_budget" {
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
   
+  # Count only this team's costs (matches the Team tag above)
+  cost_filter {
+    name   = "TagKeyValue"
+    values = [format("user:Team$%s", var.team_name)]
+  }
+  
   notification {
     comparison_operator       = "GREATER_THAN"
     threshold                 = 80
@@ -729,6 +762,8 @@ Team ఇచ్చింది నాలుగు values. Tags, budget alerts, Cl
 ---
 
 ## 11. Kubernetes Resource Templates {#11-kubernetes-resource-templates}
+
+> **ఒక్క మాటలో:** మంచి settings అన్నీ ఒక common Helm chart లోపలే ఉంటాయి. Teams తమ service లో వేరేగా ఉన్నవి మాత్రమే నింపుతాయి.
 
 Deployment, Service, HPA, PodDisruptionBudget, ServiceMonitor, ప్రతి team మొదటి నుంచి రాయక్కర్లేదు. ఒక్కో రకం పనికి సరిగ్గా set చేసిన templates platform ఇస్తుంది.
 
@@ -866,6 +901,8 @@ deny contains msg if {
 
 ## 12. Policy as Code Concepts {#12-policy-as-code-concepts}
 
+> **ఒక్క మాటలో:** Company rules ని code గా రాయండి. మూడు నెలలకి ఒకసారి ఒక మనిషి చూడటం బదులు, ప్రతిసారీ ఒక program check చేస్తుంది.
+
 OPA మళ్లీ Week 5 Security & Governance page లో security tool గా వస్తుంది. ఇక్కడ platform కోణంలో చూద్దాం: company rules ని తనంతట తానే అమలు చేసే పద్ధతిగా.
 
 **Policy as Code** అంటే rules ని document లో కాదు, code గా రాయడం. Git లో versions, tests, automatic అమలు. Security, ఖర్చు, చట్టాలు, quality, ఏ rule అయినా.
@@ -992,6 +1029,8 @@ test_valid_gpu_deployment_allowed if {
 
 ## 13. Standardization & Governance {#13-standardization--governance}
 
+> **ఒక్క మాటలో:** అన్నిచోట్లా ఒకే పద్ధతిలో చేయండి. Rules ని platform తనే చూసుకోనివ్వండి, ఎవరూ forms నింపక్కర్లేదు.
+
 Golden paths, templates, policies అన్నీ కలిసి ఇచ్చేవి ఈ రెండు.
 
 **Standardization:** ఒకేలాంటి పనులు company అంతా ఒకేలా జరగడం. అన్ని model services కి ఒకే Helm chart ఆకారం, అన్ని pipelines కి అవే scans, అన్ని resources కి అవే labels, secrets అన్నీ ఒకేచోట. అన్ని bank ATMs దాదాపు ఒకేలా ఉన్నట్టు, ఏ ఊరు వెళ్లినా వాడగలరు.
@@ -1011,6 +1050,8 @@ Platform దారి: rules ని automation లో పెట్టేయడ�
 ---
 
 ## 14. Platform API Design Concepts {#14-platform-api-design-concepts}
+
+> **ఒక్క మాటలో:** Platform చేయగలిగే ప్రతిదీ ఒకే API తో కూడా కుదరాలి. Website, command line దాన్ని వాడుకునే రెండు దారులు మాత్రమే.
 
 Platform అంటే tools గుట్ట కాదు, **API ఉన్న product**. Portal లో చేయగలిగేదంతా API తో కూడా చేయగలగాలి: infrastructure, pipelines, deploy, status, secrets. Portal, CLI, scripts, రేపు రాబోయే tools అన్నీ దీని మీదే నిలబడతాయి.
 
@@ -1079,6 +1120,8 @@ GET /v1/operations/op-a8f3b291
 
 ## 15. Scaling Engineering Teams with IDP {#15-scaling-engineering-teams-with-idp}
 
+> **ఒక్క మాటలో:** Platform లేకపోతే కొత్త team వచ్చినప్పుడల్లా గందరగోళం పెరుగుతుంది. ఉంటే, కొత్త teams వచ్చి plug పెట్టుకుంటే చాలు.
+
 IDP అంటే సౌకర్యం మాత్రమే కాదు. Company **పెరగడానికి** దారి. దీని మీద డబ్బు పెట్టడానికి అసలు కారణం ఇదే.
 
 Platform లేకుండా పెరిగితే, teams రెట్టింపు అయితే కష్టం రెట్టింపు **కంటే ఎక్కువ** అవుతుంది: ఇంకా ఎక్కువ రకాల settings, security రంధ్రాలు, నేర్చుకోవాల్సినవి, మాట్లాడుకోవాల్సినవి. ఎంతమందిని చేర్చుకున్నా company ఇంకా slow అవుతుంది. Traffic కి roads పెంచకుండా cars మాత్రమే పెంచినట్టు.
@@ -1098,6 +1141,8 @@ Platform లేకుండా పెరిగితే, teams రెట్ట�
 ---
 
 ## 16. Measuring Platform Success Metrics {#16-measuring-platform-success-metrics}
+
+> **ఒక్క మాటలో:** Engineers కి platform నచ్చిందా, దాంతో fast గా release చేస్తున్నారా, అది నమ్మకంగా పనిచేస్తోందా, ఈ మూడూ కొలవండి.
 
 Platform కి సమయం, డబ్బు పడుతుంది. అది నిజంగా పనికొస్తోందా, తర్వాత ఎక్కడ పెట్టాలి అని తెలియాలంటే కొలవాలి. మూడు రకాలు: developers కి ఎలా అనిపిస్తోంది, ఫలితాలు ఏంటి, platform తనే బాగుందా.
 

@@ -25,6 +25,8 @@ Week 2 లో చూసిన Python, FastAPI, Pydantic, Week 1 లో చూస
 
 ## 1. Model Serialization Techniques {#1-model-serialization-techniques}
 
+> **ఒక్క మాటలో:** Serialization అంటే train అయిన model ని file గా save చేయడం, వేరే program తర్వాత తెరిచి వాడుకునేలా. ఎక్కడ, ఎలా నడపగలరో ఆ file format నిర్ణయిస్తుంది.
+
 Model గంటల తరబడి train అయింది. చివరికి మిగిలింది కొన్ని numbers (parameters). అవి ఇప్పుడు memory లో మాత్రమే ఉన్నాయి. Process ఆగితే అన్నీ పోతాయి. వాటిని మళ్లీ తెరవగలిగేలా file గా save చేయడమే **serialization**. Game లో "save" కొట్టినట్టు.
 
 కానీ ఏ format లో save చేస్తారన్నది ముఖ్యం. వేరే framework లో తెరవగలమా, library version మారితే పనిచేస్తుందా, ఎంత fast గా నడుస్తుంది, అన్నీ దాని మీదే ఆధారపడతాయి. తప్పుగా ఎంచుకుంటే నెలల తర్వాత తెలుస్తుంది.
@@ -114,6 +116,8 @@ result = session.run(
 )
 ```
 
+> **కొత్త PyTorch:** ఈమధ్య versions మామూలుగా కొత్త ONNX exporter వాడతాయి (`dynamo=True`). అందులో మారే sizes ని `dynamic_axes` బదులు `dynamic_shapes` తో చెప్తారు. పైన ఉన్నది పాత పద్ధతి, ఇప్పటికీ ఎక్కువ code లో ఇదే కనిపిస్తుంది.
+
 ONNX Runtime మీ hardware ని బట్టి తనే speed పెంచుకుంటుంది. అదే file CPU, NVIDIA GPU, Apple, ARM processors మీద నడుస్తుంది.
 
 **MLflow Model format:** ఏ model ని అయినా ఒకే రకం కవర్ లో పెట్టినట్టు. లోపల model ఏ రకం, input/output schema, example input, ఏ environment కావాలి అన్నీ ఉంటాయి. అందుకే MLflow ఏ model ని అయినా ఒకే API తో serve చేయగలదు.
@@ -133,6 +137,8 @@ ONNX Runtime మీ hardware ని బట్టి తనే speed పెంచ
 ---
 
 ## 2. Model Packaging Strategies {#2-model-packaging-strategies}
+
+> **ఒక్క మాటలో:** అన్నం, కూర, పెరుగు అన్నీ సర్దిన lunch carrier లాగా, model తో పాటు దానికి కావాల్సినవన్నీ ఒకే package లో పెట్టండి.
 
 Model file ఒక్కటే చాలదు. దాంతో పాటు preprocessing, features, config, libraries, serving code అన్నీ కావాలి. వీటన్నిటినీ కలిపి ఒకేచోట పెట్టడమే packaging.
 
@@ -236,6 +242,8 @@ class FraudDetection:
 
 ## 3. REST API for ML Inference {#3-rest-api-for-ml-inference}
 
+> **ఒక్క మాటలో:** REST API మీ model ని ఒక web address వెనక పెడుతుంది. ఏ program అయినా JSON పంపి prediction తెచ్చుకోవచ్చు.
+
 Model code ని నేరుగా పిలవాలంటే అదే language, అదే libraries కావాలి. **REST API** పెడితే HTTP request పంపగలిగే ఏ system అయినా, ఏ language నుంచి అయినా prediction అడగొచ్చు.
 
 ML లో పద్ధతి సింపుల్: client ఒక HTTP POST request లో input పంపుతుంది, server model నడిపి జవాబు ఇస్తుంది. రెండు వైపులా JSON.
@@ -244,7 +252,7 @@ ML లో పద్ధతి సింపుల్: client ఒక HTTP POST requ
 
 **Request ఎలా ఉండాలి?** ఒక్కో request లో ఒకటే example ఆ, చాలా ఆ? చాలా కలిపి పంపితే GPU బాగా వాడుకుంటుంది, కానీ client కి కొంచెం కష్టం. మంచి దారి: రెండూ support చేయండి. ఒక్కటి వస్తే దాన్ని లోపల "ఒకటే ఉన్న batch" గా చూడండి.
 
-```json
+```text
 // Single-item request
 POST /v1/predict
 {
@@ -268,7 +276,7 @@ POST /v1/predict/batch
 
 **Response ఎలా ఉండాలి?** కనీసం prediction. ఇంకా మంచిది: ఎంత నమ్మకమో కూడా. అన్నిటికంటే మంచిది: వీటితో పాటు request ID, ఎంతసేపు పట్టింది, ఏ model version జవాబు చెప్పింది.
 
-```json
+```text
 // Response
 {
   "request_id": "req-9f7c3e2a",
@@ -305,6 +313,8 @@ POST /v1/predict/batch
 
 ## 4. Batch vs Real-Time Inference {#4-batch-vs-real-time-inference}
 
+> **ఒక్క మాటలో:** Real-time అంటే ఇప్పుడు ఒక customer కి వడ్డించే waiter. Batch అంటే రాత్రంతా 500 భోజనాలు వండే వంటగది. చాలా systems రెండూ వాడతాయి.
+
 Model ని వాడటానికి రెండు పూర్తిగా వేరే దారులు: అడిగిన వెంటనే ఒక్క జవాబు, లేదా పెద్ద గుట్టని ఒకేసారి, సమయం పెట్టుకుని. Order చేస్తే వేసే దోసె ఒకటి, పెళ్లికి వెయ్యి మందికి వండటం ఇంకోటి.
 
 | | Real-time (online) | Batch (offline) |
@@ -335,6 +345,8 @@ Model ని వాడటానికి రెండు పూర్తిగ�
 
 ## 5. Synchronous vs Asynchronous Serving {#5-synchronous-vs-asynchronous-serving}
 
+> **ఒక్క మాటలో:** Synchronous అంటే phone call: జవాబు వచ్చేదాకా line లోనే ఉంటారు. Asynchronous అంటే hotel లో token: ఇప్పుడు number, తర్వాత భోజనం.
+
 ప్రశ్న ఇది: client జవాబు కోసం **అక్కడే ఆగుతుందా**, తర్వాత తీసుకుంటుందా? Tiffin center లో నిలబడి తీసుకోవడం ఒకటి, token తీసుకుని పిలిచినప్పుడు వెళ్లడం ఇంకోటి.
 
 **Synchronous serving:** Request పంపి, జవాబు వచ్చేదాకా ఆగడం. రాయడం సులువు, వాడటం సులువు.
@@ -345,7 +357,7 @@ Model ని వాడటానికి రెండు పూర్తిగ�
 
 **Asynchronous serving:** Client data పంపగానే ఒక job ID వస్తుంది. పని వెనక జరుగుతుంది. తర్వాత result ని client వచ్చి అడుగుతుంది (polling), లేదా server ఏ చెప్తుంది (webhook).
 
-```python
+```text
 # Asynchronous inference API design
 
 # Step 1: Submit inference job
@@ -391,6 +403,8 @@ GET /v1/predict/async/job-a8f3b291
 ---
 
 ## 6. FastAPI for Model Serving {#6-fastapi-for-model-serving}
+
+> **ఒక్క మాటలో:** FastAPI ఒక Python function ని web API గా మారుస్తుంది. Input ని తనే check చేస్తుంది, API docs ని తనే రాస్తుంది.
 
 Week 2 లో వాడిన FastAPI ఏ, ML APIs కి కూడా ఎక్కువమంది వాడేది. Async ఉంది, fast గా ఉంటుంది, documentation తనే చేస్తుంది, Pydantic తో inputs ని check చేస్తుంది.
 
@@ -620,6 +634,8 @@ async def log_requests(request, call_next):
 
 ## 7. BentoML Fundamentals {#7-bentoml-fundamentals}
 
+> **ఒక్క మాటలో:** BentoML కూడా FastAPI లాంటిదే, కానీ models కోసమే. Model దాచడం, batching, container build చేయడం అది చూసుకుంటుంది.
+
 **BentoML** ML models ని pack చేసి serve చేయడానికే తయారుచేసిన framework. FastAPI అన్ని రకాల web APIs కి. BentoML కి models, batching, GPU అంటే ఏంటో ముందే తెలుసు. ("Bento" అంటే Japanese lunch box: అన్నీ సర్ది ఒకే డబ్బాలో.)
 
 BentoML 1.2 నుంచి ముఖ్యమైన మూడు:
@@ -723,6 +739,8 @@ bentoml deploy
 
 ## 8. Model Registry Concepts {#8-model-registry-concepts}
 
+> **ఒక్క మాటలో:** Registry అంటే మీ models official list. Serving code ఒక file పేరు బదులు "champion ఇవ్వు" అని అడుగుతుంది.
+
 ముందు page లో MLflow Model Registry చూశాం. ఇక్కడ serving తో అది ఎలా కలుస్తుందో చూద్దాం.
 
 **Model registry** అంటే అధికారిక జాబితా: ఏ models ఉన్నాయి, వాటి వివరాలు, ఏ environment లో ఏ version నడవాలి. ఇది లేకపోతే "production లో ఇప్పుడు ఏ model ఉంది?" అనే ప్రశ్నకి servers చూడాలి, మనుషులని అడగాలి. ఉంటే ఒక్క query చాలు.
@@ -803,6 +821,8 @@ Kubernetes లో ఇంకా సింపుల్, చాలాసార్�
 ---
 
 ## 9. Containerizing ML Models {#9-containerizing-ml-models}
+
+> **ఒక్క మాటలో:** Model code ని, libraries ని Docker image లో పెడితే ఎక్కడైనా ఒకేలా నడుస్తుంది. ML లో కష్టాలు రెండు: image size, GPU versions కుదరడం.
 
 Model, dependencies, code అన్నీ ఒక Docker image లో పెట్టడం. Docker, container security Week 1 లో చూశాం. ఇక్కడ ML కి ప్రత్యేకమైన సమస్యలు చూద్దాం.
 
@@ -928,6 +948,8 @@ GPU ని `limits` లో చెప్తారు (`requests` లో కూడ
 ---
 
 ## 10. Health & Readiness Endpoints for Models {#10-health--readiness-endpoints-for-models}
+
+> **ఒక్క మాటలో:** "Server నడుస్తోంది" అంటే "model predict చేయగలదు" అని కాదు. Traffic రాకముందే model నిజంగా పనిచేస్తోందని readiness check నిరూపించాలి.
 
 Week 1 లో liveness, readiness, startup probes చూశాం. ML containers లో ఇవి **ఏం చూడాలి** అనేది ఇక్కడ విషయం. మామూలు web service కంటే ఇక్కడ ఎక్కువ చూడాలి.
 
@@ -1095,6 +1117,8 @@ class ReadinessCache:
 
 ## 11. Versioned Model Deployment {#11-versioned-model-deployment}
 
+> **ఒక్క మాటలో:** ఒకటి కంటే ఎక్కువ model versions నడపండి, కొత్తదానికి కొంచెం traffic పంపండి, ప్రతి జవాబులో version number పెట్టండి.
+
 Production లో ఒకేసారి చాలా versions ఉంటాయి: ఇప్పుడు నడిచేది, canary లో ఉన్న కొత్తది, పోల్చడానికి shadow, కొంతమంది పాత clients కోసం పాతది. వీటిని పద్ధతిగా పెట్టాలి.
 
 **URL లో API version:** Input, output ఆకారం మారితే కొత్త URL: `/v1/predict`, `/v2/predict`. రెండూ ఎంతకాలమైనా కలిసి ఉండొచ్చు. ఇది **model version వేరు**: `/v1/predict` వెనక model v3 ఉండొచ్చు, v5 ఉండొచ్చు, client కి తెలియక్కర్లేదు. Hotel menu అదే, లోపల chef మారినట్టు.
@@ -1192,6 +1216,8 @@ spec:
 ---
 
 ## 12. API Performance Optimization {#12-api-performance-optimization}
+
+> **ఒక్క మాటలో:** ముందు కొలవండి, తర్వాత అన్నిటికంటే slow భాగాన్ని సరిచేయండి. మామూలుగా పనిచేసేవి: batching, model warmup, caching, చిన్న (quantized) model.
 
 API slow అయితే users కి విసుగు మాత్రమే కాదు, ఖర్చు పెరుగుతుంది, SLOs తప్పుతాయి. ముందు సమయం ఎక్కడ పోతోందో తెలియాలి: network లోనా, preprocessing లోనా, model లోనా, జవాబు తయారీలోనా?
 
@@ -1313,7 +1339,7 @@ quantize_dynamic(
     weight_type=QuantType.QInt8
 )
 
-# Quantized model is 4x smaller and typically 2-4x faster on CPU
+# Quantized model is up to 4x smaller and often clearly faster on CPU (measure speed and accuracy!)
 session = ort.InferenceSession("model_quantized.onnx")
 ```
 
@@ -1330,11 +1356,13 @@ session = ort.InferenceSession(
 )
 ```
 
-TensorRT మామూలు CUDA కంటే 2-5x fast అవ్వొచ్చు. మొదటిసారి నడిచినప్పుడు తయారవ్వడానికి సమయం తీసుకుంటుంది, తర్వాత దాచుకున్నదే వాడుతుంది.
+TensorRT చాలాసార్లు మామూలు CUDA కంటే fast గా ఉంటుంది. బదులుగా మొదటిసారి నడిచినప్పుడు model ని compile చేయడానికి సమయం తీసుకుంటుంది. Caching on చేస్తే తర్వాత starts fast గా ఉంటాయి.
 
 ---
 
 ## 13. GPU vs CPU Serving Considerations {#13-gpu-vs-cpu-serving-considerations}
+
+> **ఒక్క మాటలో:** పెద్ద models, ఆగని traffic ఉంటే GPU కి డబ్బు పెట్టొచ్చు. చిన్న models, తక్కువ traffic అయితే CPU చవక, చాలాసార్లు అంతే fast.
 
 GPU ఎప్పుడూ మంచిది అనుకోకండి. తప్పుగా ఎంచుకుంటే చాలా డబ్బు దండగ. పక్క వీధికి వెళ్లడానికి lorry ఎందుకు?
 
@@ -1398,16 +1426,18 @@ cpu_session = ort.InferenceSession(
 # GPU utilization should be high during serving hours
 DCGM_FI_DEV_GPU_UTIL
 
-# GPU memory utilization - if too close to limit, risk OOMKill
-DCGM_FI_DEV_FB_USED / DCGM_FI_DEV_FB_TOTAL
+# GPU memory utilization - if too close to limit, you risk a CUDA out-of-memory error
+DCGM_FI_DEV_FB_USED / (DCGM_FI_DEV_FB_USED + DCGM_FI_DEV_FB_FREE)
 
-# Inference throughput per GPU dollar
-rate(inference_requests_total[5m]) / count(DCGM_FI_DEV_GPU_UTIL)
+# Requests per second, per GPU
+sum(rate(inference_requests_total[5m])) / count(DCGM_FI_DEV_GPU_UTIL)
 ```
 
 ---
 
 ## 14. Scaling ML Inference Services {#14-scaling-ml-inference-services}
+
+> **ఒక్క మాటలో:** Traffic పెరిగితే copies పెంచండి. CPU వాడకం చూసి కాదు, నిజమైన ఒత్తిడి (ఆగి ఉన్న requests, slow జవాబులు) చూసి scale చేయండి.
 
 మామూలు web service కి load పెరిగితే ఇంకో copy పెడితే చాలు. ML కి అంత సులువు కాదు: GPUs ఖరీదు, దొరకడం కష్టం, models పెద్దవి, load అవ్వడానికి సమయం పడుతుంది.
 

@@ -247,8 +247,14 @@ from transformers import pipeline
 
 chat = pipeline("text-generation", model="Qwen/Qwen2.5-0.5B-Instruct", dtype="auto", device_map="auto")
 
+def as_text(content):
+    """Gradio may give a plain string or a list of parts, so handle both."""
+    if isinstance(content, str):
+        return content
+    return "".join(part.get("text", "") for part in content)
+
 def respond(message, history):
-    past = [{"role": m["role"], "content": m["content"]} for m in history]
+    past = [{"role": m["role"], "content": as_text(m["content"])} for m in history]
     messages = past + [{"role": "user", "content": message}]
     return chat(messages, max_new_tokens=200)[0]["generated_text"][-1]["content"]
 

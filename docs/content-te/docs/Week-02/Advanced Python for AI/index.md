@@ -161,7 +161,7 @@ for batch in batched(read_lines("huge_dataset.jsonl"), 100):
     embed_texts(batch)        # e.g. create embeddings 100 at a time
 ```
 
-(Python 3.12 లో `itertools.batched` ఇదే పని చేస్తుంది.)
+(Python 3.12 లో `itertools.batched` ఇదే పని చేస్తుంది, కానీ lists బదులు tuples ఇస్తుంది.)
 
 AI లో మీరు రోజూ చూసేది **streaming**. ChatGPT లో జవాబు ఒక్కో పదంగా వస్తుంది కదా? SDK ఒక్కో ముక్క ఇస్తుంటే, మీరు loop లో తీసుకుంటారు. GenAI page లో, Week 6 లో మళ్లీ చూస్తాం.
 

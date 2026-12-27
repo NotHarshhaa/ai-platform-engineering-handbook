@@ -119,6 +119,8 @@ Understanding "it":
    big      0.07
 ```
 
+(ఒక చిన్న విషయం: GPT, Claude లాంటి chat models text ని ఎడమ నుంచి కుడికి రాస్తాయి. కాబట్టి ప్రతి token తన **ముందు** ఉన్న tokens నే చూడగలదు. కానీ model తర్వాత word రాసే సమయానికి మొత్తం వాక్యం చదివేసి ఉంటుంది.)
+
 **Query, Key, Value.** లోపల ప్రతి token మూడు vectors తయారుచేస్తుంది. Library లో పుస్తకం వెతకడంలా ఊహించుకోండి:
 
 | Vector | ఏ ప్రశ్నకి జవాబు? | Library లో |
@@ -356,7 +358,7 @@ Next-token probabilities for "My favorite fruit is":
 - **Temperature model కి తెలిసినదాన్ని మార్చదు.** తక్కువ అంటే "తెలివి" కాదు, జాగ్రత్త. ఎక్కువ అంటే "తెలివి తక్కువ" కాదు, సాహసం.
 - **Temperature 0 అయినా ప్రతిసారీ నూటికి నూరు ఒకేలా రాదు.** GPUs మీద చిన్న లెక్క తేడాలు, server లో batching వల్ల అప్పుడప్పుడు మారొచ్చు. అక్షరం కూడా మారకూడదు అనే నమ్మకం మీద systems కట్టకండి.
 
-(కొన్ని కొత్త reasoning models ఈ settings ని fix చేస్తాయి లేదా పరిమితం చేస్తాయి. Provider docs చూడండి.)
+(చాలా కొత్త models, ముఖ్యంగా reasoning models, ఈ settings ని మార్చనివ్వవు, మారిస్తే error ఇస్తాయి. అప్పుడు జవాబు ఎలా ఉండాలో మీ instructions లో చెప్పండి. Provider docs చూడండి.)
 
 ---
 

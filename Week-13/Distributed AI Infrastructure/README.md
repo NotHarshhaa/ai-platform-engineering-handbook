@@ -10,16 +10,18 @@ That brings a new set of engineering challenges:
 - How do you manage all that hardware reliably?
 - How do you make the system scale up when demand rises, and back down when it falls, without someone adjusting it by hand?
 
-This explanation covers the tools and ideas built to solve exactly these problems. They fall into two broad groups:
+This page covers the tools and ideas built to solve exactly these problems. They fall into two broad groups:
 
 - **Ray and its libraries** (sections 1–3): a Python-friendly way to spread work across many machines.
 - **Kubernetes and its AI tools** (sections 6–10): the industry-standard way to run and manage software across a cluster, extended for GPUs and AI.
 
-In between, sections 4–5 explain the core ideas of distributed inference and training. The explanation ends with autoscaling and monitoring.
+In between, sections 4–5 explain the core ideas of distributed inference and training. The page ends with autoscaling and monitoring.
 
 ---
 
 ## 1. Ray Fundamentals
+
+> **In short:** Ray lets you run normal Python functions on many machines by adding one line above them.
 
 **Ray** is a distributed computing framework. The key thing to understand is the problem it solves. Writing code that correctly splits work across many machines is normally hard, specialized programming that needs real distributed-systems expertise. Ray's promise is that you can write **mostly ordinary Python code**, and Ray handles the hard work of running it across a whole cluster.
 
@@ -31,16 +33,17 @@ import ray
 ray.init()
 
 @ray.remote
-def process_document(doc):
-    # ...some heavy work...
-    return result
+def count_words(doc):
+    return len(doc.split())      # imagine something much slower here
 
-# Run 1,000 tasks in parallel across the cluster
-futures = [process_document.remote(d) for d in documents]
-results = ray.get(futures)
+documents = ["first document text", "second document", "a third one"]
+
+# Start one task per document. Ray runs them in parallel across the cluster.
+futures = [count_words.remote(d) for d in documents]
+print(ray.get(futures))          # [3, 2, 3]
 ```
 
-The `@ray.remote` decorator tells Ray "this function can run anywhere in the cluster." Ray then takes care of the hard parts: deciding which machine runs each piece of work, sending the work there, and collecting the results. The same code can run on your laptop or on a cluster of hundreds of machines, without being rewritten.
+A **future** is a promise of a result that isn't ready yet, and `ray.get` waits for it. The `@ray.remote` decorator tells Ray "this function can run anywhere in the cluster." Ray then takes care of the hard parts: deciding which machine runs each piece of work, sending the work there, and collecting the results. The same code can run on your laptop or on a cluster of hundreds of machines, without being rewritten.
 
 Ray isn't only for AI. It's a general-purpose distributed Python framework. But it's especially popular in AI, because most AI code is already written in Python, and AI workloads benefit enormously from being spread across many machines. **Ray Serve** and **Ray Train**, covered next, are Ray's own libraries built for AI-specific work.
 
@@ -48,20 +51,24 @@ Ray isn't only for AI. It's a general-purpose distributed Python framework. But 
 
 ## 2. Ray Serve
 
-**Ray Serve** is Ray's library for serving AI models in production. It takes Ray's general distributed computing ability and packages it for the serving challenges from the previous explanation.
+> **In short:** Ray Serve runs models in production and can chain several models together.
+
+**Ray Serve** is Ray's library for serving AI models in production. It takes Ray's general distributed computing ability and packages it for the serving challenges from the previous page.
 
 Its main strength is **flexibility combined with built-in distributed scaling**. Because it's built on Ray, it can naturally spread a serving workload across many machines. It also supports more sophisticated serving patterns, such as:
 
 - Chaining **several models together into one pipeline**. For example: a speech-to-text model, then a language model, then a text-to-speech model.
 - Running custom serving logic made of **several cooperating components**, such as a router that sends each request to a small or large model depending on how hard it looks.
 
-Single-purpose serving engines like vLLM or TensorRT-LLM (previous explanation) aren't designed for these patterns on their own.
+Single-purpose serving engines like vLLM or TensorRT-LLM (previous page) aren't designed for these patterns on their own.
 
 In practice, Ray Serve is often used **together with** those engines, not instead of them. For example, Ray Serve handles the overall pipeline, routing, and scaling across machines, while vLLM does the actual token generation as efficiently as possible underneath. That way, the team gets vLLM's speed plus Ray Serve's flexible orchestration.
 
 ---
 
 ## 3. Ray Train
+
+> **In short:** Ray Train spreads one training job across many GPUs and recovers when a machine fails.
 
 **Ray Train** is Ray's library for **distributed training**. It helps a team train a model across many machines and GPUs, instead of being limited to one.
 
@@ -70,7 +77,7 @@ Training a large language model on a single GPU would take an impractically long
 Ray Train handles much of the complexity involved:
 
 - **Splitting the training data** across all the workers.
-- **Combining results.** It regularly combines the workers' partial results, using fast GPU-to-GPU communication such as NCCL (from the GPU Computing Fundamentals explanation).
+- **Combining results.** It regularly combines the workers' partial results, using fast GPU-to-GPU communication such as NCCL (from the GPU Computing Fundamentals page).
 - **Handling failures.** If a worker machine crashes partway through a long training run, it can recover, usually by resuming from the most recent saved checkpoint, rather than restarting the whole job from scratch.
 
 That failure handling matters enormously. Large training runs can last days or weeks across hundreds or thousands of machines. At that scale, it's almost certain that **at least one machine will fail** at some point. Without automatic recovery, every failure would waste huge amounts of time and money.
@@ -79,18 +86,22 @@ That failure handling matters enormously. Large training runs can last days or w
 
 ## 4. Distributed Inference
 
+> **In short:** You need several GPUs for one of two reasons: too many users, or a model that's too big.
+
 **Distributed inference** means running an already-trained model across **multiple GPUs or machines** to generate responses, instead of relying on a single GPU.
 
 There are two quite different reasons you might need it:
 
 - **Too many users (scale).** Serving a very large number of simultaneous users needs more total capacity than one GPU can provide. The solution is to run **multiple copies** of the model on different GPUs and spread requests across them, using a load balancer. Each copy can handle its requests on its own.
-- **Too big a model (size).** Some models are too large to fit in one GPU's memory at all. Recall from the GPU Computing Fundamentals explanation that a 70-billion-parameter model needs about 140 GB at 16-bit precision. The model itself must be **split across several GPUs** just to run, however few users there are.
+- **Too big a model (size).** Some models are too large to fit in one GPU's memory at all. Recall from the GPU Computing Fundamentals page that a 70-billion-parameter model needs about 140 GB at 16-bit precision. On GPUs with less memory than that, the model itself must be **split across several GPUs** just to run, however few users there are.
 
 The second case brings extra complexity. When one model is split across GPUs, those GPUs must communicate **constantly**, for every single token generated, because different parts of the same calculation live on different GPUs. So how fast the GPUs can talk to each other (via NCCL and fast links such as NVLink) becomes a critical factor in how fast the model responds. That's why a split model works best on GPUs within the same machine, connected by very fast links.
 
 ---
 
 ## 5. Distributed Training
+
+> **In short:** Either copy the model and split the data, or split the model itself. Big projects do both.
 
 The Ray Train section introduced distributed training. Here's the broader idea, since it's what makes training today's largest models possible.
 
@@ -106,6 +117,8 @@ The core challenge is the same whichever approach you use: **communication**. Ev
 ---
 
 ## 6. Kubernetes for AI
+
+> **In short:** Kubernetes already handles restarts, networking, and rollouts, so AI tools run on top of it.
 
 **Kubernetes** is the widely used, general-purpose system for running containerized applications across a cluster of machines. You met it in Week 1 (Kubernetes Production Concepts), as the standard way to run containers reliably at scale. **Kubernetes for AI** means using that same tool to run AI workloads.
 
@@ -124,7 +137,9 @@ The catch is that Kubernetes was originally designed for general software, **wit
 
 ## 7. GPU Scheduling in Kubernetes
 
-GPU scheduling was introduced in the GPU Computing Fundamentals explanation: deciding which job gets which GPU. Making it work inside Kubernetes takes some extra setup.
+> **In short:** A device plugin tells Kubernetes which machines have GPUs. Then a Pod can ask for one.
+
+GPU scheduling was introduced in the GPU Computing Fundamentals page: deciding which job gets which GPU. Making it work inside Kubernetes takes some extra setup.
 
 Out of the box, Kubernetes understands ordinary resources like CPU and memory, and schedules workloads based on them. But it doesn't know about GPUs. To fix this, clusters use a component called a **device plugin**, which tells Kubernetes which machines (called **nodes**) have GPUs and how many. A workload can then ask for GPUs in its configuration, for example:
 
@@ -145,9 +160,11 @@ More advanced GPU scheduling also handles:
 
 ## 8. NVIDIA GPU Operator
 
-The **NVIDIA GPU Operator** automates setting up a Kubernetes cluster to work with NVIDIA GPUs. It connects directly to the driver, CUDA toolkit, and related software from the GPU Computing Fundamentals explanation.
+> **In short:** The GPU Operator installs drivers and GPU software on every GPU node for you.
 
-Here's the problem it solves. As that explanation showed, a working GPU needs several software layers, all installed correctly and in compatible versions. Now imagine doing that **by hand** on hundreds of machines in a cluster, and keeping them all up to date. It would be tedious, slow, and error-prone.
+The **NVIDIA GPU Operator** automates setting up a Kubernetes cluster to work with NVIDIA GPUs. It connects directly to the driver, CUDA toolkit, and related software from the GPU Computing Fundamentals page.
+
+Here's the problem it solves. As that page showed, a working GPU needs several software layers, all installed correctly and in compatible versions. Now imagine doing that **by hand** on hundreds of machines in a cluster, and keeping them all up to date. It would be tedious, slow, and error-prone.
 
 The GPU Operator automates the whole thing:
 
@@ -161,6 +178,8 @@ This greatly reduces both the initial setup work and the ongoing maintenance bur
 
 ## 9. KServe
 
+> **In short:** KServe gives you one standard way to deploy models on Kubernetes.
+
 **KServe** is a tool built on Kubernetes for **serving AI models**. It started as part of Kubeflow (next section) and was later spun out as its own project, but it still works closely with Kubeflow.
 
 KServe's core idea is to give teams **one standard way** to deploy and manage model-serving endpoints on Kubernetes, whichever serving engine does the actual work (vLLM, TensorRT-LLM, or others). You describe, in a short configuration file, "here's my model, here's where it's stored, and here's how it should scale." KServe then handles much of the complexity of making that happen reliably.
@@ -170,6 +189,8 @@ One particularly valuable feature is **scale-to-zero** (available in its serverl
 ---
 
 ## 10. Kubeflow
+
+> **In short:** Kubeflow is a full ML platform on Kubernetes. It's powerful, but takes a team to run.
 
 **Kubeflow** is a much broader **machine learning platform** that runs on Kubernetes. Instead of covering one piece of the ML lifecycle, it bundles several components together to cover the whole lifecycle in one package:
 
@@ -184,6 +205,8 @@ The trade-off, compared with lighter tools like Ray, is **operational complexity
 ---
 
 ## 11. Autoscaling AI Workloads
+
+> **In short:** Add capacity when demand rises and remove it when demand falls. Large models start slowly, so plan ahead.
 
 **Autoscaling** means a system automatically adjusts how much computing capacity it uses, based on current demand: scaling **up** when demand rises, and **down** when it falls.
 
@@ -204,6 +227,8 @@ The signals used for scaling decisions also differ for AI. Instead of CPU usage,
 
 ## 12. AI Infrastructure Monitoring
 
+> **In short:** Watch how busy, how full, and how healthy your GPUs are, and how long requests wait.
+
 AI observability was covered in Week 10, which focused mainly on monitoring an AI application's **behavior and output quality**. **AI infrastructure monitoring** focuses on the layer underneath: how well the **GPUs, the cluster, and the serving systems** from this week are performing.
 
 It usually tracks several things together:
@@ -221,7 +246,7 @@ Why does this matter? Because of a theme that runs through this whole course: **
 
 ## Putting It All Together
 
-Here's how the pieces of this explanation fit together:
+Here's how the pieces of this page fit together:
 
 | Need | Tool or idea |
 |---|---|

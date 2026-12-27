@@ -18,6 +18,8 @@ Week 16 లో ఇదే తీరు మళ్లీ వస్తుంది, 
 
 ## 1. Vision-Language Models {#1-vision-language-models}
 
+> **ఒక్క మాటలో:** VLM ఒక బొమ్మ చూసి, దాని గురించి మీతో మాట్లాడగలదు.
+
 **Vision-language model** (VLM) అంటే images ని, text ని **కలిపి** అర్థం చేసుకుని, రెండిటి మీదా ఒకేసారి ఆలోచించేలా train చేసిన ఒకే model. Computer Vision page లోని CLIP మీద కడుతుంది, కానీ చాలా ముందుకెళ్తుంది. CLIP images ని captions తో జత చేయగలదు, అంతే. VLM అయితే బొమ్మలో ఏముందో మనతో నిజంగా మాట్లాడగలదు.
 
 VLMs ప్రత్యేకత ఏంటంటే, విడి image model ని విడి language model కి ఊరికే అతికించవు. Computer Vision page లోని vision transformer ఆలోచనతో image ని patches గా కోసి, వాటిని **text tokens పక్కనే** model కి ఇస్తారు. అదే attention రెండిటి మీదా కలిసి పనిచేస్తుంది. బొమ్మలో కనిపించే ఒక వివరాన్ని, మీ ప్రశ్నలోని మాటలతో model అలా కలపగలదు.
@@ -34,6 +36,8 @@ VLMs ప్రత్యేకత ఏంటంటే, విడి image model �
 
 ## 2. Retrieval-Augmented Vision {#2-retrieval-augmented-vision}
 
+> **ఒక్క మాటలో:** ముందు సరిపోయే images వెతకండి, తర్వాత model వాటిని చూసి జవాబు చెప్పనివ్వండి.
+
 RAG ని Week 7 లో లోతుగా చూశాం. **Retrieval-augmented vision** అదే ఆలోచనని (ముందు సంబంధం ఉన్న సమాచారం తెచ్చి, తర్వాత జవాబు రాయడం) **కనిపించే** content కి వాడుతుంది.
 
 ఎందుకు కావాలి? గుర్తుందా, language model కి తెలిసింది ఒకచోట ఆగిపోయి ఉంటుంది, ప్రశ్న వచ్చినప్పుడు తాజా సమాచారం తెచ్చి RAG దాన్ని తీరుస్తుంది. Vision కి కూడా అదే సమస్య. VLM మామూలు బొమ్మలని అద్భుతంగా అర్థం చేసుకోవచ్చు, కానీ **మీ company** product catalog గురించి, **మీ team** లోపలి diagrams గురించి దానికి ఏమీ తెలియదు. కావాల్సినప్పుడు ఆ images ని వెతికి చూపిస్తేనే తెలుస్తుంది.
@@ -49,6 +53,8 @@ Retrieval-augmented vision, image embeddings (Computer Vision page) ని Week 
 ---
 
 ## 3. Multimodal RAG {#3-multimodal-rag}
+
+> **ఒక్క మాటలో:** ఒకే ప్రశ్నతో documents, images, calls, videos అన్నీ కలిపి వెతకొచ్చు.
 
 Week 7 Advanced RAG లో multimodal RAG ని కొంచెం చూశాం. ఇక్కడ అది పూర్తి production రూపం: **Week 15 లో అన్నిటినీ** (text, images, audio, video) ఒకే retrieval, generation system లో కలుపుతుంది.
 
@@ -67,6 +73,8 @@ Week 7 Advanced RAG లో multimodal RAG ని కొంచెం చూశా
 
 ## 4. AI Assistants {#4-ai-assistants}
 
+> **ఒక్క మాటలో:** Multimodal assistant type చేయడమే కాదు, చూడగలదు, వినగలదు, మాట్లాడగలదు.
+
 Week 16 లో chatbots, copilots ని application categories గా చూస్తారు. **Multimodal AI assistant** దాని ఇంకా గొప్ప రూపం: type చేసిన text మాత్రమే కాకుండా **చూడగల, వినగల, మాట్లాడగల** assistant.
 
 ఈ వారంలోని కొన్ని శక్తులని కలుపుతుంది:
@@ -83,6 +91,8 @@ Week 16 లో చూడబోయే AI UX సూత్రాలతో, ఇక�
 
 ## 5. Document AI {#5-document-ai}
 
+> **ఒక్క మాటలో:** Document AI వేల invoices, forms చదువుతుంది. అనుమానం ఉంటే మనిషిని అడుగుతుంది.
+
 Document understanding ని ఒక technical శక్తిగా Computer Vision page లో చూశాం. **Document AI** అంటే ఆ శక్తిని, నిజమైన business documents ని పెద్ద స్థాయిలో, ఉదా. రోజుకి వేల invoices, forms, contracts, process చేసే పూర్తి production system గా చేయడం.
 
 సమాచారం తీయడం కాకుండా, production document AI చూసుకోవాల్సిన నిజమైన విషయాలు:
@@ -97,6 +107,8 @@ Enterprise multimodal AI లో ఎక్కువమంది వాడే ర�
 
 ## 6. Intelligent Search {#6-intelligent-search}
 
+> **ఒక్క మాటలో:** Text, images, audio, video అన్నిటిలో అర్థాన్ని బట్టి వెతకండి.
+
 Week 7 RAG Foundations లో semantic search చూశాం. **Intelligent search** దాన్ని **కొన్ని modalities** మీదకి పెంచుతుంది. User మామూలు మాటల్లో అడిగితే, results text గా ఉన్నా, images, audio, video గా ఉన్నా వస్తాయి.
 
 ఖచ్చితమైన keywords మాత్రమే చూసే పాత search తో పోల్చండి. Intelligent search లో "Q3 budget గురించి మాట్లాడిన meeting చూపించు" అని అడగొచ్చు. Speech-to-text చేసిన transcripts లో వెతికి, సరైన meeting recording ని system కనుక్కుంటుంది, budget మాట వచ్చిన క్షణానికే నేరుగా వెళ్లొచ్చు కూడా. File పేరు గానీ, అన్న ఖచ్చితమైన మాటలు గానీ user కి తెలియక్కర్లేదు. అలాగే CLIP లాంటి embeddings (Computer Vision page) తో, ఫొటోల library లో "whiteboard sketches of the network diagram" అని వెతకొచ్చు.
@@ -106,6 +118,8 @@ Week 7 RAG Foundations లో semantic search చూశాం. **Intelligent sea
 ---
 
 ## 7. AI Workflow Automation {#7-ai-workflow-automation}
+
+> **ఒక్క మాటలో:** Photos, recordings ఉన్న పనులని automate చేయండి. పెద్ద నిర్ణయాలకి ఒక మనిషిని ఉంచండి.
 
 Week 16 లో workflow automation ని application category గా చూస్తారు. Multimodal లో **AI workflow automation** అంటే text తో పాటు images, audio, video కూడా ఉండే business పనులని automatic చేయడం.
 
@@ -121,6 +135,8 @@ Insurance డబ్బు, వైద్యంలో ఎవరిని ముం
 
 ## 8. Performance Optimization {#8-performance-optimization}
 
+> **ఒక్క మాటలో:** Images, audio, video చాలా బరువు. కాబట్టి ఖరీదైన పని అవసరమైనప్పుడే చేయండి.
+
 Performance optimization ముందు కూడా వచ్చింది, ముఖ్యంగా Week 6 LLM APIs, Week 13 production AI serving లో. Multimodal systems data చాలా **పెద్దది, process చేయడం బరువు** కాబట్టి, అదనపు సవాళ్లు తెస్తాయి.
 
 Image ని, ముఖ్యంగా audio, video ని process చేయడానికి, అంతే text కంటే చాలా ఎక్కువ లెక్కలు కావాలి (Week 13 GPU). అందుకే బాగా optimize చేసిన system, **పూర్తి, లోతైన పని నిజంగా ఎప్పుడు కావాలో**, తేలికైనది ఎప్పుడు సరిపోతుందో జాగ్రత్తగా ఆలోచిస్తుంది. Audio & Video page లోని frame-sampling ఆలోచనే, ఇంకా విశాలంగా. ఉదా. upload చేసిన ఫొటోలో అసలు document ఉందా అని చిన్న, fast model తో చూసి, ఉంటేనే పెద్ద, ఖరీదైన model కి పంపొచ్చు. Hospital లో ముందు nurse చూసి, అవసరమైతేనే పెద్ద doctor దగ్గరికి పంపినట్టు.
@@ -134,6 +150,8 @@ Image ని, ముఖ్యంగా audio, video ని process చేయడ�
 ---
 
 ## 9. Multimodal Evaluation {#9-multimodal-evaluation}
+
+> **ఒక్క మాటలో:** జవాబు నిజంగా బొమ్మలో, recording లో ఉన్నదానికి సరిపోతోందో చూడండి.
 
 AI evaluation ని ఈ course లో ముందు లోతుగా చూశాం, ముఖ్యంగా Week 7 RAG evaluation, Week 10 observability, guardrails లో. **Multimodal evaluation** ఆ అలవాటుని కొన్ని modalities మీద పనిచేసే systems కి పెంచుతుంది.
 
@@ -150,6 +168,8 @@ AI evaluation ని ఈ course లో ముందు లోతుగా చూ
 ---
 
 ## 10. Production Deployment {#10-production-deployment}
+
+> **ఒక్క మాటలో:** ఎక్కువ storage, ఎక్కువ network traffic, ఏదో ఒక input రకం fail అవ్వడం: వీటికి ముందే సిద్ధంగా ఉండండి.
 
 Week 16 Production Deployment & Scaling లో production deployment ని లోతుగా చూస్తారు. Text ఒక్కటే ఉన్నదానికి బదులు multimodal system deploy చేసేటప్పుడు వచ్చే **అదనపు విషయాలు** ఇక్కడ చూద్దాం:
 

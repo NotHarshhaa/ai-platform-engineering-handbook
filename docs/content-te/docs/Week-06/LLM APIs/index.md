@@ -88,19 +88,20 @@ import anthropic
 client = anthropic.Anthropic()   # reads ANTHROPIC_API_KEY from the environment
 
 message = client.messages.create(
-    model="claude-sonnet-5-5",   # example name; check the current model list
-    max_tokens=500,              # required: the maximum length of the answer
+    model="claude-sonnet-5-6",   # example name; check the current model list
+    max_tokens=4000,             # required: the maximum output, including any thinking
     system="You are a concise DevOps assistant.",
     messages=[
         {"role": "user", "content": "What does a Kubernetes readiness probe do?"},
     ],
 )
 
-print(message.content[0].text)
+# The reply is a list of blocks. Newer models may "think" first, so pick out the text.
+print("".join(block.text for block in message.content if block.type == "text"))
 print(message.usage)   # input_tokens and output_tokens
 ```
 
-OpenAI format కి చిన్న తేడాలు గమనించండి: system prompt విడిగా ఇస్తాం, `max_tokens` తప్పనిసరి, జవాబు `content[0].text` లో ఉంటుంది. చిన్నవే, కానీ వీటి వల్లే teams చాలా providers ముందు ఒక పల్చని పొర, లేదా **AI gateway** (Week 11) పెట్టుకుంటాయి.
+OpenAI format కి చిన్న తేడాలు గమనించండి: system prompt విడిగా ఇస్తాం, `max_tokens` తప్పనిసరి, జవాబు **blocks** list గా వస్తుంది, అందులో text ఉన్నవే తీసుకోవాలి. చిన్నవే, కానీ వీటి వల్లే teams చాలా providers ముందు ఒక పల్చని పొర, లేదా **AI gateway** (Week 11) పెట్టుకుంటాయి.
 
 Claude చుట్టూ ఉన్న tools, users బాగా పెరిగారు. ముఖ్యంగా coding, agents, పొడవైన documents కి గట్టి production వాడకంలో ఇది ముఖ్యమైన ఎంపికల్లో ఒకటి.
 
@@ -237,7 +238,7 @@ client = OpenAI(
     api_key=os.environ["OPENROUTER_API_KEY"],
 )
 
-for model in ["openai/gpt-5-mini", "anthropic/claude-sonnet-5-5", "meta-llama/llama-3.3-70b-instruct"]:
+for model in ["openai/gpt-5-mini", "anthropic/claude-sonnet-5.6", "meta-llama/llama-3.3-70b-instruct"]:
     reply = client.chat.completions.create(
         model=model,   # example names; check OpenRouter's model list
         messages=[{"role": "user", "content": "Summarize what a canary deployment is in one line."}],

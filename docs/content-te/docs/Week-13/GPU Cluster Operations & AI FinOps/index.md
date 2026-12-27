@@ -170,7 +170,7 @@ spec:
     consolidateAfter: 5m
 ```
 
-మీ budget ని రెండు settings కాపాడతాయి: **taint**, చిన్న web service ఒకటి GPU node ని బతికించి ఉంచకుండా, ఇంకా **limit**.
+మీ budget ని రెండు settings కాపాడతాయి: **taint**, చిన్న web service ఒకటి GPU node ని బతికించి ఉంచకుండా, ఇంకా **limit**. (Taint ఉన్న node మీదకి వెళ్లాలంటే మీ GPU Pods కి `nvidia.com/gpu` కోసం సరిపోయే **toleration** ఉండాలి.)
 
 **మొదలవ్వడం నెమ్మది.** కొత్త GPU node కి కొన్ని నిమిషాలు పట్టొచ్చు: machine మొదలవ్వాలి, పెద్ద image download అవ్వాలి, model load అవ్వాలి. తొందర చేయాలంటే:
 

@@ -39,6 +39,8 @@ Dockerfile ──► docker build ──► image ──► scan + SBOM + sign �
 
 ## 1. Containers అంటే ఏంటి? {#1-containerization-fundamentals}
 
+> **ఒక్క మాటలో:** Container అంటే తన సొంత గదిలో run అయ్యే మామూలు program. అది ఏం **చూడొచ్చో** (namespaces), ఎంత **వాడొచ్చో** (cgroups) Linux నిర్ణయిస్తుంది.
+
 Containers రాకముందు deploy చేయడం నిజంగా తలనొప్పి. మీరు Mac laptop లో Python 3.9 తో app రాస్తారు. Staging server లో Ubuntu, Python 3.7. Production లో CentOS, Python 3.8. ఒక్కో చోట libraries versions వేరు, file paths వేరు, settings వేరు. మీ laptop లో బ్రహ్మాండంగా పనిచేసింది, production లో ఎందుకో పనిచేయదు. "It works on my machine" అనేది అందుకే industry లో పెద్ద joke అయింది.
 
 దీనికి మొదటి solution **virtual machines (VMs)**. App తో పాటు మొత్తం OS ని కూడా ఒక image లో pack చేస్తారు. అన్ని చోట్లా ఒకేలా ఉంటుంది, కానీ చాలా బరువు. GBల size, start అవ్వడానికి నిమిషాలు. 50 services కావాలంటే 50 పూర్తి OS లు, ఒక్కోటి GBల RAM తింటుంది.
@@ -81,6 +83,8 @@ docker ps -a           # containers (running and stopped)
 ---
 
 ## 2. మంచి Dockerfile ఎలా రాయాలి? {#2-dockerfile-best-practices}
+
+> **ఒక్క మాటలో:** చిన్న, version fix అయిన base image తో మొదలుపెట్టండి. తక్కువగా మారేవి ముందు, మీ code చివర్లో copy చేయండి. Secrets, చెత్త files ని image లోకి రానివ్వకండి.
 
 Dockerfile అంటే image తయారుచేసే recipe. Docker, Buildah, Kaniko లాంటి tools అందులోని instructions ని వరుసగా చేస్తాయి. సరిగ్గా రాయకపోతే images పెద్దవి, slow, security తక్కువ అవుతాయి. ఒక్కో అలవాటు, అది ఎందుకో చూద్దాం.
 
@@ -180,6 +184,8 @@ docker run --rm -p 8080:8080 model-server:dev
 
 ## 3. Multi-Stage Builds {#3-multi-stage-builds}
 
+> **ఒక్క మాటలో:** ఒక stage అంటే tools అన్నీ ఉన్న workshop. అక్కడ తయారైన వస్తువుని మాత్రం శుభ్రమైన చివరి image లోకి copy చేయండి.
+
 ఇక్కడ సమస్య ఏంటంటే, app **build చేయడానికి** చాలా tools కావాలి. కానీ **run చేయడానికి** అవి అవసరం లేదు.
 
 ఇల్లు కట్టేటప్పుడు scaffolding, cement mixer కావాలి. ఇల్లు పూర్తయ్యాక అవి ఇంట్లో ఉండవు కదా? అలాగే compilers, build tools అన్నీ final image లో ఉండిపోతే, అది అనవసరంగా GBల కొద్దీ పెరుగుతుంది.
@@ -264,6 +270,8 @@ ML services లో ఇది బాగా చేస్తే 8GB image 2GB క�
 
 ## 4. Image Layers ని చిన్నగా చేయడం {#4-image-layer-optimization}
 
+> **ఒక్క మాటలో:** Image అంటే ఒకదాని మీద ఒకటి పెట్టిన transparent sheets. పై sheet తో కప్పేసినా కింద ఉన్నది పోదు. అందుకే చెత్త చేసిన step లోనే శుభ్రం చేయాలి.
+
 Files మార్చే ప్రతి instruction ఒక **layer** అవుతుంది. Layer అంటే ముందు దానితో పోలిస్తే ఏం కలిసింది, ఏం మారింది, ఏం పోయింది అనే తేడా. Container run అయినప్పుడు ఈ layers అన్నీ ఒకదాని మీద ఒకటి పేర్చి, ఒకే file system లా చూపిస్తారు (overlayfs). Transparent sheets ఒకదాని మీద ఒకటి పెట్టి పై నుంచి చూసినట్టు.
 
 గుర్తుపెట్టుకోవాల్సినవి మూడు:
@@ -317,9 +325,11 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 
 ## 5. Distroless & చిన్న Base Images {#5-distroless--minimal-base-images}
 
+> **ఒక్క మాటలో:** Image లో ఉన్న ప్రతిదానిలో security సమస్య ఉండొచ్చు, మీరు దాన్ని వాడకపోయినా. కాబట్టి మీకు పనిచేసే వాటిలో చిన్న base image ఎంచుకోండి.
+
 Base image లో ఉన్న ప్రతి package ఒక security risk కావొచ్చు. మీరు వాడని package వల్ల మీకు లాభం సున్నా, risk మాత్రం ఉంటుంది. అందుకే ఎంత తక్కువ ఉంటే అంత మంచిది. పెద్ద వాటి నుంచి చిన్న వాటికి చూద్దాం.
 
-**Full images** (`ubuntu:22.04`, `debian:bookworm`): Shell (`/bin/bash`), `apt`, `curl`, `wget`, `tar`, `gzip`, `grep`, `find` అన్నీ ఉంటాయి. Debug చేయడానికి బాగుంటాయి. కానీ production లో, ఎవరైనా మీ app ని hack చేసి లోపలికి వస్తే, వాళ్లకి కూడా ఈ tools అన్నీ రెడీగా ఉంటాయి.
+**Full images** (`ubuntu:22.04`, `debian:bookworm`): Shell (`/bin/bash`), `apt`, `tar`, `gzip`, `grep`, `find` లాంటివి ఉంటాయి, ఇంకేం కావాలన్నా `apt` తో install చేసుకోవచ్చు. Debug చేయడానికి బాగుంటాయి. ఇలాంటి plain images దాదాపు 30–50MB (compressed) ఉంటాయి, కానీ `python:3.12` లాంటి పూర్తి language images కొన్ని వందల MB ఉంటాయి. కానీ production లో, ఎవరైనా మీ app ని hack చేసి లోపలికి వస్తే, వాళ్లకి కూడా ఈ tools అన్నీ రెడీగా ఉంటాయి.
 
 **Slim** (`python:3.12-slim`, `debian:bookworm-slim`): Documentation, development headers లాంటివి తీసేస్తారు. Shell, apt ఉంటాయి. చాలా చిన్నవి, వాడటానికి కూడా సులువు.
 
@@ -364,9 +374,11 @@ Security కి ఇది చాలా మంచిది. ఎవరైనా �
 
 ## 6. Root కాని Containers {#6-non-root-containers}
 
+> **ఒక్క మాటలో:** మీ app ని అన్ని అధికారాలు ఉన్న `root` గా run చేయకండి. ఎవరైనా దూరినా, వాళ్ల చేతిలో వీలైనంత తక్కువ power ఉండాలి.
+
 మనం ఏమీ చెప్పకపోతే, container లో process **root** గా (UID 0) run అవుతుంది. ఇది చాలామంది చేసే security తప్పు.
 
-Container లో root, host machine లో root ఒకటి కాదు నిజమే, namespaces అడ్డు ఉంటాయి. కానీ ఆ గోడ 100% గట్టిది కాదు. Container నుంచి బయటపడే bugs (container escape) అప్పుడప్పుడు బయటపడుతూనే ఉంటాయి. మీ app ని hack చేసినవాళ్లు root గా ఉండి, అలాంటి bug ఒకటి దొరికితే, host మీద కూడా **root** అయిపోతారు. అప్పుడు ఏ file అయినా చదవొచ్చు, ఏ container లోకైనా వెళ్లొచ్చు.
+మామూలు settings లో, container లో root కి, host machine లో root కి **ఒకటే user ID (0)**. Namespaces, ఇంకొన్ని restrictions మాత్రమే దాన్ని లోపల ఆపుతున్నాయి. ఆ గోడ 100% గట్టిది కాదు. Container నుంచి బయటపడే bugs (container escape) అప్పుడప్పుడు బయటపడుతూనే ఉంటాయి. మీ app ని hack చేసినవాళ్లు root గా ఉండి, అలాంటి bug ఒకటి దొరికితే, host మీద కూడా **root** అయిపోతారు. అప్పుడు ఏ file అయినా చదవొచ్చు, ఏ container లోకైనా వెళ్లొచ్చు.
 
 అదే మామూలు user గా run అవుతుంటే, బయటపడినా పెద్దగా ఏమీ చేయలేరు. ఖర్చు చాలా తక్కువ, లాభం చాలా ఎక్కువ. చాలా కంపెనీల rules కూడా ఇదే అడుగుతాయి. Kubernetes లో Restricted profile పెడితే root containers ని అసలు రానివ్వదు.
 
@@ -436,6 +448,8 @@ securityContext:
 
 ## 7. Health Checks {#7-health-checks-in-containers}
 
+> **ఒక్క మాటలో:** Health check అంటే Docker మీ app ని అప్పుడప్పుడు "బాగున్నావా?" అని అడిగి, జవాబు రాసుకోవడం.
+
 Container run అవుతోంది అంటే app పనిచేస్తోందని కాదు. Process ఉండొచ్చు కానీ లోపల hang అయి ఉండొచ్చు. అందుకే **health check** కావాలి.
 
 Kubernetes కి సొంత పద్ధతి ఉంది (probes, తర్వాత page లో). Docker కి కూడా ఒకటి ఉంది: Dockerfile లో `HEALTHCHECK`. Docker ఆ command ని కొద్దిసేపటికి ఒకసారి container లోపల run చేసి, బాగుందో లేదో చూస్తుంది. `docker ps` లో కనిపిస్తుంది, Docker Compose, Docker Swarm కూడా వాడుకుంటాయి.
@@ -489,6 +503,8 @@ Model load అవ్వకముందే gateway start అయితే errors �
 
 ## 8. Container Networking Basics {#8-container-networking-basics}
 
+> **ఒక్క మాటలో:** మాట్లాడుకోవాల్సిన containers ని ఒకే Docker network లో పెడితే పేరుతో పిలుచుకోవచ్చు. Docker **బయట** నుంచి ఎవరైనా రావాలంటేనే port publish చేయండి.
+
 Networking లో చాలామంది ఇక్కడే తడబడతారు. ఎందుకంటే host network, container network, వాటిని కలిపే networks అన్నీ ఒకేసారి ఉంటాయి. మెల్లగా మొదటి నుంచి చూద్దాం.
 
 ప్రతి container ఒక **apartment flat** అనుకోండి. లోపల సొంత intercom numbers (ports) ఉంటాయి. Building switchboard (Docker network) flats ని పేరుతో కలుపుతుంది. **Port publishing** అంటే ఒక flat కి బయటి నుంచి direct phone line ఇవ్వడం.
@@ -520,6 +536,8 @@ docker run --network=ml-network --name gateway myimage/gateway
 ---
 
 ## 9. Docker Compose {#9-docker-compose-for-multi-service-apps}
+
+> **ఒక్క మాటలో:** మీ app మొత్తాన్ని (API, database, cache) ఒకే file, ఒకే command తో Compose start చేస్తుంది.
 
 నిజమైన ML app అంటే ఒక container కాదు. Model server, feature store, Redis, PostgreSQL, monitoring, gateway... అన్నిటినీ `docker run` తో ఒక్కొక్కటిగా start చేయడం విసుగు, తప్పులు కూడా జరుగుతాయి. **Docker Compose** లో అన్నిటినీ ఒకే YAML file లో రాసి, ఒకే command తో start చేయొచ్చు.
 
@@ -589,7 +607,8 @@ services:
       bash -c "pip install --quiet psycopg2-binary &&
                mlflow server --host 0.0.0.0 --port 5000
                --backend-store-uri postgresql://mlflow:mlflowpass@db/mlflow
-               --default-artifact-root /mlflow/artifacts"
+               --artifacts-destination /mlflow/artifacts
+               --allowed-hosts 'mlflow:*,localhost:*'"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
       interval: 30s
@@ -658,6 +677,8 @@ services:
 
 ## 10. Image Scanning {#10-container-image-scanning}
 
+> **ఒక్క మాటలో:** Scanner మీ image లో ఉన్న ప్రతిదాన్నీ list చేసి, అందరికీ తెలిసిన security సమస్యల list తో పోల్చి చూస్తుంది.
+
 మీ image లో మీ code మాత్రమే కాదు, Python, system libraries, OS tools అన్నీ ఉంటాయి. వాటిలో దేనిలోనైనా తెలిసిన security సమస్య ఉండొచ్చు. అలాంటి ప్రతి సమస్యకి ఒక number ఇస్తారు, దాన్ని **CVE** అంటారు (ఉదాహరణకి CVE-2021-44228, పేరున్న Log4Shell). ఎంత ప్రమాదమో కూడా చెప్తారు: Critical, High, Medium, Low.
 
 **Scanner** మీ image లో ఉన్న ప్రతి package, దాని version list తీసి, ఆ CVE database తో పోల్చి చూస్తుంది. కొన్ని seconds లో అయిపోతుంది. చేత్తో చేయాలంటే అసాధ్యం.
@@ -700,7 +721,7 @@ CVE-2023-12345
 
 అప్పుడు అదే విషయానికి pipeline ప్రతిసారీ ఆగదు, ఎందుకు వదిలేశామో కూడా record ఉంటుంది.
 
-**Build అప్పుడు ఒక్కసారి scan చేస్తే చాలదు.** రోజూ కొత్త CVEs బయటపడుతూ ఉంటాయి. ఆరు నెలల క్రితం clean గా ఉన్న image లో ఈరోజు పదుల సమస్యలు ఉండొచ్చు. Image మారలేదు, మనకి తెలిసింది మారింది. అందుకే registry (ECR, GCR, Docker Hub with Scout, Harbor) దాచిన images ని కూడా మళ్లీ మళ్లీ scan చేసి, alert ఇవ్వాలి.
+**Build అప్పుడు ఒక్కసారి scan చేస్తే చాలదు.** రోజూ కొత్త CVEs బయటపడుతూ ఉంటాయి. ఆరు నెలల క్రితం clean గా ఉన్న image లో ఈరోజు పదుల సమస్యలు ఉండొచ్చు. Image మారలేదు, మనకి తెలిసింది మారింది. అందుకే registry (Amazon ECR, Google Artifact Registry, Docker Hub with Scout, Harbor) దాచిన images ని కూడా మళ్లీ మళ్లీ scan చేసి, alert ఇవ్వాలి.
 
 ---
 
@@ -755,6 +776,8 @@ grype sbom:./model-server-sbom.spdx.json
 
 ## 12. Image Signing & Verification {#12-image-signing--verification}
 
+> **ఒక్క మాటలో:** Sign చేయడం అంటే ఉత్తరం మీద సీలు వేయడం. ఎవరు పంపారో, దారిలో ఎవరూ మార్చలేదని చెప్తుంది.
+
 మీ pipeline ఒక image build చేసి registry లో పెట్టింది. Cluster దాన్ని తీసుకుని run చేస్తోంది. కానీ అది **మీ pipeline చేసిన image ఏనా**? మధ్యలో ఎవరైనా మార్చారా? ఎవరైనా చేత్తో చెడ్డ image పెట్టారా? Sign చేయకపోతే తెలుసుకునే దారే లేదు.
 
 **Signing** అంటే medicine bottle మీద ఉండే seal లాంటిది. Pipeline build చేశాక sign చేస్తుంది. Run చేసే ముందు cluster ఆ sign ని check చేస్తుంది. Sign లేకపోతే రానివ్వదు.
@@ -797,6 +820,8 @@ cosign verify \
 
 ## 13. Registry ని Secure గా ఉంచడం {#13-secure-registry-practices}
 
+> **ఒక్క మాటలో:** Registry అంటే ప్రతి deployment సరుకు తెచ్చుకునే godown. దానికి తాళం వేయండి, ఎవరు వచ్చి వెళ్తున్నారో రాసుకోండి, పేరు రాసిన box ని ఎవరూ మార్చనివ్వకండి.
+
 మీ images అన్నీ registry లోనే ఉంటాయి, అన్ని deployments అక్కడి నుంచే తీసుకుంటాయి. అందులో ఒక image ని ఎవరైనా మార్చేస్తే, అది మీ అన్ని servers లో run అయిపోతుంది. అందుకే దీన్ని గట్టిగా కాపాడాలి.
 
 **Private registry వాడండి.** Docker Hub public repositories open-source images కి. మీ కంపెనీ apps కి, models కి AWS ECR, Google Artifact Registry, Azure Container Registry, GitHub Container Registry, లేదా సొంత Harbor వాడండి. Login లేకుండా ఎవరూ pull చేయలేరు.
@@ -829,11 +854,13 @@ image: myregistry/model-server@sha256:7d9c9b6f1a2e3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d
 
 ## 14. Run అవుతున్నప్పుడు Security {#14-runtime-container-security}
 
+> **ఒక్క మాటలో:** ఇప్పటిదాకా image ని run అవ్వక **ముందు** safe చేశాం. ఇప్పుడు అది run అవుతున్న**ప్పుడు** గమనిస్తాం, హద్దులు పెడతాం.
+
 ఇప్పటిదాకా చెప్పినవన్నీ image run అవ్వకముందు. ఇప్పుడు production లో నిజమైన requests తీసుకుంటూ నడుస్తున్న container ని ఎలా కాపాడాలో చూద్దాం.
 
 **ప్రమాదం ఎక్కడి నుంచి రావొచ్చు?** మీ code లో bug ని ఎవరైనా వాడుకోవచ్చు. Scanner కి తెలియని కొత్త bug (**zero-day**) ఉండొచ్చు. ఒక developer account hack అయి ఉండొచ్చు. మీరు install చేసిన library లోనే దాచిన చెడ్డ code ఉండొచ్చు.
 
-**Seccomp:** Program ఏ పని చేయాలన్నా (file తెరవడం, network వాడటం) kernel ని అడగాలి. వీటిని **syscalls** అంటారు. Linux లో 400 పైనే ఉన్నాయి. మామూలు app 50-100 వాడుతుంది. Seccomp తో "ఇవే చేయొచ్చు, మిగతావి వద్దు" అని list పెట్టొచ్చు. List లో లేనిది అడిగితే error వస్తుంది, లేదా process ని ఆపేస్తుంది.
+**Seccomp:** Program ఏ పని చేయాలన్నా (file తెరవడం, network వాడటం) kernel ని అడగాలి. వీటిని **syscalls** అంటారు. Linux లో 300 పైనే ఉన్నాయి. మామూలు app 50-100 వాడుతుంది. Seccomp తో "ఇవే చేయొచ్చు, మిగతావి వద్దు" అని list పెట్టొచ్చు. List లో లేనిది అడిగితే error వస్తుంది, లేదా process ని ఆపేస్తుంది.
 
 Docker లో ప్రమాదకరమైన వాటిని ఆపే default list ఉంటుంది. కానీ Kubernetes లో మీరు అడగకపోతే seccomp **ఉండదు**. కాబట్టి ఇది తప్పకుండా రాయండి:
 

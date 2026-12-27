@@ -87,19 +87,20 @@ import anthropic
 client = anthropic.Anthropic()   # reads ANTHROPIC_API_KEY from the environment
 
 message = client.messages.create(
-    model="claude-sonnet-5-5",   # example name; check the current model list
-    max_tokens=500,              # required: the maximum length of the answer
+    model="claude-sonnet-5-6",   # example name; check the current model list
+    max_tokens=4000,             # required: the maximum output, including any thinking
     system="You are a concise DevOps assistant.",
     messages=[
         {"role": "user", "content": "What does a Kubernetes readiness probe do?"},
     ],
 )
 
-print(message.content[0].text)
+# The reply is a list of blocks. Newer models may "think" first, so pick out the text.
+print("".join(block.text for block in message.content if block.type == "text"))
 print(message.usage)   # input_tokens and output_tokens
 ```
 
-Notice the small differences from OpenAI's format: the system prompt is a separate parameter, `max_tokens` is required, and the response text is in `content[0].text`. These differences are minor, but they're exactly why teams often put a thin wrapper, or an **AI gateway** (Week 11), in front of several providers.
+Notice the small differences from OpenAI's format: the system prompt is a separate parameter, `max_tokens` is required, and the response is a list of **blocks**, from which you take the text ones. These differences are minor, but they're exactly why teams often put a thin wrapper, or an **AI gateway** (Week 11), in front of several providers.
 
 The ecosystem around Claude has grown enormously, and it's now one of the main choices for serious production use, especially for coding, agents, and work on long documents.
 
@@ -236,7 +237,7 @@ client = OpenAI(
     api_key=os.environ["OPENROUTER_API_KEY"],
 )
 
-for model in ["openai/gpt-5-mini", "anthropic/claude-sonnet-5-5", "meta-llama/llama-3.3-70b-instruct"]:
+for model in ["openai/gpt-5-mini", "anthropic/claude-sonnet-5.6", "meta-llama/llama-3.3-70b-instruct"]:
     reply = client.chat.completions.create(
         model=model,   # example names; check OpenRouter's model list
         messages=[{"role": "user", "content": "Summarize what a canary deployment is in one line."}],

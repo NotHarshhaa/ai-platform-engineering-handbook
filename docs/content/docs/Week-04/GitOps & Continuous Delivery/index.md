@@ -32,25 +32,25 @@ On this page you'll learn the GitOps principles, how Argo CD works, how to packa
 
 ## 1. GitOps Principles
 
-To understand GitOps, you first need to understand the problem it solves, because the solution only makes sense in the context of the problem.
+> **In short:** Git says what should be running. A robot inside the cluster keeps making it true.
 
-Before GitOps, deploying software to Kubernetes was done imperatively. A developer or CI/CD pipeline would run `kubectl apply`, `helm upgrade`, or a series of cloud CLI commands to push changes to a cluster. This worked but created serious operational problems. There was no single record of what was actually deployed — the cluster's state existed only in the cluster itself and in people's heads. Anyone with cluster access could make changes directly, and those changes would leave no trace in version control. If something went wrong, figuring out what changed, when, and who changed it required digging through cluster audit logs that weren't always available or readable. Recreating a cluster after a disaster meant reconstructing dozens of manual steps from memory or incomplete documentation.
+Before GitOps, people deployed by running commands like `kubectl apply` or `helm upgrade` against the cluster. It worked, but nobody had a clear record of what was really running. Anyone with access could change something without leaving a trace. If the cluster was lost, rebuilding it meant remembering dozens of steps.
 
-GitOps is an operational framework that uses Git repositories as the single source of truth for both infrastructure and application configuration, and uses automated agents to continuously ensure the running system matches what Git says it should look like.
+**GitOps** fixes this with one rule: Git is the **single source of truth**. If it isn't in Git, it shouldn't be in the cluster. A program called an agent checks this all the time and corrects any difference.
 
-The term "GitOps" was coined by Weaveworks (the company behind the Flux tool) in 2017. Today the four core principles are maintained by the **OpenGitOps** project under the CNCF:
+Weaveworks came up with the name in 2017. Today the **OpenGitOps** project (part of the CNCF) maintains the four principles:
 
-**Declarative** — the entire system is described declaratively. You don't write scripts that say "if this resource doesn't exist, create it; if it exists but is wrong, update it." You write declarations that say "this resource should look like this." The tool figures out how to make reality match your declaration. Kubernetes manifests, Helm charts, and Terraform files are all declarative. Shell scripts with imperative kubectl commands are not GitOps.
+**Declarative** — you describe the result you want ("there should be 5 copies of this app"), not the steps to get there. Kubernetes YAML, Helm charts, and Terraform files all work this way.
 
-**Versioned and Immutable** — the desired state is stored in Git, which keeps a complete version history. On a protected branch (where force-pushes are blocked), you cannot go back and change what was deployed at 2pm last Tuesday — that commit stays in history. Every change is a new commit. This gives you a complete, tamper-evident history of every change to your system. Who changed what, when, why (from the commit message), and what it changed from (the diff). This is the audit trail that compliance teams dream of and on-call engineers need during incidents.
+**Versioned and immutable** — everything is in Git, and history isn't rewritten. You can always see who changed what, when, and why. That's great for audits, and even better at 2am when you need to know what just changed.
 
-**Pulled automatically** — the desired state is automatically applied to the system by an agent running inside the system, not pushed from outside. This is the pull model. An agent (ArgoCD, Flux) running in your Kubernetes cluster watches your Git repository. When it detects a difference between what Git says should exist and what actually exists in the cluster, it automatically reconciles — applying the Git state to the cluster. This is different from CI/CD pipelines that push changes from outside the cluster, which requires the external system to have cluster credentials.
+**Pulled automatically** — an agent **inside** the cluster fetches changes from Git. Nothing from outside pushes into the cluster, so your CI system doesn't need cluster passwords.
 
-**Continuously reconciled** — the agent doesn't just apply changes once when you push to Git. It continuously watches both Git and the cluster, ensuring they stay in sync. If someone manually changes a resource in the cluster (a common problem in conventional setups), the agent detects the drift and reverts it back to the Git-declared state. The cluster is self-healing — any unauthorized or accidental modification is automatically corrected.
+**Continuously reconciled** — the agent never stops checking. If someone changes something by hand, the agent sees the difference and can change it back.
 
-The practical implications of these principles working together: your Git repository is always an accurate representation of what's running in production. Deploying a new version of an application is as simple as updating a value in a YAML file and pushing to Git. Recovering from a disaster is as simple as pointing a new cluster at the same Git repository. Security is improved because cluster credentials don't need to leave the cluster — the agent has them internally. And your entire deployment history is your Git history.
+What do you get from this? To deploy, you change a line in a YAML file. To recover from a disaster, you point a new cluster at the same repository. And your Git history is your deployment history.
 
-GitOps doesn't eliminate CI/CD — it changes where the CD part happens. CI (build, test, push image) remains a traditional push-based pipeline. CD moves to the pull-based GitOps model where an agent reconciles cluster state with Git state continuously, rather than a pipeline pushing changes to the cluster.
+CI/CD doesn't go away. CI still builds, tests, and pushes the image. Only the last step changes: instead of CI pushing to the cluster, the agent pulls from Git.
 
 | | Push-based CD (traditional) | Pull-based CD (GitOps) |
 |---|---|---|
@@ -66,13 +66,15 @@ The two most popular GitOps agents are **Argo CD** and **Flux**, both CNCF gradu
 
 ## 2. Declarative Infrastructure & Deployments
 
-Declarative is a word thrown around a lot in modern infrastructure conversations, and it's worth being precise about what it means and why it matters so much to GitOps.
+> **In short:** say what you want, not how to do it. Then it's safe to apply the same file again and again.
 
-**Declarative** means describing the desired end state without specifying the steps to get there. You say what you want, not how to achieve it.
+You met this idea on the Terraform page. Here's how it looks in Kubernetes.
 
-**Imperative** means specifying a sequence of steps to execute. You say what to do, step by step.
+**Declarative** means describing the end result.
 
-A concrete comparison. You want a Kubernetes Deployment with 5 replicas running nginx:
+**Imperative** means giving the steps one by one.
+
+Say you want 5 copies of nginx.
 
 Imperative approach:
 ```bash
@@ -103,43 +105,41 @@ spec:
 
 Applied with `kubectl apply -f deployment.yaml`.
 
-The superficial difference looks minor. The practical difference is enormous.
+They look similar, but they behave very differently:
 
-**Run the imperative commands twice** and you'll try to create a deployment that already exists, fail on the create, and possibly misconfigure the scale. The commands are not idempotent — running them multiple times produces different behavior than running them once.
+**Run the commands twice** and the first one fails, because the deployment already exists.
 
-**Apply the declarative manifest twice** and nothing happens the second time — Kubernetes sees the desired state matches actual state and makes no changes. Declarative specifications are idempotent by nature.
+**Apply the file twice** and nothing happens the second time, because everything already matches. This is called being **idempotent**: safe to repeat.
 
-**Change the imperative commands** to update the deployment — you need to write new commands that account for the current state. If the current replica count is 5 and you want 3, you run a scale command. If you don't know the current state, you can't write the right commands.
+**To change something with commands**, you first need to know how things are now.
 
-**Change the declarative manifest** to update the deployment — you change `replicas: 5` to `replicas: 3` in the YAML file and apply it. You don't need to know the current state. You just declare what you want.
+**To change something with the file**, you edit `replicas: 5` to `replicas: 3` and apply it. You don't need to know what's there today.
 
-**Drift detection with declarative** — because you've declared the desired state explicitly, any deviation from that state is detectable. If someone manually scales the deployment to 7 replicas, a tool watching the manifest can detect "actual state (7 replicas) differs from desired state (5 replicas)" and automatically correct it. With imperative scripts, there's no declared desired state to compare against.
+**Mistakes become visible** — if someone scales the app to 7 by hand, a tool can compare it with the file and see that it should be 5. With commands, there's nothing to compare with.
 
-**Self-documentation** — a declarative manifest is complete documentation of the resource's configuration. Reading the YAML file tells you exactly what the resource looks like. Imperative scripts tell you what commands were run, not what state was produced.
+**The file is the documentation** — it shows exactly what should exist. A list of old commands doesn't.
 
-In GitOps, everything must be declarative because the entire model depends on Git containing the complete desired state of the system. If parts of your system are configured imperatively (someone ran kubectl commands that aren't captured anywhere), GitOps can't manage those parts — it doesn't know what they should look like.
-
-This is why Kubernetes YAML manifests, Helm charts, and Kustomize overlays are the building blocks of GitOps. They're all declarative specifications of desired state that GitOps agents can compare against actual state and reconcile when they differ.
+GitOps only works if **everything** is declared in Git. Anything someone set up by hand is invisible to it.
 
 ---
 
 ## 3. ArgoCD Architecture
 
-ArgoCD is the most widely adopted GitOps operator for Kubernetes. It runs inside your Kubernetes cluster, watches one or more Git repositories, and continuously ensures your cluster matches the state declared in those repositories. Understanding ArgoCD's architecture helps you configure it correctly, troubleshoot problems, and understand why it makes the design choices it does.
+> **In short:** Argo CD has three main parts: one reads Git, one compares Git with the cluster, and one gives you the web page and API.
 
-ArgoCD is itself a set of Kubernetes deployments and services. When you install ArgoCD (typically via a Helm chart or the official install manifest), it creates a namespace with several components, each responsible for a distinct piece of the GitOps workflow.
+Argo CD runs inside your cluster, watches your Git repositories, and keeps the cluster matching them. Knowing its parts helps a lot when something goes wrong.
 
-**API Server** is ArgoCD's control plane. It exposes a REST API and gRPC API that the ArgoCD UI, the ArgoCD CLI, and other tools use to interact with ArgoCD. It handles authentication (integrated with OIDC/SSO, Dex for identity federation), authorization (RBAC policies controlling who can sync which applications), and CRUD operations on Application and AppProject objects. The API server is the only ArgoCD component that has an external-facing service — everything else communicates internally.
+**API Server** is the front door. The web UI and the `argocd` command talk to it. It handles login and decides who may do what.
 
-**Repository Server** is responsible for cloning Git repositories and rendering Kubernetes manifests. When ArgoCD needs to know what a Git repository declares for an application, the Repository Server clones the repo (or uses a local cache), runs whatever rendering tool is needed (plain YAML, Helm template, Kustomize build, Jsonnet), and returns the resulting Kubernetes manifests. The Repository Server is stateless — it doesn't store anything permanently — but it caches repository contents to avoid re-cloning on every reconciliation cycle.
+**Repository Server** reads Git. It downloads the repository and turns your Helm chart or Kustomize files into plain Kubernetes YAML. It keeps a cache, so it doesn't have to download everything each time.
 
-**Application Controller** is the heart of ArgoCD. It's a Kubernetes controller (implementing the standard controller reconciliation loop pattern) that watches Application objects. For each Application, it periodically compares the desired state (what the Repository Server rendered from Git) against the live state (what the Kubernetes API says currently exists). If they differ and auto-sync is enabled, it applies the Git state to the cluster. If they're in sync, it does nothing. If auto-sync is disabled, it reports the drift for a human to address. The Application Controller runs in-cluster and uses the cluster's own service account to apply changes, which means cluster credentials never need to leave the cluster.
+**Application Controller** is the heart. It keeps comparing what Git says with what's really in the cluster. If they differ, it either fixes the cluster (when auto-sync is on) or shows you the difference (when it's off).
 
-**Dex** is an embedded OpenID Connect identity provider. It federates authentication from external providers (GitHub, Google, LDAP, SAML) so ArgoCD users can log in with their existing organizational credentials rather than ArgoCD-specific accounts. Dex is optional but standard in enterprise setups.
+**Dex** handles company logins (GitHub, Google, LDAP, SAML), so people don't need a separate Argo CD password. It's optional.
 
-**Redis** provides caching for the Application Controller. Rather than re-rendering the complete Git state on every reconciliation loop, ArgoCD caches rendered manifests in Redis. When the repository hasn't changed (most reconciliation cycles), the cached result is used. This dramatically reduces Git API calls and Repository Server load.
+**Redis** is a cache that saves work, so Argo CD doesn't need to rebuild everything on every check.
 
-**The Application object** is ArgoCD's central custom resource. An Application tells ArgoCD: which Git repository to watch (and which path within it), which Kubernetes cluster and namespace to deploy to, which rendering tool to use (Helm, Kustomize, plain YAML), what sync policy to apply (manual or automatic), and what health checks to use.
+**The Application object** is what you write. It tells Argo CD: take **this folder** in **this repository** and put it in **this namespace** on **this cluster**.
 
 ```yaml
 apiVersion: argoproj.io/v1alpha1
@@ -181,17 +181,17 @@ spec:
         maxDuration: 3m
 ```
 
-**AppProject** scopes what a group of Applications can deploy to. An AppProject can restrict which source repositories are allowed, which destination clusters and namespaces are allowed, which Kubernetes resource types can be deployed, and which teams can manage applications in the project. This is the multi-tenancy mechanism — the ML platform team's AppProject allows deploying to ML namespaces from ML repositories, while the data engineering team's AppProject scopes them to data namespaces from data repositories. Neither can accidentally (or intentionally) deploy to the other's territory.
+**AppProject** sets the limits for a group of Applications: which repositories they may use, and which clusters and namespaces they may deploy to. For example, the ML team can deploy only to ML namespaces, and the data team only to data namespaces. Neither can touch the other's work by accident.
 
 ---
 
 ## 4. Helm Chart Fundamentals
 
-Helm is the package manager for Kubernetes. Just as `pip install` installs a Python package with all its dependencies configured correctly, `helm install` deploys a Kubernetes application with all its resources configured correctly for your specific needs.
+> **In short:** Helm is like `pip` for Kubernetes. A chart is a package of YAML templates, and `values.yaml` fills in the blanks.
 
-The motivation for Helm is that real Kubernetes applications are not a single YAML file. A complete deployment typically needs: a Deployment, a Service, a ConfigMap, a Secret, an Ingress, an HPA, ServiceMonitor for Prometheus, RBAC roles and bindings, and possibly a PersistentVolumeClaim. That's 8+ separate YAML files, all needing consistent naming, labels, and configuration. Copying and modifying these files for each application or each environment is tedious, error-prone, and produces unmaintainable duplicated YAML.
+A real app on Kubernetes needs many YAML files: a Deployment, a Service, a ConfigMap, an Ingress, an autoscaler, and more. Copying and editing all of them for every app and every environment is slow, and mistakes creep in.
 
-Helm introduces templating — you write YAML with placeholders, and Helm fills in the values when installing. The template files, their default values, and metadata are packaged together into a Chart.
+With Helm, you write the YAML once with **placeholders**, and Helm fills in the values. The templates and their default values together are called a **chart**.
 
 **Chart structure:**
 
@@ -299,8 +299,10 @@ spec:
           value: {{ .Values.modelConfig.batchSize | quote }}
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
-        {{- if .Values.monitoring.enabled }}
         ports:
+        - name: http
+          containerPort: {{ .Values.service.targetPort }}
+        {{- if .Values.monitoring.enabled }}
         - name: metrics
           containerPort: {{ .Values.monitoring.port }}
         {{- end }}
@@ -327,7 +329,7 @@ helm upgrade my-model-server ./model-server \
 # Preview what would be deployed without actually deploying
 helm template my-model-server ./model-server --values values-production.yaml
 
-# Rollback to previous release version
+# Go back to revision 1 (leave out the number to go back one step)
 helm rollback my-model-server 1
 
 # Uninstall all resources for a release
@@ -337,13 +339,15 @@ helm uninstall my-model-server
 helm list --namespace ml-production
 ```
 
-Helm maintains release history — every install and upgrade is recorded. This history enables rollback and provides an audit trail within the Helm ecosystem, though for GitOps the Git history is the authoritative record.
+Helm remembers every install and upgrade, and that's what makes `helm rollback` possible. With GitOps, though, the official history is the one in Git.
 
 ---
 
 ## 5. Helm Templating & Values Management
 
-Helm templating is Go's template language applied to YAML, and mastering it is what separates functional Helm charts from excellent ones. The values management strategy — how you organize and override values across environments — determines how maintainable your Helm-based GitOps configuration is.
+> **In short:** `{{ ... }}` marks a blank that Helm fills in. Keep one file of defaults, plus a small file per environment with only the differences.
+
+Helm uses the template language from Go. You only need a few pieces to read most charts.
 
 **Go template basics for Helm:**
 
@@ -353,7 +357,7 @@ Helm templating is Go's template language applied to YAML, and mastering it is w
 
 `{{ .Chart.Name }}` and `{{ .Chart.Version }}` — metadata from Chart.yaml.
 
-`{{- ... -}}` — the `-` trims whitespace before or after the action, preventing blank lines in output.
+`{{- ... -}}` — the `-` trims spaces and line breaks around it, so you don't get blank lines in the result.
 
 `{{ if .Values.feature.enabled }}...{{ end }}` — conditional rendering. Resources or blocks can be conditionally included.
 
@@ -383,11 +387,17 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
+
+{{/* The two labels used to match Pods to this app (they must never change) */}}
+{{- define "model-server.selectorLabels" -}}
+app.kubernetes.io/name: {{ .Chart.Name }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
 ```
 
 These named templates are called with `{{ include "model-server.fullname" . }}` throughout your templates, ensuring consistent naming without repetition.
 
-**Values management across environments** is where many teams struggle. The wrong approach is having separate complete values files for each environment, duplicating 95% of content. The right approach is layering — a base values.yaml with sensible defaults, and per-environment override files with only what differs.
+**Values for several environments** — a common mistake is a full copy of the values file for each environment, where 95% is the same. Instead, keep the defaults in one file, and put only the **differences** in a small file per environment.
 
 ```yaml
 # values.yaml (base defaults - committed to chart)
@@ -425,7 +435,7 @@ autoscaling:
   maxReplicas: 50
 ```
 
-With this structure, deploying to production means merging: base values.yaml (provides everything not overridden) + values-production.yaml (overrides environment-specific settings) + deploy-time `--set` flags (provides dynamic values like the specific image tag from the CI pipeline).
+For production, Helm combines three layers, and later ones win: the defaults in `values.yaml`, then `values-production.yaml`, then any `--set` flags (often the image tag from CI).
 
 **Schema validation** for Helm values using `values.schema.json` prevents misconfiguration:
 
@@ -455,16 +465,16 @@ With this structure, deploying to production means merging: base values.yaml (pr
 }
 ```
 
-If a values file provides `image.tag: "latest"` instead of a proper version tag, Helm validates against this schema and rejects the deployment before it reaches the cluster.
+Now a tag like `latest` is rejected before anything reaches the cluster. (That includes the `latest` default above, so every deploy must name a real version. That's exactly what we want.)
 
-**Helm hooks** execute jobs at specific points in the release lifecycle. Pre-install hooks run jobs before resources are created (database migrations, secret provisioning). Post-install hooks run after resources are ready (smoke tests, notifications). Pre-upgrade and post-upgrade hooks handle the same for upgrades. A database migration hook ensures schema changes happen before the new application version starts:
+**Helm hooks** run a Job at a certain moment, such as before an install or after an upgrade. A typical use is updating the database **before** the new version of the app starts:
 
 ```yaml
 # templates/migrate-job.yaml
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ include "app.fullname" . }}-migrate
+  name: {{ include "model-server.fullname" . }}-migrate
   annotations:
     "helm.sh/hook": pre-upgrade
     "helm.sh/hook-weight": "-5"
@@ -474,7 +484,7 @@ spec:
     spec:
       containers:
       - name: migrate
-        image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
         command: ["python", "manage.py", "migrate"]
       restartPolicy: Never
 ```
@@ -483,9 +493,11 @@ spec:
 
 ## 6. Kustomize Basics
 
-Kustomize is an alternative to Helm for Kubernetes manifest management. Where Helm uses templating (inserting values into placeholders in template files), Kustomize uses overlays (starting with base YAML files and applying structured patches on top). Neither approach is universally better — they have different strengths and are appropriate for different use cases.
+> **In short:** Kustomize has no placeholders. You keep normal YAML as a base and add small changes on top for each environment.
 
-The Kustomize philosophy: base Kubernetes YAML files should be valid, complete YAML that can be applied directly. Customizations for different environments are applied as separate patches, not by inserting variables into templates. This means base configurations are human-readable and runnable without Kustomize, while templated Helm charts are unreadable without rendering.
+Kustomize is the main alternative to Helm. Helm fills in blanks. Kustomize takes complete YAML files and lays changes over them, like a transparent sheet with corrections on top of a printed page. Neither is always better.
+
+Because the base files are normal YAML, you can read them and apply them directly. A Helm template only makes sense after Helm has filled it in.
 
 **Kustomize structure:**
 
@@ -586,9 +598,9 @@ You can see the final result before deploying with `kubectl kustomize overlays/p
 
 > **Note on `namePrefix`:** the overlay adds the prefix `prod-`, so the final Deployment is called `prod-model-server`. Patches still target the **original** name (`model-server`), because Kustomize applies patches before it renames.
 
-**Strategic merge patches** (like the above) understand Kubernetes semantics — they merge lists intelligently. A patch adding a container to a pod's container list adds it alongside existing containers, rather than replacing all containers with just the patched one. This is more intelligent than a simple text merge.
+**Strategic merge patches** (like the one above) understand Kubernetes. If your patch names a container that already exists, Kustomize changes that container. If the name is new, it adds a container next to the others.
 
-**JSON patches** offer surgical precision for specific field modifications:
+**JSON patches** change one exact spot in the file:
 ```yaml
 patches:
 - target:
@@ -605,7 +617,7 @@ patches:
         value: production
 ```
 
-**When to use Kustomize vs Helm** — Kustomize is excellent when: you want valid base YAML that can be applied directly, your customizations are structural changes to existing resources (adding labels, changing replicas, overriding images), you prefer composition over templating, or you're working primarily with Kubernetes-native resources. Helm is better when: you're packaging applications for others to install (Helm's distribution model via chart repositories is much better than Kustomize's), you need conditional logic and loops in your configuration, or you're installing complex third-party software where Helm charts are already maintained by the project.
+**Which one should you use?** Choose Kustomize for your own apps when you want simple, readable YAML with small differences per environment. Choose Helm when you package an app for others, when you need conditions and loops, or when you install third-party software that already has a chart.
 
 | | Helm | Kustomize |
 |---|---|---|
@@ -615,24 +627,26 @@ patches:
 | **Packaging and sharing** | Excellent (chart repos, OCI registries) | Limited |
 | **Best for** | Third-party software, apps you distribute | Your own apps across environments |
 
-Many teams use both — Helm for third-party applications (install cert-manager, ingress-nginx, Prometheus using their official Helm charts) and Kustomize for their own application deployments (cleaner, no templating complexity, valid base YAML).
+Many teams use both: Helm for third-party tools (cert-manager, Prometheus) and Kustomize for their own apps.
 
 ---
 
 ## 7. Application Deployment via GitOps
 
-GitOps-based application deployment is the practical workflow that ties together Git, ArgoCD, Helm/Kustomize, and your CI/CD pipeline into a complete delivery system. Understanding this end-to-end workflow — from a developer pushing code to a change running in production — is what makes GitOps concrete and operational rather than theoretical.
+> **In short:** CI builds the image and writes the new version into Git. Argo CD sees the change and deploys it. CI never touches the cluster.
 
-The workflow has two distinct phases: the CI phase (producing a validated artifact) and the CD phase (deploying that artifact declaratively).
+Let's follow one change from a developer's laptop to production.
 
-**The CI phase** (traditional push-based pipeline):
+There are two halves: CI makes the image, and CD deploys it.
+
+**The CI half:**
 1. Developer pushes code to a feature branch
 2. CI pipeline triggers: build, test, lint, security scan
 3. If all checks pass, Docker image is built and pushed to registry with a unique tag (commit SHA or semantic version)
 4. The pipeline does NOT deploy directly to Kubernetes
 5. Instead, it updates the GitOps repository with the new image tag
 
-**The GitOps repository update** is the critical handoff step. The CI pipeline commits a change to the GitOps repository that changes the image tag from the old version to the new one:
+**The handoff** is the key step. CI changes one line in the GitOps repository, the image tag:
 
 ```bash
 # In CI pipeline, after pushing new image
@@ -662,7 +676,7 @@ Build: ${GITHUB_RUN_ID}"
 git push
 ```
 
-**The CD phase** (pull-based GitOps):
+**The CD half:**
 1. ArgoCD watches the GitOps repository and detects the commit
 2. ArgoCD renders the Helm chart or Kustomize overlay with the new values
 3. ArgoCD compares rendered output against the cluster's current state
@@ -698,25 +712,24 @@ spec:
     - CreateNamespace=true
 ```
 
-**Separating application and GitOps repositories** is a critical design decision. Some teams put Helm charts and GitOps configuration in the same repository as application code. This creates coupling — every code change triggers potential GitOps changes, and the repository history mixes application and deployment concerns. Better practice:
+**Use two repositories.** If app code and deployment settings share one repository, every code change gets mixed up with deployment history. So it's better to split them:
 
-Application repository — application code, Dockerfile, CI pipeline. Produces Docker images.
+- **Application repository:** the code, the Dockerfile, and the CI pipeline. It produces images.
+- **GitOps repository** (also called the config repo): the Helm charts, Kustomize files, and settings for each environment. Argo CD reads it, and CI updates the image tag in it.
 
-GitOps repository (sometimes called config repo or manifests repo) — Helm charts, Kustomize overlays, environment-specific values. Consumed by ArgoCD. Only deployment-related changes. The CI pipeline from the application repo commits here to trigger deployments.
-
-This separation means: reading the GitOps repository gives you a complete picture of what's deployed where. Changing deployment configuration doesn't require going through application CI. Access control can be different — more engineers have write access to the application repo, fewer (or automated systems only) update deployment tags.
+Now one repository shows you everything that's deployed, and you can give fewer people write access to it.
 
 ---
 
 ## 8. Automated Sync & Self-Healing
 
-Automated sync and self-healing are what transform ArgoCD from a deployment tool into a continuous reconciliation system. Without these features, ArgoCD is just a more auditable way to run `kubectl apply`. With them, it becomes a system that actively maintains declared state against the real world.
+> **In short:** auto-sync deploys changes from Git by itself. Self-heal undoes changes someone made by hand. Prune deletes what you removed from Git.
 
-**Automated sync** means ArgoCD automatically applies Git changes to the cluster without requiring human action. When you push a commit to the GitOps repository, ArgoCD detects the change within a few minutes (based on polling interval, typically 3 minutes, or immediately via webhook) and automatically syncs the application.
+**Automated sync** means that when you push to Git, Argo CD deploys it without anyone clicking a button. It checks Git about every 3 minutes, or right away if you set up a webhook.
 
-Without automated sync, ArgoCD operates in manual mode — it detects drift and shows it in the UI, but a human must click "Sync" to apply it. Some teams use manual mode for production so a human presses the button for every deployment. Many other teams keep automated sync on in production too, and put the human approval **earlier**, at the pull request that changes the production config (see Environment Promotion below). Either way, there is a human checkpoint before production changes.
+Without it, Argo CD only shows you the difference and waits for someone to press "Sync". Some teams like that for production. Many others keep auto-sync on everywhere and put the human check **earlier**, on the pull request (see Environment Promotion below). Either way, a person approves production changes.
 
-Configuring automated sync with important safeguards:
+A safe configuration looks like this:
 
 ```yaml
 syncPolicy:
@@ -736,25 +749,25 @@ syncPolicy:
       maxDuration: 3m    # Maximum wait between retries: 3 minutes
 ```
 
-**Prune** is a critical setting that requires careful consideration. When you remove a resource from your GitOps repository (delete a Deployment YAML, remove a Service from your Helm chart), what should happen to the resource that already exists in the cluster? Without `prune: true`, the resource stays running indefinitely — ghost resources accumulate in your cluster that are no longer managed but continue consuming resources. With `prune: true`, ArgoCD deletes resources that exist in the cluster but are no longer declared in Git. This is the correct behavior for production but can be dangerous if misconfigured — a rendering error that produces empty output could delete all your resources if `allowEmpty: false` isn't set.
+**Prune** answers a simple question: if you delete a file from Git, should Argo CD delete the thing it created? Without prune, old resources stay in the cluster forever and cost money. With prune, they're removed. It's usually what you want, but keep `allowEmpty: false`, so a rendering error can't wipe out everything.
 
-**Self-healing** is what makes GitOps's immutability property real. Without self-healing, someone with kubectl access can change a resource in the cluster, and it stays changed until the next explicit sync. With self-healing, ArgoCD detects any drift from the Git-declared state and automatically reverts it, typically within a few minutes.
+**Self-heal** undoes manual changes. If someone edits something with `kubectl`, Argo CD puts it back to what Git says, usually within seconds.
 
-This is one of GitOps's most powerful security properties. An attacker who gains kubectl access to your production cluster and modifies a deployment to run their code will find their changes reverted within the next reconciliation cycle. This doesn't make cluster access less important to protect, but it dramatically reduces the window of impact from unauthorized changes.
+This helps with security too: if an attacker changes a Deployment, the change is quickly undone. It isn't full protection (someone with that much access can do other harm), but it makes quiet changes much harder.
 
-**Webhook configuration** for immediate sync instead of polling:
+**Webhooks: faster than waiting.**
 
-Rather than ArgoCD polling Git every 3 minutes, configure your Git provider to send a webhook notification to ArgoCD when code is pushed. ArgoCD receives the webhook, immediately fetches the latest state, and triggers a sync. This reduces the time from git push to deployment start from 3 minutes to seconds.
+Instead of checking every 3 minutes, Argo CD can be told right away. Your Git provider sends it a message on every push, and deployment starts within seconds.
 
-In GitHub, add a webhook at `https://argocd-server/api/webhook` with a shared secret. ArgoCD validates the webhook signature and triggers refresh immediately on receiving it.
+In GitHub, add a webhook to `https://<your-argocd-address>/api/webhook` with a shared secret, so Argo CD can check that the message really comes from GitHub.
 
 ---
 
 ## 9. GitOps Repository Structure Design
 
-The structure of your GitOps repository is an architectural decision that affects how easily you can understand the current state of your systems, how quickly you can deploy to specific environments, how you manage permissions for different teams, and how you scale to many applications and environments. Getting this right early prevents painful restructuring later.
+> **In short:** organize the repository by environment or by app. Both work. Pick one early and stick to it.
 
-There is no single universally correct structure, but there are well-established patterns with known tradeoffs.
+The folder layout decides how easily people can find things and who may change what. Changing it later is painful, so think about it first.
 
 **Pattern 1: Environment-based top-level directories**
 
@@ -786,7 +799,7 @@ gitops-config/
     └── production.yaml
 ```
 
-This structure makes it easy to answer "what's deployed in production?" — look in `environments/production/`. To deploy a new version, update values in the specific environment directory. CODEOWNERS can restrict who can modify `environments/production/` to senior engineers or automated systems.
+The question "what's running in production?" is easy to answer: look in `environments/production/`. You can also use a CODEOWNERS file, so only certain people can approve changes there.
 
 **Pattern 2: Application-based top-level directories**
 
@@ -806,9 +819,9 @@ gitops-config/
     └── ...
 ```
 
-This structure makes it easy to see all environments for a specific application in one place. Better for teams organized around services rather than environments.
+Here you see all environments of one app side by side. This suits teams that each own a few services.
 
-**App of Apps pattern** — managing dozens of ArgoCD Application objects manually doesn't scale. The App of Apps pattern uses a parent Application that manages child Application objects, enabling you to define your entire application portfolio declaratively:
+**App of Apps** — with dozens of apps, you don't want to create each Application by hand. So you create one parent Application whose only job is to manage the others:
 
 ```yaml
 # apps/production.yaml - Parent Application
@@ -839,9 +852,9 @@ argocd-apps/production/
 └── monitoring.yaml         # ArgoCD Application for monitoring stack
 ```
 
-When you add a new application, you add a new Application manifest to this directory. The parent App of Apps picks it up and creates the child Application automatically. Your entire production application portfolio is declaratively defined and version-controlled.
+To add an app, add one file to this folder. The parent finds it and creates it.
 
-**ApplicationSets** extend this further with templating for Applications. Instead of writing 10 similar Application manifests for 10 environments or clusters, write one ApplicationSet template:
+**ApplicationSets** go one step further. If you need nearly the same Application for several environments or clusters, write one template and a list:
 
 ```yaml
 apiVersion: argoproj.io/v1alpha1
@@ -886,15 +899,17 @@ spec:
         namespace: '{{namespace}}'
 ```
 
-One ApplicationSet generates three Applications. Adding a new environment means adding one entry to the generators list.
+This makes three Applications. For a new environment, add one entry to the list.
 
 ---
 
 ## 10. Environment Promotion Strategy
 
-Promotion is the process of moving a change from one environment to the next — from development to staging to production. In GitOps, promotion means updating the GitOps repository's environment-specific configuration to reflect the new version. The strategy for how this happens determines your deployment velocity, safety, and auditability.
+> **In short:** promoting means copying a version number from one environment's file to the next, after it has proved itself.
 
-**Manual promotion via pull request** is the safest and most auditable approach for production changes. The process: automated or human creates a pull request that updates the production environment's image tag or configuration, designated reviewers (senior engineers, team leads) review the PR and the changes it represents, the PR is merged after approval, ArgoCD detects the merge and deploys automatically. Every production change has a PR record with reviewer names, timestamps, and discussion.
+Promotion moves a change from development to staging to production. With GitOps, that's just a change in Git.
+
+**For production, use a pull request.** Someone (or a script) opens a pull request that changes the version. A teammate reviews and merges it, and Argo CD deploys it. You automatically have a record of who approved what, and when.
 
 ```bash
 # Promotion script: promote staging to production
@@ -921,7 +936,7 @@ gh pr create \
     --body "Automated promotion. Review metrics dashboard before approving."
 ```
 
-**Automated promotion** is used for development environments and can be used for staging with appropriate validation gates. After CI builds and tests pass, the pipeline automatically updates the next environment:
+**For development and staging, automate it.** After the tests pass, the pipeline updates the next environment by itself:
 
 ```yaml
 # GitHub Actions: Auto-promote to staging after dev validation
@@ -938,7 +953,7 @@ gh pr create \
     git push
 ```
 
-**Progressive promotion with validation gates** — sophisticated promotion pipelines include automated validation before advancing to the next environment:
+**Putting the steps together** — a full path to production often looks like this:
 
 ```
 CI passes → Deploy to dev (automated)
@@ -960,9 +975,9 @@ Production canary metrics check (automated, 30min)
 Full production rollout (automated if metrics pass)
 ```
 
-Each gate serves a purpose. Integration tests catch correctness issues. Soak periods catch memory leaks and gradual degradation that only appear over time. Human approval adds judgment for risk assessment. Canary metrics provide real-world validation on a subset of production traffic before full exposure.
+Each step catches something different. Tests find wrong behavior. Running for a day or two in staging (a "soak") finds slow problems like memory leaks. A person judges the risk. And the canary shows how it does with a few real users.
 
-**Version tracking across environments** — it's valuable to be able to see at a glance what version is in each environment. A simple approach is a dashboard script or a GitHub Actions job that reads each environment's values.yaml and reports:
+**See all versions at once** — a tiny script can print which version runs where:
 
 ```bash
 #!/bin/bash
@@ -981,19 +996,15 @@ done
 
 ## 11. Drift Detection & Reconciliation
 
-Drift is the divergence between the desired state declared in Git and the actual state running in your cluster. It's an inevitability in any real system — manual interventions during incidents, partially applied changes, configuration changes made through cloud provider consoles, Kubernetes operators modifying resources, or simply bugs in the reconciliation process.
+> **In short:** drift means the cluster no longer matches Git. Argo CD notices it. You decide which differences are fine and which are not.
 
-**How drift occurs in practice:**
+Drift happens in every real system. The common causes:
+- **Emergency fixes.** At 2am, someone runs `kubectl edit` to stop an incident and forgets to put the change into Git.
+- **Controllers doing their job.** An autoscaler changes the number of replicas, or a certificate is renewed. That's fine, but it looks like a difference.
+- **Half-finished syncs.** A deploy failed in the middle.
+- **Changes made outside GitOps,** for example by a cluster administrator.
 
-On-call engineers making emergency changes — someone SSHes into a node or runs `kubectl edit` during an incident at 2am to fix a production problem. They forget to update the GitOps repository with their change. The fix stays in place, but Git doesn't know about it.
-
-Kubernetes operators and controllers modifying resources — a cluster autoscaler updates node group sizes, a certificate controller updates TLS certificates, an HPA changes replica counts. These are legitimate changes by authorized systems, but they create differences between Git state and cluster state.
-
-Partially applied changes — a sync that fails halfway through leaves the cluster in an intermediate state that matches neither the old Git state nor the new one.
-
-Namespace or cluster-level configurations made outside GitOps — cluster administrators make cluster-wide changes (new node taints, cluster-level RBAC) outside the GitOps process.
-
-**ArgoCD's drift detection** compares the live state of every managed resource against the desired state from Git. The comparison is performed by the Application Controller on each reconciliation cycle (default every 3 minutes, or triggered by webhooks). It uses a sophisticated diff algorithm that understands Kubernetes conventions — it ignores auto-generated fields like `creationTimestamp`, `generation`, `resourceVersion` that Kubernetes adds and that shouldn't be managed in Git.
+**How Argo CD finds it** — it regularly compares every resource with Git. It's smart enough to ignore fields that Kubernetes fills in by itself, such as `creationTimestamp`.
 
 **Sync status** in ArgoCD:
 - **Synced** — live state matches desired state completely
@@ -1006,7 +1017,7 @@ Namespace or cluster-level configurations made outside GitOps — cluster admini
 - **Degraded** — something is wrong (pod crash loops, insufficient replicas)
 - **Missing** — resources declared in Git don't exist in the cluster
 
-**Configuring what to ignore** — not all drift is undesirable. HPA changing replica counts is expected behavior, not unauthorized drift. ArgoCD's ignore differences configuration tells it which fields or resources to ignore during drift detection:
+**Ignoring expected differences** — if an autoscaler controls the replica count, that isn't a problem to fix. You can tell Argo CD to ignore certain fields:
 
 ```yaml
 spec:
@@ -1031,17 +1042,19 @@ spec:
     - /data
 ```
 
-**Manual drift correction** — when self-healing is disabled (appropriate for production with careful change management), the workflow for correcting drift is explicit. You detect the drift (ArgoCD shows OutOfSync), you investigate what changed and whether it was intentional, you either update the GitOps repository to match the manual change (if the manual change was correct and should persist) or you sync to revert the manual change to the Git state.
+**Fixing drift by hand** — if self-heal is off, you decide. Look at what changed and ask whether it was right. If yes, put it into Git. If no, press Sync to undo it.
 
-**Recording emergency changes** — when on-call engineers make emergency changes directly to the cluster, they should immediately (or as soon as the incident is resolved) either open a PR to update the GitOps repository to reflect the change, or document why the change was made and that it will be reverted. Some teams add labels to manually-modified resources during incidents (`incident/INC-1234`) as a reminder to reconcile after.
+**After an emergency change** — open a pull request with the same change as soon as the incident is over. Otherwise the next sync may quietly remove your fix. (With self-heal on, the fix is undone almost immediately, so you must pause auto-sync first.)
 
 ---
 
 ## 12. Secret Management in GitOps
 
-Secret management in GitOps is one of the hardest problems in the entire GitOps workflow. The fundamental tension: GitOps requires that the complete desired state of your system is in Git, but secrets (database passwords, API keys, TLS certificates) must never be committed to Git in plain text — Git repositories can be accessed by many people and potentially leaked.
+> **In short:** never put a plain password in Git. Store an encrypted version, or store a pointer to the real secret somewhere else.
 
-Several approaches address this, with different tradeoffs. (Where the secrets themselves should live, in tools like Vault or AWS Secrets Manager, is covered in Week 5's Security & Governance page.)
+Here's the problem: GitOps wants everything in Git, but secrets must not be in Git, because many people can read it. There are three common solutions.
+
+(Where the secrets themselves should live, in tools like Vault or AWS Secrets Manager, is covered in Week 5's Security & Governance page.)
 
 | Approach | What's in Git | Where the real secret lives | Best for |
 |---|---|---|---|
@@ -1049,7 +1062,7 @@ Several approaches address this, with different tradeoffs. (Where the secrets th
 | **External Secrets Operator** | A *reference* to the secret | An external secrets manager | Most production setups |
 | **SOPS** | YAML with encrypted values | Encrypted in Git; key in a cloud KMS | Teams that want secrets versioned alongside config |
 
-**Sealed Secrets** (Bitnami) encrypts secrets using a public key before committing them to Git. The corresponding private key lives only in the cluster. The SealedSecret controller decrypts SealedSecrets and creates regular Kubernetes Secrets. Only the cluster with the matching private key can decrypt them.
+**Sealed Secrets** works like a mailbox. Anyone can drop a letter in (encrypt with the public key), but only the cluster has the key to open it. You commit the encrypted secret, and a controller in the cluster turns it back into a normal one.
 
 ```bash
 # Install sealed-secrets controller and kubeseal CLI
@@ -1085,11 +1098,11 @@ spec:
     type: Opaque
 ```
 
-The SealedSecret object can be committed to Git. ArgoCD deploys it to the cluster. The sealed-secrets controller decrypts it and creates a regular Kubernetes Secret. If someone reads the Git repository, they see the encrypted values — useless without the private key that only exists in the cluster.
+Someone who reads the repository sees only scrambled text.
 
-The limitation: if the cluster's private key is lost, all sealed secrets are unrecoverable. Key backup and rotation requires resealing all secrets.
+The weak point: if the cluster's private key is lost, you can't open any of your sealed secrets again. So back up that key somewhere safe.
 
-**External Secrets Operator (ESO)** is the most production-ready approach. Secrets live in an external secrets management system (AWS Secrets Manager, Vault, GCP Secret Manager, Azure Key Vault). The External Secrets Operator runs in Kubernetes, authenticates to the external secrets system, and creates Kubernetes Secrets from the external values. What gets committed to Git is the ExternalSecret object — a declarative reference to where the secret lives, not the secret value itself.
+**External Secrets Operator (ESO)** is the most common choice for production. The real secret stays in a secrets manager (AWS Secrets Manager, Vault, and so on). Git only contains a **pointer**: "get the password from there". ESO reads the pointer, fetches the value, and creates the Kubernetes Secret.
 
 ```yaml
 # This is safe to commit to Git - contains no secret values
@@ -1117,7 +1130,7 @@ spec:
       property: password
 ```
 
-The SecretStore configures how to authenticate to AWS Secrets Manager (typically via IRSA — IAM Roles for Service Accounts):
+A second object tells ESO how to log in to AWS (here with a service account that has an IAM role, so there's no stored key):
 
 ```yaml
 apiVersion: external-secrets.io/v1
@@ -1136,9 +1149,9 @@ spec:
             namespace: external-secrets
 ```
 
-ESO's advantages over Sealed Secrets: secrets are managed in a purpose-built system with audit logging, access control, rotation, and versioning. Rotating a secret means updating it in Secrets Manager — ESO automatically picks up the new value within the refresh interval. No re-sealing required. Secret access is audited at the secrets manager level.
+Why teams like it: to change a password, you update it in one place, and ESO picks it up within the refresh time. The secrets manager also logs who read what.
 
-**SOPS (Secrets OPerationS)** encrypts specific values within YAML files while keeping the structure readable:
+**SOPS** encrypts only the **values** in a YAML file, so you can still see its structure:
 
 ```yaml
 # Before encryption (not committed)
@@ -1155,15 +1168,17 @@ sops:
     - arn: arn:aws:kms:us-east-1:123456789:key/my-key
 ```
 
-SOPS integrates with ArgoCD through the KSOPS or HELM-SECRETS plugins, which decrypt secrets during the rendering phase.
+Argo CD needs a plugin (such as KSOPS or helm-secrets) to decrypt these files when it deploys.
 
 ---
 
 ## 13. Rollback Strategies in GitOps
 
-In GitOps, a rollback is just another git operation. Because Git is the source of truth and every state the system has ever been in is preserved in Git history, rolling back means pointing the system back to a previous Git state. This conceptual simplicity is one of GitOps's major operational advantages.
+> **In short:** to go back, undo the change in Git. Argo CD then puts the old version back.
 
-**Git revert** creates a new commit that undoes the changes of a previous commit, adding to history rather than rewriting it. This is the preferred production rollback method because it preserves audit trail — the deployment was made, it was found to be problematic, it was reverted, all events recorded:
+Every earlier state is still in the Git history, so a rollback is just one more commit.
+
+**`git revert`** is the best way. It adds a new commit that undoes the bad one, so the history shows the whole story:
 
 ```bash
 # Identify the commit that caused the problem
@@ -1181,9 +1196,9 @@ git push origin main
 # and syncs the cluster back to v2.1.0
 ```
 
-The revert commit in Git clearly shows: "model-server v2.2.0 was reverted because [reason from commit message]." This is valuable for post-incident reviews and compliance.
+This is useful later, when you review the incident.
 
-**Direct image tag update** for faster emergency rollback when speed matters more than pristine history:
+**Changing the tag directly** does the same thing and can be quicker when several commits have piled up:
 
 ```bash
 # Quickly update the image tag to the previous known-good version
@@ -1202,17 +1217,19 @@ Rolling back to last known good version
 git push
 ```
 
-**ArgoCD sync to previous revision** — ArgoCD can sync to a specific Git commit without you needing to do a git revert or push:
+**`argocd app rollback`** goes back without touching Git at all:
 
 ```bash
-# Rollback to a specific revision using ArgoCD CLI
-argocd app rollback model-server-production \
-    --revision d4e5f6g        # The commit SHA to roll back to
+# See the deployment history, with an ID for each entry
+argocd app history model-server-production
+
+# Go back to one of those IDs
+argocd app rollback model-server-production 14
 
 # Or in the ArgoCD UI: History and Rollback → select revision → Rollback
 ```
 
-This is the fastest rollback method — no Git operations required. Note that Argo CD only allows this when **automated sync is turned off** for the application (otherwise auto-sync would immediately put the newer version back). It also creates a drift state: the cluster is running what was in Git at commit d4e5f6g, but the current HEAD of Git has different content. ArgoCD shows OutOfSync against HEAD. You should follow up with a proper Git revert to bring Git back in line with what's running.
+It's fast, but it has two catches. It only works when **auto-sync is off** (otherwise Argo CD would put the new version straight back). And now the cluster no longer matches Git, so Argo CD shows OutOfSync. Follow up with a `git revert` so they match again.
 
 **Sync waves: stopping a bad sync early.**
 
@@ -1226,31 +1243,29 @@ metadata:
     argocd.argoproj.io/sync-wave: "-1"   # Lower numbers run earlier
 ```
 
-Sync waves **stop** a broken rollout, but they don't **roll back** on their own. For true automated rollback, use **Argo Rollouts** for progressive delivery (canary or blue-green, covered in Week 5's Advanced Deployment Strategies). Argo Rollouts watches metrics during the canary and automatically aborts and returns traffic to the old version if the metrics break thresholds, with no human intervention.
+Sync waves **stop** a bad deploy, but they don't undo it. For an automatic rollback, use **Argo Rollouts** (covered in Week 5's Advanced Deployment Strategies). It sends a little traffic to the new version, watches the metrics, and switches back by itself if they look bad.
 
-**Preventing rollback foot-guns** — some rollback scenarios require care. Rolling back to a version that used a different database schema requires ensuring the database is also compatible. Rolling back a model version in production while keeping the new feature store schema could cause serving errors if the old model doesn't understand the new feature format. GitOps rollback handles the Kubernetes state — it doesn't automatically handle dependent data systems. Document data dependencies in your promotion and rollback runbooks.
+**Be careful with data** — GitOps only rolls back what's in Kubernetes. If the new version changed the database, the old version may not understand it anymore. The same goes for a model and its features. Write down in your runbook what else must be rolled back.
 
 ---
 
 ## 14. Multi-Cluster Deployment Patterns
 
-Most production ML systems eventually span multiple Kubernetes clusters — separate clusters for different environments, different regions, different cloud providers, or different tenants. GitOps with multiple clusters adds complexity but also enables powerful deployment patterns.
+> **In short:** one Argo CD can manage many clusters. An ApplicationSet creates the same app in each of them, and you roll out one region at a time.
 
+Growing teams usually end up with more than one cluster.
 **Why multiple clusters:**
 
-Environment isolation — truly separating production from staging requires separate clusters, not just separate namespaces. A node failure in a shared cluster could take down both environments simultaneously.
+- **Separation:** if staging has its own cluster, a problem there can't take down production.
+- **Distance:** users in Asia get faster answers from a cluster in Asia.
+- **Several clouds:** sometimes required by law or by a customer.
+- **Smaller accidents:** a failed upgrade breaks one cluster, not all of them. (This is called limiting the **blast radius**.)
 
-Geographic distribution — serving users in Asia, Europe, and North America with acceptable latency requires clusters in multiple regions. Model serving for real-time predictions can't tolerate cross-continental network latency.
+**Managing them with Argo CD:**
 
-Cloud provider diversity — avoiding vendor lock-in or meeting specific regulatory requirements may require clusters in different clouds.
+You can run one Argo CD for all clusters (**hub and spoke**) or a separate one in each cluster.
 
-Blast radius limitation — a critical bug in an operator or a cluster upgrade gone wrong only affects one cluster, not everything.
-
-**ArgoCD multi-cluster management:**
-
-ArgoCD can manage multiple clusters from a single ArgoCD installation (hub-and-spoke model) or from multiple ArgoCD installations (one per cluster or per environment).
-
-In the hub-and-spoke model, one ArgoCD instance in a management cluster has credentials for all target clusters:
+With hub and spoke, one central Argo CD has access to all the others:
 
 ```yaml
 # ApplicationSet deploying to multiple clusters
@@ -1283,7 +1298,7 @@ spec:
           prune: true
 ```
 
-This ApplicationSet automatically creates Applications for every cluster with the `environment: production` label. When you add a new region cluster and label it appropriately, ArgoCD automatically starts managing it.
+Every cluster with the label `environment: production` gets the app. Add a new cluster with that label, and it's included automatically.
 
 **GitOps repository structure for multi-cluster:**
 
@@ -1313,7 +1328,7 @@ gitops-config/
     └── apps/
 ```
 
-**Progressive multi-cluster rollout** — when deploying a new model version globally, you don't want to update all regions simultaneously. A failure in one region during rollout should halt the rollout to remaining regions:
+**Roll out one region at a time** — don't update the whole world at once. If something goes wrong in the first region, stop there:
 
 ```
 Deploy to us-east-1 (primary region, ~10% of traffic)
@@ -1325,7 +1340,7 @@ Deploy to ap-southeast-1 (remaining traffic)
 Complete
 ```
 
-This requires tooling beyond standard ArgoCD — either custom deployment pipelines that update cluster-specific values files progressively, or Argo Rollouts with analysis templates that gate progression based on per-cluster metrics.
+Argo CD doesn't do this waiting on its own by default. Teams usually use a pipeline that updates one cluster's file at a time, or the "progressive syncs" feature of ApplicationSets. Argo Rollouts handles the gradual rollout **inside** each cluster.
 
 **Cluster registration in ArgoCD:**
 
@@ -1344,9 +1359,11 @@ argocd cluster add my-new-cluster-context \
 
 ## 15. Observability in GitOps Workflows
 
-Observability in GitOps means being able to answer questions about your deployment process itself — not just whether your applications are healthy, but whether your GitOps system is working correctly, what changes are being deployed, how long deployments take, and what's causing sync failures.
+> **In short:** watch your deployment system too. Are syncs failing? What changed just before the error rate went up?
 
-**ArgoCD metrics** — ArgoCD exposes Prometheus metrics that give deep insight into the GitOps system's operation:
+So far we've monitored apps. Here we monitor the thing that deploys them.
+
+**Argo CD metrics** — Argo CD gives Prometheus useful numbers:
 
 ```promql
 # Number of applications in each sync status
@@ -1355,31 +1372,27 @@ argocd_app_info{sync_status="OutOfSync"}  # Applications that have drifted
 # Application health status
 argocd_app_info{health_status="Degraded"}  # Applications with health problems
 
-# Sync operation duration - how long do deployments take?
-histogram_quantile(0.99, 
-    rate(argocd_app_sync_duration_seconds_bucket[1h])
-)
+# Average sync duration: how long do deployments take? (needs a recent Argo CD version)
+sum by (name) (rate(argocd_app_sync_duration_seconds_total[1h]))
+  / sum by (name) (rate(argocd_app_sync_total[1h]))
 
-# Repository reconciliation time
-rate(argocd_repo_pending_request_total[5m])
+# Requests waiting for the Repository Server (a growing number means it's overloaded)
+argocd_repo_pending_request_total
 
 # Number of sync operations over time (deployment frequency metric)
 rate(argocd_app_sync_total[1h])
 ```
 
-**DORA metrics through GitOps** — the four DORA (DevOps Research and Assessment) metrics measure software delivery performance:
+**DORA metrics** — four well-known numbers that show how well a team delivers software. GitOps makes them easy to collect:
 
-Deployment frequency is the rate of `argocd_app_sync_total` for production applications.
+| Metric | Question | Where to find it |
+|---|---|---|
+| **Deployment frequency** | How often do we deploy? | `argocd_app_sync_total` for production apps |
+| **Lead time for changes** | How long from code commit to production? | Commit time compared with sync finish time |
+| **Change failure rate** | How many deployments cause trouble? | Reverts and incidents ÷ all deployments |
+| **Time to restore service** | How fast do we recover? | From the first alert until it's healthy again |
 
-Lead time for changes is the time from commit to the GitOps repository until that commit is reflected in the cluster. Calculate by recording the commit timestamp in the deployment commit and comparing to the ArgoCD sync completion time.
-
-Change failure rate is the percentage of deployments that resulted in rollbacks or incidents. Track revert commits in the GitOps repository and incidents linked to deployments.
-
-Time to restore service is measured from the first failed sync or health degradation event to restoration.
-
-**Deployment audit trail** — every change to the GitOps repository creates a Git commit with author, timestamp, and message. Every ArgoCD sync operation is recorded in ArgoCD's operation history. Together, these create a complete audit trail: who committed what change when, and when that change was applied to which cluster.
-
-For compliance requirements (SOX, HIPAA, PCI-DSS), this audit trail is valuable. ArgoCD's operation logs, combined with Git commit history, provide tamper-evident records of every production change.
+**Audit trail** — Git shows who changed what and why. Argo CD's history shows when it reached each cluster. Together they answer almost every question an auditor will ask, including for standards like SOX, HIPAA, and PCI-DSS.
 
 **Alerting on GitOps health:**
 
@@ -1419,9 +1432,9 @@ groups:
 
 > **Why `increase(...)`?** `argocd_app_sync_total` is a **counter**: it only goes up and never resets on its own. Writing `argocd_app_sync_total{phase="Error"} > 0` would fire forever after the very first failure. `increase(...[10m]) > 0` fires only if a **new** failure happened in the last 10 minutes. (Counters and PromQL were introduced in Week 1's Observability page.)
 
-**GitOps dashboard** in Grafana — a dedicated dashboard for the GitOps layer shows: number of applications per health/sync status, deployment frequency over time, sync duration trends, recent sync operations and their outcomes, applications most frequently going OutOfSync (which might indicate unauthorized manual changes), and deployment timeline (which applications were deployed when, correlated with application metrics).
+**A Grafana dashboard for GitOps** should show: how many apps are in sync and healthy, how often you deploy, how long it takes, the latest deployments, and which apps drift most often (someone may be changing them by hand).
 
-**Notification integration** — ArgoCD's notification controller sends deployment events to Slack, PagerDuty, or email:
+**Notification integration** — ArgoCD's notification controller sends messages to Slack, PagerDuty, or email (the two alert templates are left out here to keep it short):
 
 ```yaml
 apiVersion: v1
@@ -1443,11 +1456,11 @@ data:
     message: |
       :white_check_mark: *Deployed {{ .app.metadata.name }}*
       Version: {{ .app.status.summary.images | join ", " }}
-      Commit: {{ .app.status.operationState.syncResult.revision | truncate 8 "" }}
+      Commit: {{ .app.status.operationState.syncResult.revision | trunc 8 }}
       Author: {{ (call .repo.GetCommitMetadata .app.status.operationState.syncResult.revision).Author }}
 ```
 
-**Correlating deployment events with application metrics** — in Grafana, add ArgoCD sync events as annotations on your application dashboards. When you see a latency spike at 14:23, you can immediately see that a deployment happened at 14:21, correlating the infrastructure event with the application impact. This is the GitOps-native equivalent of deployment markers on dashboards, and it works automatically because ArgoCD emits structured events that can be queried and annotated.
+**Show deployments on your app dashboards** — mark each deployment as a line on the graph in Grafana. If response times jump at 14:23 and there's a line at 14:21, you know where to look first.
 
 ---
 

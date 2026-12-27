@@ -28,6 +28,8 @@ Model train చేశాం, API గా pack చేశాం, training, deployme
 
 ## 1. Data Quality Validation Concepts {#1-data-quality-validation-concepts}
 
+> **ఒక్క మాటలో:** చెడ్డ data దేన్నీ crash చేయదు, model ని చప్పుడు లేకుండా తప్పుగా మారుస్తుంది. అందుకే code లాగే data ని కూడా వాడే ముందు test చేయండి.
+
 ML లో అన్నిటికంటే ముఖ్యమైన విషయం: **చెడ్డ data చప్పుడు లేకుండా చంపేస్తుంది.** App లో bug ఉంటే గట్టిగా crash అవుతుంది, వెంటనే తెలుస్తుంది. Data చెడ్డదైతే model నడుస్తూనే ఉంటుంది, జవాబులు ఇస్తూనే ఉంటుంది. తప్పు loans ఇచ్చాక, fraud జారిపోయాక, రోగికి తప్పు అంచనా వెళ్లాక తెలుస్తుంది.
 
 **Data quality validation** అంటే data ని వాడకముందే సమస్యలు వెతకడం. Factory లో సరుకు లోపలికి రాకముందే check చేసే quality team లాంటిది.
@@ -42,7 +44,7 @@ ML లో అన్నిటికంటే ముఖ్యమైన విష�
 
 **Freshness (పాతబడింది):** Data సరైనదే, కానీ పాతది. Feature పేరు "last 30 days purchases", కానీ pipeline ఆలస్యం వల్ల 45 రోజుల క్రితం data వాడుతున్నారు. నిన్నటి news paper చదివి ఈరోజు weather చెప్పినట్టు.
 
-**Uniqueness (duplicates):** Training data లో 30% మళ్లీ మళ్లీ వచ్చిన records అయితే, model వాటినే ఎక్కువసార్లు చదువుతుంది, వాటి వైపే మొగ్గుతుంది.
+**Uniqueness (duplicates):** ఒకే transaction training data లో మూడుసార్లు ఉంటే, model దాన్ని మూడుసార్లు చదువుతుంది, దానికి అవసరం కంటే ఎక్కువ ప్రాముఖ్యత ఇస్తుంది.
 
 **Referential integrity (లేనిదాన్ని చూపించడం):** Transaction లో ఉన్న user ID, users table లో అసలు లేదు. అంటే pipeline లో ఎక్కడో పెద్ద తప్పు జరిగింది.
 
@@ -51,6 +53,8 @@ ML లో అన్నిటికంటే ముఖ్యమైన విష�
 ---
 
 ## 2. Schema Validation {#2-schema-validation}
+
+> **ఒక్క మాటలో:** Schema అంటే మీ data గురించి రాసుకున్న ఒప్పందం: ఏ columns, ఏ types, ఏ values రావొచ్చు. ప్రతి కొత్త batch ని దీంతో పోల్చండి.
 
 Data quality లో మొదటి, పునాది లాంటి check. **Schema** అంటే data ఎలా ఉండాలో చెప్పే ఒప్పందం: ఏ columns, ఏ types, ఏవి తప్పనిసరి, ఏ values ఒప్పుకుంటాం.
 
@@ -80,7 +84,7 @@ transactions_schema = pa.DataFrameSchema({
 }, strict=True)   # strict: fail if unexpected extra columns appear
 
 df = pd.read_parquet("transactions.parquet")
-transactions_schema.validate(df)   # raises a clear error listing every problem
+transactions_schema.validate(df, lazy=True)   # lazy=True: list ALL problems, not just the first
 ```
 
 ముందు team ఎవరైనా `transaction_amount` ని `"$245.50"` లాంటి text గా మారిస్తే, data రాగానే అర్థమయ్యే error తో ఇక్కడే ఆగుతుంది. (ఒక్కో API request కి అయితే Week 2 లో చూసిన Pydantic models ఇదే పని చేస్తాయి.)
@@ -88,6 +92,8 @@ transactions_schema.validate(df)   # raises a clear error listing every problem
 ---
 
 ## 3. Data Drift Detection {#3-data-drift-detection}
+
+> **ఒక్క మాటలో:** Data drift అంటే model కి ఈరోజు వస్తున్న inputs, train అయినప్పటివాటిలా లేవు. Model మారలేదు, ప్రపంచం మారింది.
 
 Production లో models చెడిపోవడానికి అన్నిటికంటే మామూలు కారణాల్లో ఇది ఒకటి. Model code, weights ఏమీ మారలేదు. కానీ దానికి వచ్చే **inputs మారిపోయాయి**. Training లో చూసిన ప్రపంచం వేరు, ఇప్పటి ప్రపంచం వేరు.
 
@@ -121,6 +127,8 @@ Production లో దీన్ని రోజూ, వారానికి, ల
 
 ## 4. Concept Drift Fundamentals {#4-concept-drift-fundamentals}
 
+> **ఒక్క మాటలో:** Concept drift అంటే సరైన జవాబే మారింది. ఒకప్పుడు "safe" అన్న అదే input ఇప్పుడు "fraud". Model నేర్చుకున్నది పాతబడింది.
+
 ఇది data drift కంటే ప్రమాదకరం. Data drift లో **inputs** మారతాయి. Concept drift లో input కి, జవాబుకి మధ్య **సంబంధమే మారిపోతుంది**.
 
 తేడా ఇది: data drift లో model నేర్చుకున్న rules సరైనవే కావొచ్చు, కానీ కొత్త inputs మీద వాడుతున్నారు. Concept drift లో ఆ rules ఏ తప్పు అయిపోయాయి. ట్రాఫిక్ rules నేర్చుకుని, కొత్త road మీద నడపడం మొదటిది. Rules ఏ మారిపోవడం రెండోది.
@@ -141,6 +149,8 @@ Fraud example: model ఏళ్ల తరబడి నేర్చుకుంద
 ---
 
 ## 5. Great Expectations Framework {#5-great-expectations-framework}
+
+> **ఒక్క మాటలో:** మీ data rules ని Python లో రాయండి ("ఈ column ఎప్పుడూ ఖాళీగా ఉండకూడదు"). ప్రతి కొత్త batch ని library చూసుకుంటుంది.
 
 **Great Expectations** అంటే ML data pipelines లో data validation కి ఎక్కువమంది వాడే open-source Python library. పేరులోనే ఉంది: data ఎలా ఉండాలని **ఆశిస్తున్నారో** రాయండి, అది check చేస్తుంది.
 
@@ -163,6 +173,8 @@ Fraud example: model ఏళ్ల తరబడి నేర్చుకుంద
 ---
 
 ## 6. Feature Store Fundamentals {#6-feature-store-fundamentals}
+
+> **ఒక్క మాటలో:** Feature store అంటే రెడీగా ఉన్న features తో నిండిన common వంటగది అలమరా. Training అయినా, production అయినా, ప్రతి model అదే డబ్బాలోంచి తీసుకుంటుంది.
 
 **Feature store** అంటే features ని లెక్కించి, దాచి, అందించి, అందరితో పంచుకునే ఒకే చోటు.
 
@@ -231,6 +243,8 @@ online = store.get_online_features(features=features, entity_rows=[{"user_id": 1
 
 ## 7. Online vs Offline Feature Stores {#7-online-vs-offline-feature-stores}
 
+> **ఒక్క మాటలో:** Offline store అంటే library గోదాం: అన్నీ ఉంటాయి, కానీ slow. Online store అంటే మీ table మీద చీటీ: తాజా value మాత్రమే, కానీ వెంటనే.
+
 Feature store లోపల రెండు రకాల storage ఉంటాయి, రెండిటి పని వేరు:
 
 | | Offline store | Online store |
@@ -254,6 +268,8 @@ Bank పాత records room offline store. Cashier ముందున్న scre
 ---
 
 ## 8. Monitoring Model Performance in Production {#8-monitoring-model-performance-in-production}
+
+> **ఒక్క మాటలో:** Model "నడుస్తూ" ఉండి కూడా తప్పు చెప్పొచ్చు. అందుకే ఐదు చూడండి: servers, inputs, predictions, నిజంగా జరిగినది, business results.
 
 Deploy చేయడంతో పని అయిపోదు, అక్కడే మొదలవుతుంది. Model నిజ ప్రపంచంలో తన పని బాగా చేస్తోందా అని ఎప్పుడూ చూస్తూ ఉండాలి.
 
@@ -286,6 +302,8 @@ CPU, latency, errors, uptime చూడటం **అవసరమే, కానీ 
 ---
 
 ## 9. Logging ML Predictions {#9-logging-ml-predictions}
+
+> **ఒక్క మాటలో:** ప్రతి prediction ని దాని inputs, model version, ఒక ID తో save చేయండి. ఇది లేకపోతే తర్వాత debug, retrain, వివరణ ఏదీ కుదరదు.
 
 Model ఇచ్చిన **ప్రతి prediction ని** దాని inputs, వివరాలతో రాసి ఉంచడం. Monitoring, debugging, retraining, audit, చట్టాలు, అన్నీ దీని మీదే నిలబడతాయి.
 
@@ -325,6 +343,8 @@ Shop లో bill book లాంటిది. రోజూ విసుగే, �
 
 ## 10. Model Explainability Basics {#10-model-explainability-basics}
 
+> **ఒక్క మాటలో:** "Model ఇలా ఎందుకు చెప్పింది?" కి జవాబే explainability. ఎక్కువమంది వాడే tool SHAP: ఒక్కో feature prediction ని ఎంత పైకి, ఎంత కిందకి లాగిందో చూపిస్తుంది.
+
 "Model ఎందుకు ఇలా చెప్పింది?" అనే ప్రశ్నకి జవాబు ఇవ్వగలగడమే **explainability**.
 
 ఎందుకు కావాలి?
@@ -362,6 +382,8 @@ Waterfall plot ని bill లా చదవండి: సగటు prediction �
 
 ## 11. Responsible AI Concepts {#11-responsible-ai-concepts}
 
+> **ఒక్క మాటలో:** మనుషులని సమానంగా చూసే, కారణం చెప్పగలిగే, private data ని కాపాడే systems కట్టండి. బాధ్యత తీసుకునే మనిషి ఎప్పుడూ ఒకరు ఉండాలి.
+
 **Responsible AI** అంటే ML systems మనుషులతో న్యాయంగా ఉండాలి, దాచకుండా ఉండాలి, privacy కాపాడాలి, ఎవరో ఒకరు బాధ్యత తీసుకోవాలి, నష్టం చేయకూడదు. చట్టం కోసం మాత్రమే కాదు, మనుషులకి హాని జరగకూడదని, పాత data లో ఉన్న వివక్ష ఇంకా పెరగకూడదని.
 
 **Fairness (న్యాయం):** "న్యాయం" అంటే ఒక్క అర్థం లేదు. ఎక్కువగా వాడే మూడు:
@@ -383,6 +405,8 @@ Waterfall plot ని bill లా చదవండి: సగటు prediction �
 ---
 
 ## 12. Alerting on ML Degradation {#12-alerting-on-ml-degradation}
+
+> **ఒక్క మాటలో:** Model పాడైతే alert పంపండి, కానీ హద్దులు జాగ్రత్తగా ఎంచుకోండి. ఊరికే వచ్చే alerts ఎక్కువైతే, జనం చూడటం మానేస్తారు.
 
 Model చెడిపోతే తనే కనిపెట్టి team కి చెప్పడం. ఎంత monitoring పెట్టినా, ఎవరికీ చెప్పకపోతే వృథా.
 
@@ -426,6 +450,8 @@ groups:
 
 ## 13. Feedback Loops in ML Systems {#13-feedback-loops-in-ml-systems}
 
+> **ఒక్క మాటలో:** Model తీసుకున్న నిర్ణయాలే, తర్వాత అది నేర్చుకునే data ని తయారుచేస్తే అదే feedback loop. చివరికి తను చెప్పిందే నిజమని తనే నిరూపించుకుంటుంది.
+
 Model ఇచ్చిన జవాబులే, తర్వాత దాన్ని train చేసే data ని మార్చేయడం. బయట ఏ కారణం కనిపించకుండానే model ఒక తప్పు దిశలో జారిపోతుంది.
 
 అందరికీ తెలిసిన example **recommendations**. Model ఒక రకం videos చూపిస్తుంది. Users అవే చూస్తారు, ఎందుకంటే కనిపించేవి అవే. ఆ clicks training data అవుతాయి. Model "వీళ్లకి ఇవే ఇష్టం" అని ఇంకా ఎక్కువ చూపిస్తుంది. ఒక hotel రోజూ ఇడ్లీ మాత్రమే పెట్టి, "చూడండి, అందరూ ఇడ్లీనే తింటున్నారు, అందరికీ అదే ఇష్టం" అన్నట్టు.
@@ -441,6 +467,8 @@ News లో ఇది **filter bubble** అవుతుంది. ఒక రక�
 ---
 
 ## 14. LLM Ops Introduction {#14-llm-ops-introduction}
+
+> **ఒక్క మాటలో:** LLM Ops అంటే పెద్ద language models కి MLOps. కొత్తవి ఇవి: text వెళ్తుంది, text వస్తుంది, జవాబులు మారుతుంటాయి, token కి డబ్బు కడతారు, prompt కూడా మీ code లో భాగమే.
 
 > **Preview section.** Sections 14–20 లో, ఈ week ఆలోచనలు large language models కి ఎలా వర్తిస్తాయో ముందే ఒకసారి చూస్తాం. LLMs Week 6 లో, RAG Week 7 లో, agents Week 8 లో, LLM observability, guardrails, LLMOps లోతుగా Week 10 లో వస్తాయి.
 
@@ -473,6 +501,8 @@ LLM Ops చూసుకునేవి: prompt versions, token ఖర్చు (
 
 ## 15. Prompt Versioning & Management {#15-prompt-versioning--management}
 
+> **ఒక్క మాటలో:** Prompts ని code లాగే చూడండి: version control లో పెట్టండి, ప్రతి మార్పునీ test చేయండి, పాతదానికి వెనక్కి వెళ్లగలగాలి.
+
 **Prompt** అంటే LLM కి ఇచ్చే సూచన లేదా ప్రశ్న. Prompts ని code లాగే చూసుకోవడమే ఇది: Git లో ఉంచడం, మార్పులు రాయడం, test చేయడం, ఒక్కో environment కి ఏ version అని చెప్పడం.
 
 ఎందుకు ఇంత? **System prompt** (user మాట్లాడకముందే model కి ఇచ్చే సూచనలు) ఆ model ఎవరిలా మాట్లాడాలి, ఏం చేయొచ్చు, ఏం చేయకూడదు, జవాబు ఎలా ఉండాలి అన్నీ నిర్ణయిస్తుంది. ఒక్క మాట మారితే ప్రవర్తన చాలా మారొచ్చు. ఒకచోట ఎక్కువ సాయం చేసేలా చేసిన మార్పు, ఇంకోచోట safety తగ్గించొచ్చు.
@@ -496,6 +526,8 @@ Versions లేకపోతే: చెడ్డ మార్పుని వె�
 
 ## 16. LLM Observability & Tracing (LangSmith, Langfuse, Phoenix) {#16-llm-observability--tracing-langsmith-langfuse-phoenix}
 
+> **ఒక్క మాటలో:** LLM request లో ప్రతి step ని tracing record చేస్తుంది. జవాబు తప్పయితే, సరిగ్గా ఏ step లో తప్పిందో కనిపిస్తుంది.
+
 మీ LLM app లోపల ఏం జరుగుతోందో చూడగలగడం: ఏ prompt వెళ్లింది, ఏ జవాబు వచ్చింది, ఒక్కో step కి ఎంతసేపు, ఎంత ఖర్చు, ఎక్కడ తేడా వచ్చింది.
 
 ఎందుకు ఇంత అవసరం? User ఒక ప్రశ్న అడిగితే వెనక చాలా జరుగుతుంది: ప్రశ్నని vector గా మార్చడం, knowledge base లో వెతకడం, మూడు documents తేవడం, అన్నీ కలిపి prompt చేయడం, LLM ని పిలవడం, జవాబు విడదీయడం, ఒక్కోసారి మళ్లీ LLM ని పిలవడం. చివరి జవాబు తప్పైతే, వీటిలో **ఏ step** తప్పు చేసింది? చూసే దారి లేకపోతే ఊహించుకోవడమే.
@@ -515,6 +547,8 @@ Versions లేకపోతే: చెడ్డ మార్పుని వె�
 ---
 
 ## 17. Token Cost Tracking & Budgeting {#17-token-cost-tracking--budgeting}
+
+> **ఒక్క మాటలో:** వెళ్లే ప్రతి token కి, వచ్చే ప్రతి token కి డబ్బు కడతారు. Tokens ఎక్కడికి పోతున్నాయో కొలిచి, waste ని తగ్గించండి.
 
 LLM APIs కి **token** లెక్కన డబ్బు కడతాం. Token అంటే మామూలుగా పదంలో ఒక ముక్క. English లో ఒక token దాదాపు ¾ పదం, అంటే 100 పదాలకి దాదాపు 130–140 tokens (Week 6 లో వివరంగా). మనం పంపినదానికి (input), అది ఇచ్చినదానికి (output) రెండిటికీ bill వస్తుంది. Auto meter లాగా, తిరిగినంత. చిన్నగా వాడితే పట్టించుకోనక్కర్లేదు. రోజుకి లక్షల users అయితే, రోజుకి వేల, పదివేల dollars అవ్వొచ్చు.
 
@@ -540,6 +574,8 @@ LLM APIs కి **token** లెక్కన డబ్బు కడతాం. To
 
 ## 18. Output Validation & Guardrails {#18-output-validation--guardrails}
 
+> **ఒక్క మాటలో:** Guardrails అంటే LLM చుట్టూ security check. లోపలికి వెళ్లేది, బయటికి వచ్చేది చూసి, హాని చేసేవి, private వి, format తప్పినవి ఆపేస్తాయి.
+
 **Guardrails** అంటే LLM జవాబు user కి చేరకముందే check చేసే రక్షణ. హాని చేసేవి, విషయానికి సంబంధం లేనివి, తప్పు format లో ఉన్నవాటిని ఆపుతుంది లేదా సరిచేస్తుంది. Ghat road పక్కన ఉండే railing లాంటిది.
 
 ఎందుకు కావాలి? LLMs నమ్మేలా, అందంగా మాట్లాడటంలో చాలా మంచివి, **తప్పు చెప్తున్నప్పుడు కూడా**. Customer support లో వాడితే తప్పు సమాచారం ఇవ్వొచ్చు, company ఇవ్వని మాట ఇచ్చేయొచ్చు, competitor గురించి మాట్లాడొచ్చు, హాని చేసే మాటలు కూడా రావచ్చు.
@@ -557,6 +593,8 @@ LLM APIs కి **token** లెక్కన డబ్బు కడతాం. To
 ---
 
 ## 19. Hallucination Detection Strategies {#19-hallucination-detection-strategies}
+
+> **ఒక్క మాటలో:** Hallucination అంటే నమ్మకంగా చెప్పిన తప్పు జవాబు. Model కి నిజమైన documents ఇవ్వండి, తర్వాత జవాబు వాటితో సరిపోతోందో చూడండి.
 
 **Hallucination** అంటే LLM చాలా నమ్మకంగా, అందంగా, కానీ **తప్పు** లేదా పూర్తిగా కల్పించిన విషయం చెప్పడం. అబద్ధం ఆడుతోందని కాదు, తను తప్పని దానికే తెలియదు.
 
@@ -581,6 +619,8 @@ LLM APIs కి **token** లెక్కన డబ్బు కడతాం. To
 ---
 
 ## 20. LLM Evaluation Frameworks (RAGAS, DeepEval) {#20-llm-evaluation-frameworks-ragas-deepeval}
+
+> **ఒక్క మాటలో:** పోల్చడానికి ఒకే సరైన జవాబు లేదు. అందుకే కొన్ని విషయాలకి మార్కులు వేస్తాం: sources లో ఉన్నదే చెప్పిందా, అడిగిందానికే జవాబు చెప్పిందా, సరైన documents దొరికాయా?
 
 మామూలు model కి test data తో accuracy లెక్కిస్తాం. LLM కి ఒక్క "సరైన జవాబు" ఉండదు, చాలా మంచి జవాబులు ఉండొచ్చు. నిజమే కానీ సర్దిన తీరు బాలేకపోవచ్చు. బాగా సర్దినా ముఖ్యమైనది వదిలేయొచ్చు. అన్నీ చెప్పినా చాలా పొడవుగా ఉండొచ్చు. ఇవన్నీ కొలవడానికి ప్రత్యేక frameworks ఉన్నాయి.
 

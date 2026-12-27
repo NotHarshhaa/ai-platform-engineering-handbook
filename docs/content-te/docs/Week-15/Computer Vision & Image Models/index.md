@@ -22,6 +22,8 @@ telugu: true
 
 ## 1. Multimodal AI Fundamentals {#1-multimodal-ai-fundamentals}
 
+> **ఒక్క మాటలో:** Multimodal AI text తో మాత్రమే కాదు, images, audio, video తో కూడా పనిచేస్తుంది.
+
 ఒకటి కంటే ఎక్కువ రకాల సమాచారంతో పనిచేయగల AI systems ని multimodal AI అంటారు. **Modality** అంటే ఒక రకం data: text, images, audio, video. Multimodal system ఒక్కదానికే పరిమితం కాకుండా, వీటిలో కొన్నిటిని అర్థం చేసుకోగలదు, కలపగలదు, తయారుచేయగలదు. మనం కూడా మనిషి మాట వింటూ, ముఖం చూస్తూ అర్థం చేసుకుంటాం కదా, అలాగే.
 
 ఇది ఎలా వీలైంది? Week 6 Foundations of Generative AI గుర్తుందా, language model text ని **tokens** గా, తర్వాత తను పనిచేయగల numbers గా మారుస్తుంది. Multimodal AI వెనక అసలు విషయం: **images, వేరే data ని కూడా ఇలాగే numbers గా మార్చొచ్చు**. Image ని text tokens లా కనిపించే numbers గా మార్చాక, text కోసం కట్టిన అదే యంత్రం దాన్ని కూడా process చేయగలదు. కాబట్టి images కి పూర్తిగా వేరే AI అక్కర్లేదు, ఇప్పటి systems ఒకే model లోపల బొమ్మలని, మాటలని పక్కపక్కనే చూసుకోగలవు.
@@ -37,6 +39,8 @@ Multimodal శక్తులు రెండు పెద్ద రకాలు
 
 ## 2. Vision Transformers (ViT) {#2-vision-transformers-vit}
 
+> **ఒక్క మాటలో:** ViT ఒక image ని చిన్న ముక్కలు చేసి, వాక్యంలో words లా చదువుతుంది.
+
 Language models కి engine లా ఉండే **transformer** architecture ని ఈ course అంతా చూశారు. **Vision Transformers**, చిన్నగా **ViT**, అదే architecture ని text బదులు images మీద వాడతాయి.
 
 సవాలు ఇది. Transformer tokens **వరుసని** చూస్తుంది, ఒకదానితో ఒకటి ఎలా కలుస్తాయో గమనిస్తుంది. కానీ image వరుస కాదు. అడ్డంగా, నిలువుగా పరుచుకున్న pixels గడులు.
@@ -48,6 +52,8 @@ Language models కి engine లా ఉండే **transformer** architecture �
 ---
 
 ## 3. CLIP {#3-clip}
+
+> **ఒక్క మాటలో:** CLIP బొమ్మలని, text ని ఒకే "map" మీద పెడుతుంది. అప్పుడు words తో photos వెతకొచ్చు.
 
 **CLIP** (Contrastive Language-Image Pre-training కి short form) మొదట OpenAI తయారుచేసిన, చాలా ప్రభావం చూపిన model. Week 7 RAG Foundations లోని embeddings ఆలోచన మీద కట్టి, **images ని, text ని కలిపి** అర్థం చేసుకోవడం నేర్చుకుంటుంది.
 
@@ -65,6 +71,8 @@ Language models కి engine లా ఉండే **transformer** architecture �
 
 ## 4. OCR Fundamentals {#4-ocr-fundamentals}
 
+> **ఒక్క మాటలో:** OCR text ఉన్న photo ని నిజమైన text గా మారుస్తుంది.
+
 **OCR** (Optical Character Recognition) అంటే image లో ఉన్న, చదవగల text ని వెతికి, బయటికి తీసే technology.
 
 తీర్చే సమస్య ఇది. Computer కి scan చేసిన document గానీ, వీధి board ఫొటో గానీ రంగు pixels గడులు మాత్రమే. ఒక నల్ల pixels గుంపు "A" అనే అక్షరం అని, కొన్ని అక్షరాలు కలిస్తే "invoice" అని దానికి తెలియదు. OCR ఆ దూరం దాటిస్తుంది. Image లో text ఎక్కడ ఉందో వెతికి, మిగతా AI system వేరే text లాగే వాడుకునే మామూలు text గా మారుస్తుంది. Phone camera తో visiting card తీస్తే number దానంతట అదే save అయినట్టు.
@@ -81,6 +89,8 @@ Language models కి engine లా ఉండే **transformer** architecture �
 ---
 
 ## 5. Image Captioning {#5-image-captioning}
+
+> **ఒక్క మాటలో:** Image captioning ఒక బొమ్మని ఒక వాక్యంలో వివరిస్తుంది.
 
 Image captioning అంటే బొమ్మలో ఏముందో మామూలు మాటల్లో రాయడం. ఉదా. ఒక ఫొటో ఇస్తే ఇలా రాయొచ్చు: "A golden retriever catching a frisbee in a park."
 
@@ -100,6 +110,8 @@ Multimodal RAG (Week 7 Advanced RAG) పనిచేయించడానిక�
 ---
 
 ## 6. Object Detection {#6-object-detection}
+
+> **ఒక్క మాటలో:** Object detection బొమ్మలో ఏం ఉందో, **ఎక్కడ ఉందో** కూడా చెప్తుంది.
 
 Object detection బొమ్మలో **ఏ** వస్తువులు ఉన్నాయో, ఒక్కోటి **ఎక్కడ** ఉందో గుర్తిస్తుంది. చోటుని మామూలుగా ఒక్కో వస్తువు చుట్టూ గీసిన పెట్టెతో చూపిస్తారు, దాన్ని **bounding box** అంటారు.
 
@@ -121,6 +133,8 @@ Object detection ని **మనుషులని** గుర్తించి
 
 ## 7. Image Classification {#7-image-classification}
 
+> **ఒక్క మాటలో:** Image classification మొత్తం బొమ్మకి ఒక label, లేదా కొన్ని ఇస్తుంది.
+
 Image classification అంటే ఒక బొమ్మని **ముందే నిర్ణయించిన categories** లో ఒకదానికి (కొన్నిసార్లు కొన్నిటికి) కేటాయించడం. Week 2 Python for Data & ML లోని classification ఆలోచనే, images మీద.
 
 ఉదాహరణకి వైద్య scans గుట్ట ఉంది, ఒక్కోదానికి "ఈ జబ్బు లక్షణాలు ఉన్నాయి" లేదా "లేవు" అని label వేసే system కావాలి. అదే image classification: మొత్తం బొమ్మ లోపలికి వెళ్తుంది, ఒకటి గానీ, కొన్ని గానీ labels బయటికి వస్తాయి.
@@ -137,6 +151,8 @@ Week 12 governance లోని bias, fairness నుంచి ముఖ్య�
 
 ## 8. Image Embeddings {#8-image-embeddings}
 
+> **ఒక్క మాటలో:** Image ఒక numbers list గా మారుతుంది. ఒకేలాంటి images కి దగ్గరి numbers వస్తాయి.
+
 Week 7 RAG Foundations లో text కి vector embeddings చూశాం. **Image embeddings** అదే ఆలోచనని బొమ్మలకి వాడతాయి: ఒక image numbers జాబితా అవుతుంది, **ఒకేలాంటి బొమ్మలకి ఒకేలాంటి numbers** వచ్చేలా. పైన చూసిన CLIP వాటిని తయారుచేసే ఒక దారి.
 
 Text embeddings తో documents లో semantic search చేసినట్టే, image embeddings తో బొమ్మల్లో చేయొచ్చు. ఉదా.:
@@ -150,6 +166,8 @@ Image embeddings ని Week 7 Vector Databases లోని అదే vector da
 ---
 
 ## 9. Document Understanding {#9-document-understanding}
+
+> **ఒక్క మాటలో:** OCR words చదువుతుంది. వాటిలో total ఏ number ఓ document understanding కి కూడా తెలుసు.
 
 Document understanding అంటే క్లిష్టమైన documents నుంచి అర్థవంతమైన, **structured** సమాచారం తీయడం. OCR మీద కడుతుంది, కానీ చాలా ముందుకెళ్తుంది.
 
@@ -177,6 +195,8 @@ Document understanding అంటే క్లిష్టమైన documents న
 
 ## 10. Image Generation {#10-image-generation}
 
+> **ఒక్క మాటలో:** Image generation మీరు చెప్పినదాని నుంచి కొత్త బొమ్మ తయారుచేస్తుంది.
+
 Image generation అంటే **సరికొత్త బొమ్మలు** తయారుచేయడం, మామూలుగా text వర్ణన నుంచి. ఈ page మొదట్లో చెప్పిన అర్థం చేసుకోవడం, తయారుచేయడం తేడాలో ఇది "తయారుచేయడం" వైపు.
 
 ఇప్పటిదాకా ఈ page లో అన్నీ, ఉన్న బొమ్మతో మొదలై దాని నుంచి సమాచారం తీసేవి. Image generation తిరగేసి పనిచేస్తుంది. "A photorealistic red bicycle leaning against a brick wall" లాంటి ఒక వర్ణనతోనే మొదలై, ఇంతకుముందు ఎప్పుడూ లేని, ఆ వర్ణనకి వీలైనంత దగ్గరగా ఉండే కొత్త బొమ్మ ఇస్తుంది. మనం చెప్తూ ఉంటే artist గీసినట్టు.
@@ -194,6 +214,8 @@ Week 12 governance లో చూసిన ముఖ్యమైన ethics ప్
 
 ## 11. Diffusion Models {#11-diffusion-models}
 
+> **ఒక్క మాటలో:** Diffusion model మొత్తం noise తో మొదలుపెట్టి, బొమ్మ కనిపించేదాకా step by step శుభ్రం చేస్తుంది.
+
 ఈరోజు ముందున్న image generation systems చాలా వరకు diffusion models తో నడుస్తాయి. వెనక ఆలోచన తెలివైనది, మొదట కొంచెం వింతగా అనిపిస్తుంది, నిదానంగా చూద్దాం.
 
 **Training: noise తీయడం నేర్చుకోవడం.** నిజమైన బొమ్మలకి కొంచెం కొంచెంగా, step by step, random "noise" కలుపుతూ చూపిస్తారు, చివరికి signal లేని పాత TV లా ఉత్త చుక్కలే మిగిలేదాకా. Model పని దీనికి **తిరగేసి** నేర్చుకోవడం: noise ఉన్న బొమ్మ ఇస్తే, కొంచెం తక్కువ noise తో ఎలా ఉండేదో ఊహించడం. లక్షల examples చూశాక ఈ "denoising" లో చాలా మెరుగవుతుంది.
@@ -207,6 +229,8 @@ Week 12 governance లో చూసిన ముఖ్యమైన ethics ప్
 ---
 
 ## 12. Vision APIs {#12-vision-apis}
+
+> **ఒక్క మాటలో:** ఒకే API call లో బొమ్మ, ప్రశ్న పంపండి, జవాబు వస్తుంది.
 
 Week 6 లో LLM APIs ని లోతుగా చూశాం. **Vision APIs** అదే పద్ధతి పాటిస్తాయి (internet మీద AI provider servers కి request పంపండి, result తీసుకోండి), images కూడా కలిపి.
 

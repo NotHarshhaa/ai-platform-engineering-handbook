@@ -343,7 +343,7 @@ End:     [v2] [v2] [v2] [v2]
 దీన్ని safe గా చేసే మూడు Kubernetes features (Week 1):
 
 - **Readiness probes:** pod "నేను రెడీ" అనేదాకా traffic వెళ్లదు.
-- **PodDisruptionBudgets:** ఎప్పుడూ కనీసం ఇన్ని healthy pods ఉండాలని హామీ.
+- **PodDisruptionBudgets:** nodes ని upgrade చేస్తున్నప్పుడు, ఖాళీ చేస్తున్నప్పుడు (drain) కూడా కనీసం ఇన్ని pods నడుస్తూ ఉండేలా చూస్తాయి.
 - **Graceful termination:** ఆగే ముందు pods పని పూర్తి చేసుకోవడానికి సమయం (connection draining).
 
 **Data స్థాయి: expand-contract pattern.** Downtime కి database మార్పులు పాత కారణం. కొత్త code కి కొత్త column కావాలి, పాత code కి అది తెలియదు. అన్నీ ఒకే క్షణంలో మార్చలేరు. అందుకే safe steps లో:

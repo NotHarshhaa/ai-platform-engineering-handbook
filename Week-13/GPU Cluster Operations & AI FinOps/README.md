@@ -164,7 +164,7 @@ spec:
     consolidateAfter: 5m
 ```
 
-Two settings protect your budget: the **taint**, so a small web service can't keep a GPU node alive, and the **limit**.
+Two settings protect your budget: the **taint**, so a small web service can't keep a GPU node alive, and the **limit**. Your GPU Pods then need a matching **toleration** for `nvidia.com/gpu`, which is their permission to run on a tainted node.
 
 **Starting up is slow.** A new GPU node may need several minutes: start the machine, download a large image, load the model. To speed this up:
 

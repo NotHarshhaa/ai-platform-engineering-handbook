@@ -191,7 +191,7 @@ Same resume, only the name changed:
 → Repeated across many resumes, a consistent gap like this is a red flag.
 ```
 
-ఇది ఒక రకం evaluation (ఈ వారం తర్వాత LLMOps page లో evaluation ఇంకా లోతుగా). Accuracy, helpfulness తో పాటు **న్యాయంగా ఉండటాన్ని** కూడా quality గా కొలుస్తుంది.
+ఇది ఒక రకం evaluation (ఈ వారం చివరి page **LLM & Agent Evaluation** లో ఇంకా లోతుగా). Accuracy, helpfulness తో పాటు **న్యాయంగా ఉండటాన్ని** కూడా quality గా కొలుస్తుంది.
 
 Bias కంటికి కనిపించకుండా చాలా రూపాల్లో ఉండొచ్చు, automatic tests అన్నీ పట్టుకోలేవు. అందుకే tools తో పాటు **మనుషులు చూడటం**, design చేసేటప్పుడు **team లో వేరు వేరు రకాల మనుషులు** ఉండటం ముఖ్యమైన రక్షణలు.
 

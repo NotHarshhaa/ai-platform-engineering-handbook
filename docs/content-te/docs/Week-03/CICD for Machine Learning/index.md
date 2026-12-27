@@ -39,6 +39,8 @@ Week 1 లో మామూలు software కి CI/CD చూశాం: ప్�
 
 ## 1. ML Pipeline Architecture {#1-ml-pipeline-architecture}
 
+> **ఒక్క మాటలో:** Pipeline అంటే raw data ని deploy అయిన model గా మార్చే automatic steps. ప్రతిసారీ ఒకేలా జరుగుతాయి, ఎవరూ scripts ని చేత్తో run చేయక్కర్లేదు.
+
 ముందు, pipeline అంటే ఏంటి, కొన్ని scripts ఉంటే సరిపోదా?
 
 మొదట్లో అందరూ ఇలాగే చేస్తారు: data download చేసి, notebook లో preprocessing రాసి, train చేసి, బాగుంటే ఎలాగో production కి పంపుతారు. Demo కి సరిపోతుంది. కానీ రోజూ మళ్లీ train చేయాలన్నా, చాలామంది కలిసి పని చేయాలన్నా, ఆరు నెలల క్రితం result మళ్లీ కావాలన్నా, వారానికో కొత్త version కావాలన్నా, ఇది కూలిపోతుంది.
@@ -67,6 +69,8 @@ Week 1 లో మామూలు software కి CI/CD చూశాం: ప్�
 
 ## 2. Training Pipeline Automation {#2-training-pipeline-automation}
 
+> **ఒక్క మాటలో:** ఒక్క trigger (schedule, code మార్పు, లేదా button) తో data తేవడం నుంచి model record చేయడం దాకా training మొత్తం జరగాలి.
+
 కొత్త model version train చేయడం ఒక button నొక్కినంత సులువుగా ఉండాలి, లేదా తనే మొదలవ్వాలి.
 
 చేత్తో చేస్తే సమస్యలు ఏంటి? ప్రతి step కి మనిషి కావాలి, కాబట్టి slow. తప్పులు జరుగుతాయి: పాత preprocessing code నడపడం, seed మర్చిపోవడం, తప్పు test data మీద కొలవడం. ఏం చేశారో సరిగ్గా రాసి ఉండదు. రోజూ experiments, మళ్లీ production models training, రెండూ చేత్తో చేయడం అసాధ్యం.
@@ -81,7 +85,7 @@ from kfp.dsl import Artifact, Dataset, Model, Metrics, Input, Output
 
 @dsl.component(
     base_image="python:3.11-slim",
-    packages_to_install=["pandas", "scikit-learn", "mlflow", "boto3"]
+    packages_to_install=["pandas", "pyarrow", "s3fs"]
 )
 def fetch_training_data(
     start_date: str,
@@ -90,12 +94,7 @@ def fetch_training_data(
     output_dataset: Output[Dataset]
 ):
     import pandas as pd
-    import boto3
-    import json
-    
-    s3 = boto3.client('s3')
-    
-    # Fetch data for the specified date range
+    # Fetch data for the specified date range (pandas uses s3fs to read from S3)
     df = pd.read_parquet(
         f"s3://ml-data/transactions/{start_date}_{end_date}.parquet"
     )
@@ -108,7 +107,7 @@ def fetch_training_data(
 
 @dsl.component(
     base_image="python:3.11-slim",
-    packages_to_install=["pandas", "scikit-learn", "great-expectations"]
+    packages_to_install=["pandas", "pyarrow", "great-expectations"]
 )
 def validate_data(
     input_dataset: Input[Dataset],
@@ -142,7 +141,7 @@ def validate_data(
 
 @dsl.component(
     base_image="python:3.11-slim",
-    packages_to_install=["pandas", "scikit-learn", "feature-engine"]
+    packages_to_install=["pandas", "pyarrow", "joblib"]
 )
 def engineer_features(
     input_dataset: Input[Dataset],
@@ -180,7 +179,7 @@ def engineer_features(
 
 @dsl.component(
     base_image="python:3.11",
-    packages_to_install=["pandas", "scikit-learn", "mlflow", "xgboost"]
+    packages_to_install=["pandas", "pyarrow", "scikit-learn", "mlflow", "xgboost"]
 )
 def train_model(
     feature_dataset: Input[Dataset],
@@ -301,6 +300,8 @@ compiler.Compiler().compile(
 
 ## 3. Continuous Training (CT) {#3-continuous-training-ct}
 
+> **ఒక్క మాటలో:** మీరు code ముట్టుకోకపోయినా, ప్రపంచం మారేకొద్దీ model పాడవుతుంది. Continuous Training దాన్ని automatic గా మళ్లీ train చేస్తుంది.
+
 **Continuous Training** అంటే model ని ఒక్కసారి train చేసి వదిలేయకుండా, automatic గా మళ్లీ మళ్లీ train చేయడం. CI ప్రతి code మార్పుకి tests నడిపినట్టే, CT అవసరమైనప్పుడల్లా model ని train చేసి పరీక్షిస్తుంది.
 
 ఎందుకు కావాలి? Code ఏమీ మారకపోయినా ML models **పాతబడతాయి**. జనవరిలో train చేసిన fraud model సెప్టెంబర్ లో బాగా పనిచేయదు, మోసగాళ్లు కొత్త దారులు వెతుకుతారు. App లో పెద్ద మార్పు వచ్చాక పాత recommendation model తేడా కొడుతుంది.
@@ -322,6 +323,8 @@ compiler.Compiler().compile(
 ---
 
 ## 4. Continuous Integration for ML {#4-continuous-integration-for-ml}
+
+> **ఒక్క మాటలో:** ప్రతి మార్పుకి code, data, model మూడూ test చేయండి. Code లో bug ఉన్నా, ఒక్క error కూడా లేకుండా model train అయిపోవచ్చు.
 
 మామూలు CI code ని build చేసి test చేస్తుంది. ML CI అదీ చేస్తుంది, దాంతో పాటు data ని, model ప్రవర్తనని, training pipeline ని కూడా check చేస్తుంది.
 
@@ -402,7 +405,7 @@ def test_feature_schema():
 
 `ci_smoke_test.yaml` లో చాలా చిన్న data (లక్షల బదులు 1000), చిన్న model (500 trees బదులు 10), బరువైన checks ఉండవు. CI లో 2-3 నిమిషాల్లో అయిపోతుంది.
 
-**Model quality gates:** ఈ చిన్న data మీద కూడా కొన్ని చూడొచ్చు: గుడ్డి ఊహ కంటే మంచిదేనా (AUC > 0.5), outputs సరైన హద్దుల్లో ఉన్నాయా, model save చేసి మళ్లీ తెరవగలమా:
+**Model quality gates:** ఈ చిన్న data మీద కూడా కొన్ని చూడొచ్చు: గుడ్డి ఊహ కంటే (AUC 0.5) స్పష్టంగా మంచిదేనా, outputs సరైన హద్దుల్లో ఉన్నాయా, model save చేసి మళ్లీ తెరవగలమా:
 
 ```python
 def test_trained_model_quality():
@@ -441,6 +444,8 @@ def test_model_serialization():
 
 ## 5. Continuous Deployment for ML Models {#5-continuous-deployment-for-ml-models}
 
+> **ఒక్క మాటలో:** అన్ని checks pass అయిన model automatic గా release అవుతుంది, కానీ చిన్న steps లో: ముందు staging, తర్వాత 5% users, తర్వాత అందరికీ.
+
 **Continuous Deployment** అంటే అన్ని gates దాటిన model, మనిషి ప్రమేయం లేకుండా production కి (కనీసం staging కి) వెళ్లడం.
 
 చేత్తో చేస్తే ఎలా ఉంటుంది? Data scientist script నడిపి, అయ్యేదాకా ఆగి, check చేసి, ticket పెట్టి, engineer చూసి, review అయి... రోజులు పడుతుంది. CD ఉంటే training అయిన గంటల్లోనే అయిపోవచ్చు.
@@ -472,6 +477,8 @@ jobs:
     outputs:
       deployment-approved: ${{ steps.gate.outputs.approved }}
     steps:
+    - uses: actions/checkout@v4      # get the scripts/ folder (Python setup steps left out for brevity)
+    
     - name: Download model artifacts
       run: |
         python scripts/download_model.py \
@@ -510,6 +517,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     steps:
+    - uses: actions/checkout@v4
+    
     - name: Deploy to staging
       run: |
         python scripts/deploy_model.py \
@@ -535,6 +544,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
+    - uses: actions/checkout@v4
+    
     - name: Deploy canary (5% traffic)
       run: |
         python scripts/deploy_model.py \
@@ -575,6 +586,8 @@ jobs:
 ---
 
 ## 6. Model Testing Strategies {#6-model-testing-strategies}
+
+> **ఒక్క మాటలో:** Model కి ఒకే సరైన జవాబు ఉండదు. కాబట్టి దాని ప్రవర్తన చూడండి: తెలిసిన cases లో, వింత inputs తో, వేరే వేరే groups కి, ఎంత fast గా.
 
 Function test చేయడం సులువు: జవాబు సరైనదా, కాదా. Model ఇచ్చేది probability. కాబట్టి "సరిగ్గా ఇంత రావాలి" అని కాదు, "ఇలా ప్రవర్తించాలి" అని test చేస్తాం.
 
@@ -666,7 +679,7 @@ def test_edge_case_inputs():
         assert 0 <= prob <= 1, f"Invalid probability {prob} for edge case"
         assert not np.isnan(prob), f"NaN probability for edge case"
 
-def test_adversarial_inputs():
+def test_small_changes_do_not_flip_prediction():
     """Model should not produce extreme outputs for slightly perturbed inputs"""
     base = create_normal_transaction()
     
@@ -736,6 +749,8 @@ def test_inference_latency():
 
 ## 7. Data Validation in Pipelines {#7-data-validation-in-pipelines}
 
+> **ఒక్క మాటలో:** Train చేసే ముందు data ని check చేయండి. చెడ్డ data error ఇవ్వదు, చప్పుడు లేకుండా చెడ్డ model ని ఇస్తుంది.
+
 **Data validation** అంటే pipeline లో ప్రతి చోటా data బాగుందా అని automatic గా చూడటం. పాడైన data చప్పుడు లేకుండా చెడ్డ model తయారుచేయకుండా ఆపే safety net.
 
 ఇది గుర్తుంచుకోండి: data సమస్యలు **చప్పుడు చేయవు**. Check లేకపోతే, pipeline పాడైన data మీద సంతోషంగా train చేస్తుంది, అంతే పాడైన test data మీద మంచి మార్కులు చూపిస్తుంది, deploy చేస్తుంది. Users కి దెబ్బ తగిలేదాకా ఎవరికీ తెలియదు. Validation ఆ చప్పుడు లేని తప్పుని గట్టిగా అరిచేలా చేస్తుంది.
@@ -743,8 +758,8 @@ def test_inference_latency():
 **Schema validation:** మొదటి check. Columns, types, హద్దులు అనుకున్నట్టే ఉన్నాయా:
 
 ```python
-import pandera as pa
-from pandera import Column, DataFrameSchema, Check
+import pandera.pandas as pa   # older versions: import pandera as pa
+from pandera.pandas import Column, DataFrameSchema, Check
 
 # Define the expected schema for training data
 training_data_schema = DataFrameSchema({
@@ -846,7 +861,7 @@ def validate_and_fail_if_needed(
     if failures:
         raise ValueError(
             f"Data distribution validation failed for: {failures}. "
-            f"Results: {json.dumps(results, indent=2)}"
+            f"Results: {json.dumps(results, indent=2, default=str)}"
         )
     
     logging.info("Distribution validation passed")
@@ -933,6 +948,8 @@ if not result.success:
 
 ## 8. Automated Model Evaluation {#8-automated-model-evaluation}
 
+> **ఒక్క మాటలో:** Model సరిపోతుందా అనేది ముందే అనుకున్న rules తో code నిర్ణయించాలి: మంచి మార్కులు, live model కంటే బాగా తగ్గకూడదు, fast గా ఉండాలి.
+
 Data scientist metrics చూసి "బాగానే ఉంది" అనుకోవడం కాదు, ముందే రాసిన rules ప్రకారం code ఏ pass/fail చెప్పడం.
 
 ఎందుకు మంచిది? అందరికీ ఒకే rule, ఎవరు చూశారు, ఎంత busy గా ఉన్నారు అనేదానితో సంబంధం లేదు. Results రాసి ఉంటాయి. మనిషి కోసం ఆగక్కర్లేదు. Cricket లో DRS లాంటిది: umpire mood కాదు, కొలత చెప్తుంది.
@@ -991,7 +1008,7 @@ class ModelEvaluator:
         return len(failures) == 0, failures
 ```
 
-**Production model తో పోలిక:** కొత్తది (challenger) ఇప్పుడున్నదాని (champion) కంటే మంచిదేనా?
+**Production model తో పోలిక:** కొత్తది (challenger) ఇప్పుడున్నదాని (champion) కంటే మంచిదేనా? ఆ తేడా నిజమా, అదృష్టమా అని చూడటానికి test data నుంచి 500 సార్లు random గా samples తీసి, ప్రతిసారీ పోలుస్తాం. దీన్ని **bootstrap** అంటారు:
 
 ```python
 def compare_against_production(
@@ -1020,22 +1037,29 @@ def compare_against_production(
         'candidate_better': candidate_auc > production_auc,
     }
     
-    # Statistical significance test
-    candidate_probs = candidate_model.predict_proba(X)[:, 1]
-    production_probs = production_model.predict_proba(X)[:, 1]
+    # Is the difference real or just luck? Recompute it on 500 random resamples of the test set
+    # (this is called a "bootstrap"; it needs numpy as np)
+    y_arr = y.to_numpy()
+    cand_p = candidate_model.predict_proba(X)[:, 1]
+    prod_p = production_model.predict_proba(X)[:, 1]
+    rng = np.random.default_rng(42)
+    diffs = []
+    for _ in range(500):
+        idx = rng.integers(0, len(y_arr), len(y_arr))
+        if y_arr[idx].min() == y_arr[idx].max():
+            continue   # AUC needs both classes in the sample
+        diffs.append(roc_auc_score(y_arr[idx], cand_p[idx]) - roc_auc_score(y_arr[idx], prod_p[idx]))
+    low, high = np.percentile(diffs, [2.5, 97.5])
+    results['auc_diff_95ci'] = (float(low), float(high))
+    results['statistically_significant'] = bool(low > 0 or high < 0)
     
-    from scipy import stats
-    t_stat, p_value = stats.ttest_rel(candidate_probs, production_probs)
-    results['p_value'] = p_value
-    results['statistically_significant'] = p_value < 0.05
-    
-    # Decision: approve if not significantly worse
+    # Decision: approve if it isn't worse than production by more than we allow
     approved = relative_change >= minimum_relative_improvement
     
     if not approved:
         results['rejection_reason'] = (
-            f"Candidate model ({candidate_auc:.4f}) is significantly worse "
-            f"than production ({production_auc:.4f}): "
+            f"Candidate model ({candidate_auc:.4f}) is worse "
+            f"than allowed vs production ({production_auc:.4f}): "
             f"{relative_change*100:.2f}% change"
         )
     
@@ -1067,7 +1091,7 @@ def evaluate_latency(model, sample_inputs: list, slo_p99_ms: float) -> dict:
         'p99_ms': np.percentile(latencies_ms, 99),
         'max_ms': max(latencies_ms),
         'slo_p99_ms': slo_p99_ms,
-        'slo_passed': np.percentile(latencies_ms, 99) <= slo_p99_ms
+        'slo_passed': bool(np.percentile(latencies_ms, 99) <= slo_p99_ms)
     }
     
     return results
@@ -1118,6 +1142,8 @@ def record_evaluation_results(
 ---
 
 ## 9. Model Promotion Strategies (Staging → Production) {#9-model-promotion-strategies-staging--production}
+
+> **ఒక్క మాటలో:** Model production కి మెట్లు ఎక్కుతూ వెళ్తుంది: staging (users లేరు), shadow (చప్పుడు లేకుండా పక్కన నడుస్తుంది), canary (కొద్దిమంది users), తర్వాత అందరూ.
 
 Check అయిన model ని మెట్టు మెట్టుగా production వైపు తీసుకెళ్లడం. ఏ gates దాటాలి, ఎవరు ఒప్పుకోవాలి, ప్రతి మెట్టులో ఎంత traffic, ఇవే ఎంత fast గా, ఎంత safe గా వెళ్తారో నిర్ణయిస్తాయి.
 
@@ -1235,6 +1261,8 @@ class ModelPromotionController:
 
 ## 10. Feature Pipeline Automation {#10-feature-pipeline-automation}
 
+> **ఒక్క మాటలో:** Features ని automatic గా, ఒకేచోట లెక్కించండి. అప్పుడు training కి, production కి ఎప్పుడూ అవే numbers వస్తాయి.
+
 Features లెక్కించే systems ని automatic చేయడం: సమయానికి, నమ్మకంగా నడిచి, training కి, serving కి **ఒకే** features ఇవ్వాలి.
 
 పెద్ద సమస్య training-serving skew. Training లో ఒక code, serving లో ఇంకో code వాడితే, చిన్న తేడాలు వస్తాయి: లేని value ని వేరేగా నింపడం, 30 రోజుల బదులు 31 రోజులు లెక్కించడం. అప్పుడు predictions ఎప్పుడూ **కొంచెం** తప్పుగా ఉంటాయి, ఎందుకో కనిపెట్టడం చాలా కష్టం.
@@ -1311,14 +1339,15 @@ def write_features_to_store(
     r = redis.Redis(host='feature-store', port=6379)
     
     for _, row in features.iterrows():
-        key = f"{feature_group}:{row['user_id']}:{timestamp}"
+        # "latest" = the newest values; the serving code below reads this same key
+        key = f"{feature_group}:{row['user_id']}:latest"
         feature_values = row.drop('user_id').to_dict()
         
-        # Store with TTL matching lookback window
+        # Store with TTL a bit longer than the 30-day lookback window
         r.hset(key, mapping=feature_values)
         r.expire(key, 86400 * 35)  # 35 days TTL
     
-    # Also write to feature registry for training data assembly
+    # Also keep the full history (with timestamps) for building training data
     features['computed_at'] = timestamp
     features['feature_group'] = feature_group
     features.to_parquet(
@@ -1403,6 +1432,8 @@ class FeatureServer:
 ---
 
 ## 11. Trigger-Based Retraining {#11-trigger-based-retraining}
+
+> **ఒక్క మాటలో:** సోమవారం వచ్చిందని retrain చేయకండి. సరిపడా కొత్త data వచ్చినప్పుడు, results తగ్గినప్పుడు, లేదా inputs మారినప్పుడు చేయండి.
 
 Calendar చూసి train చేయడం సింపుల్, కానీ అవసరం లేకపోయినా డబ్బు ఖర్చు. **Trigger-based** తెలివైనది: అవసరమైనప్పుడే, అది వారానికైనా, మూడు నెలలకైనా. Car కి ప్రతి నెలా service కాదు, warning light వెలిగినప్పుడు అన్నట్టు.
 
@@ -1558,6 +1589,8 @@ def evaluate_retraining_triggers():
 
 ## 12. Model Drift Detection Concepts {#12-model-drift-detection-concepts}
 
+> **ఒక్క మాటలో:** **Data drift** అంటే inputs మారాయి. **Concept drift** అంటే rules మారాయి. మొదటిది labels లేకుండానే పట్టుకోవచ్చు, రెండోదానికి మామూలుగా labels కావాలి.
+
 **Model drift** అంటే కాలం గడిచేకొద్దీ model పనితీరు తగ్గడం, ఎందుకంటే data మారింది, లేదా అసలు సంబంధమే మారింది. రెండు రకాలు, రెండిటినీ వేరుగా కనిపెట్టాలి.
 
 **Data drift (covariate shift):** Inputs మారాయి, కానీ input కి, జవాబుకి మధ్య **సంబంధం మారలేదు**. Fraud model ని ఎక్కువగా shops లో జరిగే payments మీద train చేశారు. ఇప్పుడు ఎక్కువ online లో జరుగుతున్నాయి. Amounts, సమయాలు అన్నీ వేరు, కానీ fraud ఎలా ఉంటుందో అది అంతగా మారలేదు. Model పనిచేయొచ్చు, కానీ తను ఎక్కువగా చూడని చోట ఉంది.
@@ -1599,6 +1632,7 @@ class DataDriftDetector:
                 # Continuous features: KS test
                 statistic, p_value = stats.ks_2samp(ref_values, cur_values)
                 test_name = "kolmogorov_smirnov"
+                psi = self._compute_psi(ref_values, cur_values)
             else:
                 # Categorical features: chi-squared test
                 # Align categories
@@ -1611,11 +1645,9 @@ class DataDriftDetector:
                 expected = ref_props * cur_counts.sum()
                 statistic, p_value = stats.chisquare(cur_counts, f_exp=expected)
                 test_name = "chi_squared"
+                psi = self._psi_from_counts(ref_counts, cur_counts)
             
             drifted = p_value < significance_level
-            
-            # Population Stability Index (PSI) for additional signal
-            psi = self._compute_psi(ref_values, cur_values)
             
             drift_results[column] = {
                 'test': test_name,
@@ -1645,18 +1677,18 @@ class DataDriftDetector:
     
     def _compute_psi(self, reference: pd.Series, current: pd.Series, bins: int = 10) -> float:
         """Population Stability Index - industry standard drift metric"""
-        # Bin the data
-        ref_percentiles = np.percentile(reference, np.linspace(0, 100, bins + 1))
-        ref_counts, _ = np.histogram(reference, bins=ref_percentiles)
-        cur_counts, _ = np.histogram(current, bins=ref_percentiles)
-        
-        # Convert to proportions
-        ref_pct = ref_counts / len(reference) + 1e-4  # Avoid division by zero
-        cur_pct = cur_counts / len(current) + 1e-4
-        
-        # PSI formula
-        psi = np.sum((cur_pct - ref_pct) * np.log(cur_pct / ref_pct))
-        return psi
+        # Split the reference data into 10 equal-sized bins; the outer bins are open-ended
+        edges = np.unique(np.percentile(reference, np.linspace(0, 100, bins + 1)))
+        edges[0], edges[-1] = -np.inf, np.inf
+        ref_counts, _ = np.histogram(reference, bins=edges)
+        cur_counts, _ = np.histogram(current, bins=edges)
+        return self._psi_from_counts(ref_counts, cur_counts)
+    
+    def _psi_from_counts(self, ref_counts, cur_counts) -> float:
+        # Turn counts into shares (the tiny number avoids division by zero)
+        ref_pct = np.asarray(ref_counts) / np.sum(ref_counts) + 1e-4
+        cur_pct = np.asarray(cur_counts) / np.sum(cur_counts) + 1e-4
+        return float(np.sum((cur_pct - ref_pct) * np.log(cur_pct / ref_pct)))
 ```
 
 **Concept drift ని predictions చూసి పట్టుకోవడం:**
@@ -1721,6 +1753,8 @@ class ConceptDriftDetector:
 ---
 
 ## 13. Automated Model Rollbacks {#13-automated-model-rollbacks}
+
+> **ఒక్క మాటలో:** కొత్త model తేడా చేస్తే, ఎవరో నిద్ర లేచేదాకా ఆగకుండా, నిమిషాల్లో పాతదానికి automatic గా మారిపోండి.
 
 కొత్త version తేడా కొడితే, ఎంత తొందరగా వీలైతే అంత తొందరగా పాత మంచిదానికి వెళ్లాలి. రాత్రి మూడు గంటలకి మనిషిని లేపకుండా, తనే జరగాలి.
 
@@ -1956,7 +1990,9 @@ def rollback_via_gitops(
 
 ## 14. GitOps for ML Deployments {#14-gitops-for-ml-deployments}
 
-ఒక్క మాటలో **GitOps** అంటే: ఏం నడవాలో Git లో రాసి ఉంటుంది, cluster లో ఉన్న ఒక agent (Argo CD లాంటిది) ఎప్పుడూ cluster ని దానికి సరిపోయేలా ఉంచుతుంది. Week 4 లో GitOps & Continuous Delivery page లో లోతుగా చూద్దాం, ఇది చిన్న పరిచయం. ML లో దీని అర్థం: ఏ **model version** ఎక్కడ నడవాలో కూడా Git లోనే ఉంటుంది.
+> **ఒక్క మాటలో:** ఏ model version live లో ఉండాలో ఒక Git file లో రాసి ఉంటుంది. Cluster లో ఉన్న tool అది చదివి అలాగే చేస్తుంది. Release కి, rollback కి ఆ file మార్చితే చాలు.
+
+**GitOps** అంటే: ఏం నడవాలో Git లో రాసి ఉంటుంది, cluster లో ఉన్న ఒక agent (Argo CD లాంటిది) ఎప్పుడూ cluster ని దానికి సరిపోయేలా ఉంచుతుంది. Week 4 లో GitOps & Continuous Delivery page లో లోతుగా చూద్దాం, ఇది చిన్న పరిచయం. ML లో దీని అర్థం: ఏ **model version** ఎక్కడ నడవాలో కూడా Git లోనే ఉంటుంది.
 
 ML లో Git లో పెట్టాల్సినవి ఎక్కువ: serving code, model version, config (features settings, evaluation గీతలు), monitoring settings (drift, alerts). అన్నీ ఉండాలి.
 
@@ -2033,6 +2069,7 @@ jobs:
   update-gitops:
     runs-on: ubuntu-latest
     steps:
+    # Assumes mlflow is installed and MLFLOW_TRACKING_URI / MLFLOW_URL are set for this job
     - name: Checkout GitOps repository
       uses: actions/checkout@v4
       with:
@@ -2069,6 +2106,7 @@ jobs:
         yq eval ".data.deployed_at = \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"" -i "$CONFIG_PATH"
         yq eval ".data.deployed_by = \"${{ github.actor }}\"" -i "$CONFIG_PATH"
         yq eval ".data.training_run_id = \"${{ steps.model-meta.outputs.training_run_id }}\"" -i "$CONFIG_PATH"
+        yq eval ".data.registry_uri = \"${{ steps.model-meta.outputs.registry_uri }}\"" -i "$CONFIG_PATH"
     
     - name: Create pull request for production
       if: github.event.inputs.environment == 'production'

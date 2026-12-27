@@ -7,7 +7,7 @@ toc: true
 
 ## The Big Picture First
 
-The previous explanation covered how AI works with still images. This one extends the same multimodal ideas into two new dimensions: **sound** and **time**.
+The previous page covered how AI works with still images. This one extends the same multimodal ideas into two new dimensions: **sound** and **time**.
 
 - **Audio** is a new kind of data: a continuous sound wave, rather than a fixed grid of pixels.
 - **Video** combines images with time. It's essentially a sequence of images (called **frames**) changing over time, usually with an audio track as well.
@@ -18,14 +18,16 @@ Together, these capabilities let AI systems **listen, speak, and watch**. That o
 
 ## 1. Speech-to-Text
 
-Speech-to-text (also called **automatic speech recognition**, or **ASR**) converts spoken audio into written text. You can think of it as the audio version of OCR from the previous explanation. Both turn a raw signal (sound waves, or pixels) into text that a language model can work with.
+> **In short:** Speech-to-text turns spoken words into written text.
+
+Speech-to-text (also called **automatic speech recognition**, or **ASR**) converts spoken audio into written text. You can think of it as the audio version of OCR from the previous page. Both turn a raw signal (sound waves, or pixels) into text that a language model can work with.
 
 Here's roughly how it works:
 
 1. **Start with the sound wave.** An audio recording is a signal showing how air pressure changes over time, sampled thousands of times per second.
 2. **Turn it into a picture of sound.** The audio is usually converted into a **spectrogram**: an image-like chart showing which pitches are present at each moment in time.
 3. **Split it into small time slices.** The spectrogram is cut into short segments, much like a vision transformer cuts an image into patches.
-4. **Recognize the speech.** A transformer model (the same kind of architecture covered in the previous explanation) learns which sound patterns correspond to which words and phrases, and writes out the text.
+4. **Recognize the speech.** A transformer model (the same kind of architecture covered in the previous page) learns which sound patterns correspond to which words and phrases, and writes out the text.
 
 Speech-to-text matters a lot in AI engineering, because it is the first step for **anything spoken**. A voice-based customer support system, for example, must turn the caller's words into text before the language model can understand them. (You'll see customer support agents as an application category in Week 16.)
 
@@ -34,6 +36,8 @@ Real-world speech-to-text has to handle hard conditions: background noise, diffe
 ---
 
 ## 2. Text-to-Speech
+
+> **In short:** Text-to-speech reads text aloud in a natural voice.
 
 Text-to-speech (**TTS**) is the reverse: it converts written text into natural-sounding spoken audio.
 
@@ -57,6 +61,8 @@ The fact that TTS can now sound so human also raises serious concerns, which lea
 
 ## 3. Speaker Recognition
 
+> **In short:** Speaker recognition answers "who is talking?", not "what was said?"
+
 Speaker recognition identifies **who** is speaking in a piece of audio. That's different from speech-to-text, which is about **what** was said.
 
 Here's why the difference matters. Imagine a recorded business meeting with five people. Speech-to-text alone gives you a full transcript, but no idea who said which part. Speaker recognition fixes this by analyzing the unique characteristics of each person's voice, such as pitch, tone, and speaking style, which act a bit like a **vocal fingerprint**.
@@ -78,6 +84,8 @@ An important warning: voice verification has become **less trustworthy** as voic
 
 ## 4. Voice Cloning
 
+> **In short:** Voice cloning copies one person's voice. Only do it with their clear permission.
+
 Voice cloning means making a text-to-speech system reproduce **one specific person's voice**, often from only a short sample of their real recorded speech.
 
 This capability needs careful handling. A voice is deeply tied to a person's identity, and the Week 12 governance material's ethics discussion applies directly here. Creating a convincing copy of someone's voice without their informed consent can enable serious harm:
@@ -96,12 +104,14 @@ Responsible providers build in safeguards, similar to the guardrails from the We
 
 ## 5. Audio Embeddings
 
-Embeddings were covered for text in Week 7, and for images in the previous explanation. **Audio embeddings** apply the same idea to sound. A clip of audio becomes a list of numbers, placed so that **similar-sounding audio ends up with similar numbers**.
+> **In short:** Sounds become lists of numbers, so you can search and sort them.
+
+Embeddings were covered for text in Week 7, and for images in the previous page. **Audio embeddings** apply the same idea to sound. A clip of audio becomes a list of numbers, placed so that **similar-sounding audio ends up with similar numbers**.
 
 This enables practical applications such as:
 
 - **Searching audio by similarity.** Using the semantic search idea from Week 7, you can find similar-sounding music tracks, or find every customer call where a particular kind of complaint came up.
-- **Audio classification.** Similar to image classification in the previous explanation, a system can label audio clips: is this music or speech? Is that a smoke alarm, breaking glass, or a dog barking?
+- **Audio classification.** Similar to image classification in the previous page, a system can label audio clips: is this music or speech? Is that a smoke alarm, breaking glass, or a dog barking?
 
 Audio embeddings are stored and searched in the same vector databases covered in Week 7. A multimodal system can keep text, image, and audio embeddings side by side in the same vector database infrastructure, which is the foundation of the multimodal RAG idea from the Week 7 Advanced RAG material.
 
@@ -109,7 +119,9 @@ Audio embeddings are stored and searched in the same vector databases covered in
 
 ## 6. Video Understanding
 
-Video understanding means analyzing and making sense of what happens in a video. It combines the image understanding from the previous explanation with a new dimension: **time**, and how things change across it.
+> **In short:** A video's meaning is in the movement, so the AI must look at several frames in order.
+
+Video understanding means analyzing and making sense of what happens in a video. It combines the image understanding from the previous page with a new dimension: **time**, and how things change across it.
 
 Why can't we simply run image understanding on each frame separately? Because in video, **the meaning often lives in the motion**. Think about a person raising their hand versus lowering it. A single frame of a hand halfway up looks identical in both cases. Only by looking at a sequence of frames, in order, can you tell which action is happening.
 
@@ -125,7 +137,9 @@ Video understanding powers applications such as:
 
 ## 7. Video Captioning
 
-Video captioning means generating a text description of what **happens** in a video. It extends image captioning from the previous explanation, but has to describe **actions and changes over time**, not just one still scene.
+> **In short:** Video captioning describes what happens, not just what is in the scene.
+
+Video captioning means generating a text description of what **happens** in a video. It extends image captioning from the previous page, but has to describe **actions and changes over time**, not just one still scene.
 
 Compare these two descriptions of the same clip:
 
@@ -146,7 +160,9 @@ Video captioning has practical uses including:
 
 ## 8. Video Generation
 
-Video generation means creating new video content, usually from a text description. It builds on image generation and diffusion models from the previous explanation, extending the same denoising approach across **time**.
+> **In short:** Video generation is like image generation, but every frame must match the one before.
+
+Video generation means creating new video content, usually from a text description. It builds on image generation and diffusion models from the previous page, extending the same denoising approach across **time**.
 
 Why is it so much harder than image generation? An image model needs to produce **one** coherent picture. A video model needs to produce **many frames that stay consistent with each other**. A person's face, an object's shape, and the scene's lighting must all stay the same as the video plays, instead of subtly shifting or flickering from frame to frame. Movement also has to look physically believable: a ball thrown in the air needs to come back down.
 
@@ -157,6 +173,8 @@ It also raises all the ethical concerns of image generation, plus some new ones.
 ---
 
 ## 9. Real-Time Streaming AI
+
+> **In short:** Process sound and video while it arrives, instead of waiting for the end.
 
 The idea of **streaming** responses (showing text as it's generated) was covered for text in the Week 6 LLM APIs material. Real-time streaming AI applies the same idea to audio and video. It processes a **live, continuous stream** as it arrives, instead of waiting for a whole recording to finish first.
 
@@ -171,7 +189,9 @@ Real-time streaming draws on several earlier topics:
 
 ## 10. Multimodal APIs
 
-Vision APIs were covered in the previous explanation. **Multimodal APIs** are the broader pattern: accessing a provider's text, image, audio, and video capabilities through the same familiar API style used throughout this course.
+> **In short:** One API, and often one model, can now handle text, images, and sound together.
+
+Vision APIs were covered in the previous page. **Multimodal APIs** are the broader pattern: accessing a provider's text, image, audio, and video capabilities through the same familiar API style used throughout this course.
 
 There's an important trend here. **Older approach:** developers stitched several specialized models together by hand. For example, a voice assistant might use:
 
@@ -186,6 +206,8 @@ This makes multimodal applications much simpler to build. Fewer separate systems
 ---
 
 ## 11. Audio Processing Pipelines
+
+> **In short:** An audio pipeline is a fixed set of steps, from raw recording to useful result.
 
 Data pipelines were covered in Week 2 (ML data pipelines) and Week 3 (ML training and CI/CD pipelines). An **audio processing pipeline** applies the same idea, a reliable series of steps, to audio data, from raw input to useful output.
 
@@ -202,7 +224,9 @@ Building this pipeline reliably uses the CI/CD for ML practices from Week 3 and 
 
 ## 12. Video Processing Pipelines
 
-Video processing pipelines apply the same pipeline approach to video. Because video combines both pictures and sound, these pipelines draw on almost everything in this explanation.
+> **In short:** A video pipeline handles pictures and sound together, and skips frames to save money.
+
+Video processing pipelines apply the same pipeline approach to video. Because video combines both pictures and sound, these pipelines draw on almost everything in this page.
 
 A typical video pipeline handles two streams of data together:
 
@@ -217,7 +241,7 @@ The biggest practical concern is **cost**, which connects to the infrastructure 
 
 ## Putting It All Together
 
-Here's a quick summary of the audio and video capabilities in this explanation:
+Here's a quick summary of the audio and video capabilities in this page:
 
 | Capability | What it does |
 |---|---|
@@ -233,4 +257,4 @@ Here's a quick summary of the audio and video capabilities in this explanation:
 | Multimodal APIs | One model or API handling several modalities |
 | Audio and video pipelines | Reliable, cost-aware processing from raw input to useful output |
 
-The big idea is the same as in the previous explanation. Text, images, audio, and video can all be represented with the same underlying foundations (embeddings and transformers), so they can be combined in one application. And the engineering discipline stays the same too: careful pipelines, careful cost management, careful evaluation, and careful attention to ethics. The next explanation shows how all of these capabilities come together in real production systems.
+The big idea is the same as in the previous page. Text, images, audio, and video can all be represented with the same underlying foundations (embeddings and transformers), so they can be combined in one application. And the engineering discipline stays the same too: careful pipelines, careful cost management, careful evaluation, and careful attention to ethics. The next page shows how all of these capabilities come together in real production systems.

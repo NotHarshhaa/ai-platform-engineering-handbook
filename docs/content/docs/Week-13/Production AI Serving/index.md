@@ -7,19 +7,21 @@ toc: true
 
 ## The Big Picture First
 
-The previous explanation covered the raw hardware: GPUs, CUDA, and memory. But powerful hardware alone doesn't mean you can serve an AI model efficiently to lots of real users at once.
+The previous page covered the raw hardware: GPUs, CUDA, and memory. But powerful hardware alone doesn't mean you can serve an AI model efficiently to lots of real users at once.
 
-Here's the problem this explanation tackles. Running a language model just for yourself, one question at a time, is fairly simple. Running the same model **in production** is much harder. You might have thousands of users at once, each sending requests of very different lengths, while you try to keep expensive GPUs busy rather than idle.
+Here's the problem this page tackles. Running a language model just for yourself, one question at a time, is fairly simple. Running the same model **in production** is much harder. You might have thousands of users at once, each sending requests of very different lengths, while you try to keep expensive GPUs busy rather than idle.
 
 **Production AI serving** is the discipline built around this problem. It's a collection of specialized software (called **serving engines** or **inference servers**) and clever techniques designed to squeeze the maximum useful work out of expensive GPUs while handling real, live traffic.
 
 Think of a restaurant kitchen. A great chef (the GPU) is expensive, so you want them cooking constantly, not waiting around. Production serving is like the kitchen's system for taking orders, cooking several dishes at once, and sending each plate out the moment it's ready.
 
-A note on the order of this explanation: the first half introduces the main serving tools (sections 1–7), and the second half explains the key techniques those tools use under the hood (sections 8–11). If a term like "KV cache" appears before it's explained, its full explanation is coming later in this explanation.
+A note on the order of this page: the first half introduces the main serving tools (sections 1–7), and the second half explains the key techniques those tools use under the hood (sections 8–11). If a term like "KV cache" appears before it's explained, don't worry: it's explained properly in the second half.
 
 ---
 
 ## 1. vLLM
+
+> **In short:** vLLM is the popular default for serving open models. It wastes very little GPU memory.
 
 vLLM was introduced briefly in the Week 6 LLM APIs material as a tool for serving models efficiently. It's worth a deeper look, because it's one of the most influential and widely used serving engines today.
 
@@ -34,6 +36,8 @@ The payoff is big. With far less memory wasted, the same GPU can handle many mor
 ---
 
 ## 2. TensorRT
+
+> **In short:** TensorRT makes a trained model run faster on NVIDIA GPUs, in exchange for more setup.
 
 **TensorRT** is NVIDIA's general-purpose toolkit for making trained AI models run as fast as possible on NVIDIA GPUs. It's the broader foundation underneath TensorRT-LLM (next section), and it works with many kinds of models, not just language models.
 
@@ -50,17 +54,21 @@ The trade-off is **flexibility and setup effort**. Building an engine needs care
 
 ## 3. TensorRT-LLM
 
+> **In short:** TensorRT-LLM is the same idea, built for language models.
+
 **TensorRT-LLM** is NVIDIA's version of TensorRT tailored specifically for **large language models**.
 
 Building on everything TensorRT provides, it adds optimizations specific to how language models work. Examples include highly optimized KV cache handling (section 9) and support for advanced techniques such as speculative decoding (section 10). The goal is the same as TensorRT's: the maximum possible performance from NVIDIA hardware, now focused on LLMs.
 
-In practice, TensorRT-LLM is usually the choice for teams that are **fully committed to NVIDIA hardware** and have the expertise and time for a more involved setup. Getting it running well can take days or even weeks of work, compared with hours for a tool like vLLM. In return, teams typically get the best raw performance available on NVIDIA GPUs. The costs are more complexity and tighter lock-in to NVIDIA's ecosystem.
+In practice, TensorRT-LLM is usually the choice for teams that are **fully committed to NVIDIA hardware** and have the expertise and time for a more involved setup. Getting it running well usually takes more work than a tool like vLLM. (Newer versions run directly on PyTorch, which makes setup easier than the older "build an engine first" approach.) In return, teams typically get the best raw performance available on NVIDIA GPUs. The costs are more complexity and tighter lock-in to NVIDIA's ecosystem.
 
 ---
 
 ## 4. Ollama
 
-Ollama was covered in the Week 6 LLM APIs material as a tool for running models **locally on your own computer**. It's worth revisiting briefly to clarify where it fits alongside the production tools in this explanation.
+> **In short:** Ollama is great on your own laptop, but not for serving thousands of users.
+
+Ollama was covered in the Week 6 LLM APIs material as a tool for running models **locally on your own computer**. It's worth revisiting briefly to clarify where it fits alongside the production tools in this page.
 
 The other tools here (vLLM, TensorRT-LLM, SGLang, and so on) are built to serve **many users at once** as efficiently as possible. Ollama's focus is different: it's built for **ease of use on a single personal machine**. It's very simple to install, and one command downloads and runs a model. That makes it excellent for local development, experiments, and personal use. But it's generally **not** the right tool for serving a production application with many simultaneous users.
 
@@ -69,6 +77,8 @@ This is a common point of confusion for beginners. A tool that's excellent for o
 ---
 
 ## 5. Hugging Face TGI
+
+> **In short:** TGI was an early favourite. For new projects, choose vLLM or SGLang instead.
 
 **TGI** (Text Generation Inference) is Hugging Face's production serving framework. It's worth knowing both its history and its current status.
 
@@ -81,6 +91,8 @@ An existing, well-tested TGI deployment can keep running, but a new project shou
 ---
 
 ## 6. SGLang
+
+> **In short:** SGLang is strong when many requests start with the same text, as in chat and agents.
 
 **SGLang** is a newer serving framework that has quickly become popular. Its core technique is called **RadixAttention**, which is especially good for a kind of workload that has become very common: **multi-turn conversations, RAG applications, and AI agents**. In all of these, much of the prompt is **repeated** from one request to the next.
 
@@ -96,19 +108,23 @@ The takeaway is that SGLang is an especially strong choice for the conversationa
 
 ## 7. LMDeploy
 
+> **In short:** LMDeploy focuses on high throughput, especially for compressed (quantized) models.
+
 **LMDeploy** is a serving and model-compression toolkit from the InternLM project. Its core engine is called **TurboMind**. Its focus is getting the **maximum throughput per GPU**, especially when serving **quantized** models (section 11).
 
-LMDeploy uses its own versions of the techniques in the second half of this explanation, including its own "persistent batching" (similar to continuous batching, section 8) and its own block-based KV cache management (section 9). In some benchmarks, it has achieved higher throughput than vLLM, especially for 4-bit quantized versions of certain popular model families.
+LMDeploy uses its own versions of the techniques in the second half of this page, including its own "persistent batching" (similar to continuous batching, section 8) and its own block-based KV cache management (section 9). In some benchmarks, it has achieved higher throughput than vLLM, especially for 4-bit quantized versions of certain popular model families.
 
-LMDeploy tends to suit teams that want maximum efficiency from **quantized models**. These are models compressed to use much less memory and computation than their originals, in exchange for a small, usually acceptable drop in quality. Like several tools in this explanation, it represents a trade-off: a team accepts some extra setup and a narrower focus in exchange for top performance in that specific use case.
+LMDeploy tends to suit teams that want maximum efficiency from **quantized models**. These are models compressed to use much less memory and computation than their originals, in exchange for a small, usually acceptable drop in quality. Like several tools in this page, it represents a trade-off: a team accepts some extra setup and a narrower focus in exchange for top performance in that specific use case.
 
 ---
 
 ## 8. Continuous Batching
 
+> **In short:** New requests join the batch right away and finished ones leave, so the GPU never waits.
+
 Now for the techniques that make these tools fast. **Continuous batching** (also called **in-flight batching**) is one of the most important. It explains much of why dedicated serving engines are so much faster than a naive approach.
 
-First, the background. As the previous explanation described, GPUs are at their best when doing the same calculation on lots of data at once. For serving, that means processing many users' requests **together**, in a **batch**.
+First, the background. As the previous page described, GPUs are at their best when doing the same calculation on lots of data at once. For serving, that means processing many users' requests **together**, in a **batch**.
 
 The complication is that requests arrive at different times and finish at different times. One user wants a one-line answer, while another wants a 2,000-word essay. The older approach, **static batching**, collects a batch of requests, then must wait for **every** request in it to finish before starting the next batch. The GPU ends up waiting on the slowest request, while short requests sit finished and new requests wait in line.
 
@@ -126,6 +142,8 @@ This keeps the GPU constantly busy, and it's one of the biggest reasons engines 
 
 ## 9. KV Cache
 
+> **In short:** The KV cache is the model's saved notes about earlier tokens. It saves time, but uses GPU memory.
+
 The **KV cache** (key-value cache) is working data a language model stores while generating a response. Understanding it explains why GPU memory becomes such a critical limit when serving models.
 
 Without going deep into the math, here's the idea. A model generates its response **one token at a time**. To choose each new token, it needs to look back at **everything** that came before: the whole prompt, plus every token it has generated so far. Recalculating all of that from scratch for every single new token would be hugely wasteful. So the model **saves** certain intermediate values (the "keys" and "values" from its attention calculations) for every previous token, and reuses them. That saved store is the KV cache.
@@ -137,6 +155,8 @@ The KV cache also explains, in hardware terms, why **longer conversations and lo
 ---
 
 ## 10. Speculative Decoding
+
+> **In short:** A small model guesses the next few words, and the big model checks them all at once.
 
 **Speculative decoding** is a clever technique for making a model generate its response faster, without changing what it generates.
 
@@ -159,7 +179,9 @@ Importantly, when implemented with proper verification, speculative decoding **d
 
 ## 11. Model Quantization
 
-Quantization has come up several times in this explanation, so here it is as its own topic. **Quantization** means storing a model's parameters using **fewer bits per number** than the original.
+> **In short:** Quantization stores each number with fewer bits, so the model gets smaller and often faster.
+
+Quantization has come up several times in this page, so here it is as its own topic. **Quantization** means storing a model's parameters using **fewer bits per number** than the original.
 
 Here's the intuition. A model's parameters are normally stored with fairly high precision, commonly 16 bits per number. Quantization converts them to a lower-precision format, such as 8 bits or even 4 bits. It's a bit like rounding 3.14159265 to 3.14: you lose a little precision, but the number stays very close to the original.
 
@@ -182,6 +204,8 @@ The trade-off is a possible **small drop in output quality**. Well-designed quan
 
 ## 12. AI Serving Optimization
 
+> **In short:** Pick a serving engine that fits your workload, then combine the techniques above.
+
 To finish, let's pull these individual techniques together into one practical picture.
 
 Good serving optimization means **combining** several techniques, not relying on just one:
@@ -198,4 +222,4 @@ Good serving optimization means **combining** several techniques, not relying on
 
 The broader takeaway is that serving a model efficiently at scale is an engineering discipline in its own right, and just as important as the prompting, RAG, and agent work covered elsewhere in this course. A brilliant AI application can still feel frustratingly slow, and cost far more than necessary, if the serving layer underneath hasn't been optimized.
 
-So far, we've mostly assumed one GPU, or a few on one machine. The next explanation looks at what happens when a workload needs **many machines** working together.
+So far, we've mostly assumed one GPU, or a few on one machine. The next page looks at what happens when a workload needs **many machines** working together.

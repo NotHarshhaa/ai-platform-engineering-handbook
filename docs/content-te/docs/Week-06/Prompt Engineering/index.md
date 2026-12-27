@@ -172,7 +172,7 @@ Final answer: about 234 requests/second
 
 ## 6. Self-Consistency {#6-self-consistency}
 
-**Self-consistency** అంటే **అదే ప్రశ్న కొన్నిసార్లు అడిగి** (temperature 0 కంటే ఎక్కువ పెట్టి, కొంచెం మార్పు వచ్చేలా), **ఎక్కువసార్లు వచ్చిన జవాబు తీసుకోవడం**.
+**Self-consistency** అంటే **అదే ప్రశ్న కొన్నిసార్లు అడిగి** (కొంచెం randomness తో, ప్రతిసారీ జవాబు కొద్దిగా మారేలా), **ఎక్కువసార్లు వచ్చిన జవాబు తీసుకోవడం**.
 
 ```text
 Run the same chain-of-thought prompt 5 times:
@@ -191,6 +191,8 @@ answers = [ask_model(prompt, temperature=0.7) for _ in range(5)]
 final, votes = Counter(answers).most_common(1)[0]
 print(f"{final} ({votes}/5 agree)")
 ```
+
+(`ask_model` అంటే API ని పిలిచే మీ సొంత చిన్న function. కొన్ని కొత్త models `temperature` ని ఒప్పుకోవు. అప్పుడు దాన్ని తీసేయండి, జవాబులు అప్పటికీ కొంచెం మారుతూనే ఉంటాయి.)
 
 | ✅ దేనికి మంచిది? | ❌ దేనికి పనికిరాదు? |
 |---|---|

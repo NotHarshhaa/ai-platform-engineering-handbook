@@ -171,7 +171,7 @@ Final answer: about 234 requests/second
 
 ## 6. Self-Consistency
 
-**Self-consistency** improves reliability by **asking the same question several times** (with some randomness, using a temperature above 0), then **taking the most common answer**.
+**Self-consistency** improves reliability by **asking the same question several times** (with some randomness, so the runs can differ), then **taking the most common answer**.
 
 ```text
 Run the same chain-of-thought prompt 5 times:
@@ -190,6 +190,8 @@ answers = [ask_model(prompt, temperature=0.7) for _ in range(5)]
 final, votes = Counter(answers).most_common(1)[0]
 print(f"{final} ({votes}/5 agree)")
 ```
+
+(`ask_model` is your own small function that calls the API. Some newer models don't accept a `temperature`. Just leave it out; their answers still vary a little.)
 
 | ✅ Good for | ❌ Not useful for |
 |---|---|

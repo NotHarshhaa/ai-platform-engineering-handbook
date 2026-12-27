@@ -18,6 +18,8 @@ Fine-Tuning Fundamentals లో చూసిన instruction tuning దీని�
 
 ## 1. RLHF {#1-rlhf}
 
+> **ఒక్క మాటలో:** మనుషులు జవాబులని పోలుస్తారు, రెండో model వాళ్ల ఇష్టం నేర్చుకుంటుంది, అసలు model దాన్ని మెప్పించడం నేర్చుకుంటుంది.
+
 **RLHF** అంటే **Reinforcement Learning from Human Feedback**. మామూలు language models ని ఈరోజు వాడే సాయపడే, మర్యాదగా ఉండే assistants గా మార్చిన ముఖ్య పద్ధతుల్లో ఒకటి. పేరునే ముక్కలుగా చూద్దాం:
 
 - **Human Feedback:** మనుషులు model జవాబులు చూసి, ఏవి మెరుగో చెప్తారు.
@@ -36,6 +38,8 @@ Fine-Tuning Fundamentals లో చూసిన instruction tuning దీని�
 ---
 
 ## 2. DPO {#2-dpo}
+
+> **ఒక్క మాటలో:** "ఆ జవాబు కంటే ఈ జవాబు బాగుంది" నుంచి DPO నేరుగా నేర్చుకుంటుంది, రెండో model అక్కర్లేదు.
 
 **DPO** అంటే **Direct Preference Optimization**. RLHF లక్ష్యాన్నే దాదాపు చేరే, కొత్త, చాలా సింపుల్ దారి.
 
@@ -56,6 +60,8 @@ DPO అసలు ఆలోచన: **reward model అసలు అక్కర్
 ---
 
 ## 3. Preference Optimization {#3-preference-optimization}
+
+> **ఒక్క మాటలో:** Perfect జవాబు రాయడం కంటే, రెండిటిలో మంచిది ఎంచుకోవడం సులువు. ఈ పద్ధతులు అదే వాడుకుంటాయి.
 
 RLHF, DPO, సంబంధం ఉన్న పద్ధతులన్నిటికీ కలిపి ఉన్న పెద్ద పేరు **preference optimization**. ఈ వారం మొదటి page లోని datasets లా ఒకే "సరైన జవాబు" examples కాకుండా, **జవాబులని పోల్చి మనుషులు చెప్పిన ఇష్టాలతో** model ప్రవర్తనని సర్దడం.
 
@@ -81,6 +87,8 @@ RLHF, DPO కాకుండా ఈ కుటుంబంలో **IPO**, **KTO**
 
 ## 4. Reward Models {#4-reward-models}
 
+> **ఒక్క మాటలో:** Reward model ప్రతి జవాబుకి మార్కులు వేస్తుంది, మనిషి reviewer బదులుగా.
+
 RLHF section లో reward models చూశాం. RLHF పనిచేయడానికి ఇవి అంత ముఖ్యం కాబట్టి విడిగా చూద్దాం.
 
 **Reward model** ఒక విడి AI model. **Prompt, జవాబు** రెండిటినీ input గా తీసుకుని, ఆ జవాబు ఎంత మంచిదో **ఒకే score** ఇస్తుంది. నిజమైన మనుషుల పోలికలు చాలా చూసి, మనిషి ఎలా rate చేస్తారో ఊహించడం నేర్చుకుంటుంది.
@@ -93,6 +101,8 @@ RLHF లో మిగతాదంతా దాని మీదే ఆధార�
 
 ## 5. Human Feedback Collection {#5-human-feedback-collection}
 
+> **ఒక్క మాటలో:** మంచి feedback కి సరైన reviewers, స్పష్టమైన rules కావాలి. వాళ్లని న్యాయంగా చూసుకోవాలి.
+
 RLHF, DPO, మిగతా preference కుటుంబం ఆధారపడే మనుషుల అభిప్రాయాలని నిజంగా పోగుచేసే పని **human feedback collection**. చూసుకోవాల్సిన ముఖ్యమైనవి:
 
 - **సరైన reviewers ని ఎంచుకోవడం.** ఆ పని తెలిసినవాళ్లే కావాలి. వైద్య సలహా సరైనదా అని చెప్పడానికి వైద్యం తెలిసినవాళ్లు. Code చూడటానికి programmers.
@@ -104,6 +114,8 @@ RLHF, DPO, మిగతా preference కుటుంబం ఆధారపడ�
 ---
 
 ## 6. Safety Alignment {#6-safety-alignment}
+
+> **ఒక్క మాటలో:** నిజమైన హాని చేయకుండా నేర్పండి, కానీ మామూలు ప్రశ్నలకి "కాదు" అనకుండా.
 
 **Safety alignment** ఈ page పద్ధతులకి ఒక ప్రత్యేకమైన, చాలా ముఖ్యమైన వాడకం. **హానికరమైన, ప్రమాదకరమైన, తగని output ని నమ్మకంగా తప్పించడం** model కి నేర్పడం మీద దృష్టి. Week 10 guardrails కి, Week 12 security కి నేరుగా కలుస్తుంది. Guardrails model **చుట్టూ** రక్షణ పెడతాయి, safety alignment ఆ వివేకాన్ని model **లోపలే** కడుతుంది. Bike మీద helmet ఒకటి, జాగ్రత్తగా నడిపే అలవాటు ఇంకోటి. నిజమైన systems రెండూ వాడతాయి.
 
@@ -124,6 +136,8 @@ RLHF, DPO, మిగతా preference కుటుంబం ఆధారపడ�
 
 ## 7. Model Alignment {#7-model-alignment}
 
+> **ఒక్క మాటలో:** Alignment అంటే model బాగా అనిపించేది కాదు, మనుషులకి నిజంగా కావాల్సింది చేయడం.
+
 ఈ page లో అన్నిటికంటే పెద్ద మాట **model alignment**. RLHF, DPO, preference optimization, safety alignment అన్నీ ఈ గొడుగు కిందే.
 
 అసలు అర్థం: AI system **లక్ష్యాలు, ప్రవర్తన, జనం నిజంగా కోరుకునేదానితో, విలువిచ్చేదానితో సరిపోయేలా** చూడటం. Alignment ఆపాలనుకునే ప్రమాదం: model ఇంకా ఇరుకైనదో, వేరేదో లక్ష్యంగా పెట్టుకోవడం. పైకి అలాగే కనిపిస్తుంది, కానీ జనం నిజంగా అనుకున్నది అది కాదు. కథల్లో వరం ఇచ్చిన దేవుడు మాటని అక్షరాలా తీసుకుంటే, అడిగినవాళ్లు ఇరుక్కున్నట్టు.
@@ -135,6 +149,8 @@ Instruction tuning, తర్వాత RLHF లేదా DPO, తర్వాత
 ---
 
 ## 8. Evaluation Pipelines {#8-evaluation-pipelines}
+
+> **ఒక్క మాటలో:** Alignment తర్వాత మూడు చూడండి: ఎక్కువ సాయం చేస్తోందా, ఎక్కువ safe గా ఉందా, మిగతావాటిలో పాడవ్వలేదా.
 
 AI evaluation ఈ course అంతా వచ్చింది, ముఖ్యంగా Week 10 లో, ఈ వారం Fine-Tuning Fundamentals లో. Alignment విషయంలో **evaluation pipeline** అంటే, alignment ప్రయత్నం నిజంగా పనిచేసిందా అని చూసే, పద్ధతిగా, మళ్లీ మళ్లీ నడపగల దారి.
 
@@ -149,6 +165,8 @@ AI evaluation ఈ course అంతా వచ్చింది, ముఖ్య�
 ---
 
 ## 9. Benchmarking {#9-benchmarking}
+
+> **ఒక్క మాటలో:** Benchmarks అంటే models అన్నీ రాసే common exams. పనికొస్తాయి, కానీ ఎక్కువ మార్కులు వస్తే అదే పూర్తి నిజం కాదు.
 
 **Benchmarking** అంటే model ని **అందరూ ఒప్పుకున్న standard tests** మీద పరీక్షించడం, అప్పుడు results ని వేరే models తో న్యాయంగా పోల్చొచ్చు. లేకపోతే ఒక్కో team ఒక్కోలా test చేసి, పోలికలకి అర్థం ఉండదు. ఒక్కో school సొంత paper కాకుండా, అందరికీ ఒకే board exam పెట్టినట్టు.
 
@@ -168,6 +186,8 @@ Benchmarks విలువ **పోల్చగలగడం**. అందరి�
 
 ## 10. Fine-Tuned Model Deployment {#10-fine-tuned-model-deployment}
 
+> **ఒక్క మాటలో:** Fine-tuned model ని మెల్లగా release చేయండి, గమనించండి, ఎలా తయారుచేశారో సరిగ్గా రాసుకోండి.
+
 Model ని fine-tune, align, evaluate, benchmark చేశాక, ఇంకా **deploy** చేయాలి: నిజంగా వాడటానికి ఇవ్వాలి. Week 13 serving కి కలుస్తుంది.
 
 Fine-tuned model deploy చేయడానికి ప్రత్యేకంగా కొన్ని విషయాలు:
@@ -182,6 +202,8 @@ Fine-tuned model deploy చేయడానికి ప్రత్యేకం�
 ---
 
 ## 11. Continuous Improvement {#11-continuous-improvement}
+
+> **ఒక్క మాటలో:** Alignment ఒక చక్రం: release, గమనించు, feedback తీసుకో, మళ్లీ train చేయి.
 
 చివరిగా, ఈ page ని ముడివేసేది **continuous improvement**.
 

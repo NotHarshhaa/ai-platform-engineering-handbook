@@ -17,15 +17,18 @@ Prompting కి, fine-tuning కి తేడా ఇలా చూడండి:
 - **Prompting** అంటే ప్రతి పని ముందు ఒకరికి వివరంగా సూచనలు ఇవ్వడం. పనిచేస్తుంది, కానీ ప్రతిసారీ మళ్లీ చెప్పాలి.
 - **Fine-tuning** అంటే వాళ్లకి కొంతకాలం training ఇవ్వడం. ఆ కొత్త అలవాటు వాళ్ల పనిలో సహజంగా కలిసిపోతుంది, గుర్తు చేయక్కర్లేదు.
 
-ఈ వారంలో మొదటి మూడు pages:
+ఈ వారంలో నాలుగు pages:
 
 1. **Fine-tuning fundamentals** (ఈ page): fine-tuning అంటే ఏంటి, మొత్తం ఎలా చేస్తారు.
 2. **Parameter-efficient fine-tuning (PEFT):** fine-tuning ని అందుబాటు ధరకి తెచ్చే LoRA లాంటి పద్ధతులు.
 3. **Human feedback & alignment:** జనం నిజంగా కోరుకునేలా ప్రవర్తించడం model కి నేర్పడం.
+4. **RAG vs fine-tuning & knowledge distillation:** ఏది ఎప్పుడు వాడాలి, పెద్ద model తెలివిని చిన్న model కి ఎలా నేర్పాలి.
 
 ---
 
 ## 1. Transfer Learning {#1-transfer-learning}
+
+> **ఒక్క మాటలో:** సున్నా నుంచి మొదలుపెట్టకండి. ఇప్పటికే చాలా తెలిసిన model ని తీసుకుని, ఇంకొంచెం నేర్పండి.
 
 Fine-tuning అసలు వీలయ్యేలా చేసే ఆలోచన **transfer learning**, అందుకే ముందు దీన్ని చూద్దాం. ప్రతి కొత్త పనికి మొదటి నుంచి కొత్త model ని train చేయకుండా, **ఇప్పటికే చాలా నేర్చుకున్న model తో మొదలుపెట్టి**, ఆ తెలివిని మీ కొత్త పనికి మలుచుకుంటారు.
 
@@ -38,6 +41,8 @@ Fine-tuning అసలు వీలయ్యేలా చేసే ఆలోచ�
 ---
 
 ## 2. Fine-Tuning Fundamentals {#2-fine-tuning-fundamentals}
+
+> **ఒక్క మాటలో:** Fine-tuning అంటే మీ సొంత examples తో model training ని కొనసాగించడం. దాని ప్రవర్తన మారుతుంది.
 
 ఇప్పుడు కొంచెం స్పష్టంగా. **Fine-tuning** అంటే ఇప్పటికే train అయిన language model ని తీసుకుని, దాని ప్రవర్తనని ఒక వైపు నడిపించడానికి ఎంచుకున్న చిన్న, ఒకే దృష్టి ఉన్న dataset మీద **training ని కొనసాగించడం**.
 
@@ -55,6 +60,8 @@ Fine-tuning బాగా చేయ**లేని** ముఖ్యమైన ప�
 ---
 
 ## 3. Instruction Tuning {#3-instruction-tuning}
+
+> **ఒక్క మాటలో:** "తర్వాత word ఊహించడం" మాత్రమే వచ్చిన model కి, చెప్పిన పని చేయడం instruction tuning నేర్పుతుంది.
 
 **Instruction tuning** fine-tuning లో ఒక ప్రత్యేక రకం. మామూలు language models ని ఈరోజు వాడే, సాయం చేసే, మాట్లాడే assistants గా మార్చింది ఇదే.
 
@@ -74,6 +81,8 @@ Text ఊహించేదాని నుంచి సాయం చేసే as
 
 ## 4. Domain Adaptation {#4-domain-adaptation}
 
+> **ఒక్క మాటలో:** Law, medicine లాంటి ఒక రంగం model కి బాగా అలవాటయ్యేలా చేయడమే domain adaptation.
+
 **Domain adaptation** అంటే law, medicine, finance లాంటి ఒక **ప్రత్యేక రంగంలో**, లేదా ఒక company సొంత మాటలు, పని తీరులో model ని మెరుగు చేయడానికి చేసే fine-tuning.
 
 సమస్య ఇది. మామూలు model internet అంతటి text మీద train అవుతుంది. దాదాపు అన్నిటి గురించీ కొంచెం తెలుసు, కానీ ఏ ఒక్క ప్రత్యేక రంగంలోనూ లోతు ఉండకపోవచ్చు. Legal contract రాయమంటే, నిజమైన legal documents కి కావాల్సిన పద్ధతులు, మాటలు, style పాటించకపోవచ్చు. ఆ రంగం text మీద fine-tune చేసి domain adaptation దీన్ని సరిచేస్తుంది. ఉదా. వేల నిజమైన contracts మీద fine-tune చేస్తే legal భాష, పద్ధతులు model కి బాగా అలవాటవుతాయి.
@@ -92,11 +101,13 @@ RAG (Week 7) కి, దీనికి తేడా అర్థం చేస�
 
 ## 5. Dataset Preparation {#5-dataset-preparation}
 
+> **ఒక్క మాటలో:** మీ examples నే పాఠం. కాబట్టి ఎక్కువ examples కంటే మంచి examples ముఖ్యం.
+
 **Dataset preparation** అంటే model ని fine-tune చేయడానికి వాడే examples ని సిద్ధం చేసే పని. Fine-tuning project లో **ఎక్కువ సమయం తినేది** తరచుగా ఇదే, బహుశా అతి ముఖ్యమైనది కూడా. ఇది ముందే తెలియడం మంచిది.
 
 Fine-tuning dataset మామూలుగా చాలా examples గుట్ట. ఒక్కో దానిలో ఒక **input** (ప్రశ్న, సూచన), దానికి model నేర్చుకుని రాయాలని మీరు కోరుకునే **output** జతగా ఉంటాయి. ఎక్కువగా JSONL files గా దాస్తారు, ఒక్కో line లో ఒక example:
 
-```json
+```jsonl
 {"messages": [{"role": "user", "content": "My order hasn't arrived and it's been 10 days."}, {"role": "assistant", "content": "I'm sorry your order is late. Could you share your order number? I'll check its status right away."}]}
 {"messages": [{"role": "user", "content": "How do I reset my password?"}, {"role": "assistant", "content": "You can reset it from the login page: click 'Forgot password', enter your email, and follow the link we send you."}]}
 ```
@@ -112,6 +123,8 @@ Fine-tuning dataset మామూలుగా చాలా examples గుట్�
 ---
 
 ## 6. Dataset Cleaning {#6-dataset-cleaning}
+
+> **ఒక్క మాటలో:** Train చేసే ముందు duplicates, తప్పులు, personal data తీసేయండి. చెత్త వేస్తే చెత్తే వస్తుంది.
 
 **Dataset cleaning** preparation కి దగ్గరిదే, కానీ విడి step. Dataset ని పోగుచేయడం కాదు, దానిలో **సమస్యలు వెతికి సరిచేయడం, తీసేయడం** దీని పని.
 
@@ -129,6 +142,8 @@ Week 2 data cleaning తో చేసే కొన్ని పనులు:
 
 ## 7. Tokenization for Training {#7-tokenization-for-training}
 
+> **ఒక్క మాటలో:** ఎప్పుడూ base model సొంత tokenizer, సొంత chat format నే వాడండి.
+
 Week 6 లో token usage, API ఖర్చులు మాట్లాడేటప్పుడు tokenization చూశాం. Fine-tuning లో కూడా దానికి ముఖ్యమైన పాత్ర ఉంది.
 
 గుర్తుందా, **tokenization** text ని చిన్న ముక్కలుగా (tokens) విడదీసి, ఒక్కోదానికి ఒక number ఇస్తుంది, ఎందుకంటే models text తో కాదు, numbers తో పనిచేస్తాయి. Fine-tuning లో మీ dataset లోని ప్రతి example ని tokens గా మార్చాలి, అది కూడా base model మొదట train అయిన **సరిగ్గా అదే tokenizer** తో.
@@ -143,6 +158,8 @@ Training లో చూసుకోవాల్సినవి:
 
 ## 8. Hyperparameter Tuning {#8-hyperparameter-tuning}
 
+> **ఒక్క మాటలో:** Training మొదలయ్యే ముందు మీరు ఎంచుకునే settings నే hyperparameters అంటారు, learning rate లాంటివి.
+
 **Hyperparameters** అంటే **training ఎలా నడవాలో** చెప్పే settings. Model **parameters** (Fine-Tuning Fundamentals లో చూసిన నేర్చుకున్న weights) నుంచి వేరు. Parameters training లో నేర్చుకునేవి. Hyperparameters training మొదలయ్యే **ముందు** మనిషి తిప్పి పెట్టే knobs.
 
 ప్రత్యేకంగా ముఖ్యమైనవి:
@@ -156,6 +173,8 @@ Training లో చూసుకోవాల్సినవి:
 ---
 
 ## 9. Training Pipelines {#9-training-pipelines}
+
+> **ఒక్క మాటలో:** Training pipeline శుభ్రమైన data నుంచి save అయిన model దాకా step by step తీసుకెళ్తుంది.
 
 **Training pipeline** అంటే సిద్ధం చేసిన dataset నుంచి పూర్తయిన fine-tuned model దాకా తీసుకెళ్లే మొత్తం steps వరుస. ఈ page ముక్కలన్నిటినీ ఒకే system గా కలుపుతుంది, Week 3 ML pipelines లాగే.
 
@@ -175,6 +194,8 @@ Training లో చూసుకోవాల్సినవి:
 
 ## 10. Model Checkpoints {#10-model-checkpoints}
 
+> **ఒక్క మాటలో:** Checkpoint అంటే game లో save point. Training fail అయినా, పాడైనా అక్కడికి వెనక్కి వెళ్లొచ్చు.
+
 **Model checkpoint** అంటే training లో ఒక సమయంలో model ఎలా ఉందో save చేసిన photo. ఎప్పుడూ మొదటి నుంచి కాకుండా, తర్వాత ఆ చోటికి తిరిగి వెళ్లొచ్చు. Video game లో save point లాంటిది.
 
 రెండు ముఖ్యమైన కారణాలు:
@@ -187,6 +208,8 @@ Teams మామూలుగా ప్రతి epoch తర్వాత, లే�
 ---
 
 ## 11. Evaluation Metrics {#11-evaluation-metrics}
+
+> **ఒక్క మాటలో:** Model ఎప్పుడూ చూడని examples మీద test చేసి, అసలు model తో పోల్చండి.
 
 Week 10 లో AI evaluation ని లోతుగా చూశాం, ఎక్కువగా deploy అయిన systems కి. ఇక్కడ **evaluation metrics** అంటే **fine-tuning జరుగుతుండగా, అయిన వెంటనే** model ఎలా చేస్తోందో చెప్పే కొలతలు.
 
@@ -202,6 +225,8 @@ Week 10 లో AI evaluation ని లోతుగా చూశాం, ఎక�
 ---
 
 ## 12. Training Optimization {#12-training-optimization}
+
+> **ఒక్క మాటలో:** ఈ చిట్కాలతో training కి తక్కువ memory, తక్కువ సమయం, తక్కువ డబ్బు చాలు.
 
 Fine-tuning ని fast గా, చవకగా, తక్కువ memory తో చేసే పద్ధతులన్నీ కలిపి **training optimization**. Week 13 GPU, infrastructure కి దగ్గరగా కలుస్తుంది.
 

@@ -4,7 +4,7 @@
 
 Containers, Kubernetes nodes, CI runners, and GPU servers almost all run **Linux**. When something breaks at 3am, the dashboard tells you *that* it's broken. A terminal often tells you *why*.
 
-A helpful analogy: tools like Docker and Kubernetes are the car's dashboard and controls. Linux and networking are what's **under the bonnet**. You can drive without looking there, until the day the car won't start.
+A helpful analogy: tools like Docker and Kubernetes are the car's dashboard and controls. Linux and networking are what's **under the hood**. You can drive without looking there, until the day the car won't start.
 
 This page covers the everyday skills everything else this course depends on:
 
@@ -78,7 +78,7 @@ Each permission has a number: read = 4, write = 2, execute = 1. Add them up:
 A **process** is a running program. Each has a number, its **PID**:
 
 ```bash
-ps aux | grep uvicorn       # is it running?
+pgrep -af uvicorn           # is it running? (shows its PID and command)
 top                         # live CPU and memory use (htop is friendlier)
 kill 4512                   # politely ask it to stop (SIGTERM)
 kill -9 4512                # force it (SIGKILL): the last resort, no chance to clean up
@@ -212,6 +212,13 @@ done
 
 echo "Not healthy after $attempts attempts" >&2
 exit 1
+```
+
+Save it as `wait-healthy.sh`, make it runnable once, and use it:
+
+```bash
+chmod +x wait-healthy.sh
+./wait-healthy.sh http://localhost:8000/health 20      # try up to 20 times
 ```
 
 Because it ends with `exit 1` on failure, a CI pipeline knows to stop.

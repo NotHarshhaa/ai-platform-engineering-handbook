@@ -27,6 +27,8 @@ Week 17 ఒక customer project ప్రయాణాన్ని మొదట�
 
 ## 1. Forward Deployed Engineering Fundamentals {#1-forward-deployed-engineering-fundamentals}
 
+> **ఒక్క మాటలో:** Forward deployed engineer నేరుగా customer తో పనిచేసి, technology ని వాళ్లకి సరిపోయేలా చేస్తారు.
+
 Forward deployed engineering అంటే, ఎవరో తెలియని పెద్ద market కోసం మీ company లోపల కూర్చుని మామూలు product కట్టకుండా, ఒక్కో customer తో నేరుగా పనిచేసే engineering role. ఒక్కొక్కరికి, వాళ్ల పరిస్థితికి సరిపోయేలా technology ని మార్చి, deploy చేయడానికి సాయపడతారు.
 
 పేరు సైన్యం నుంచి వచ్చింది. "Forward deployed" అంటే మొదట్లో దూరంగా headquarters లో కాకుండా, ముందు వరసలో ఉండటం. Engineering కి ఈ ఆలోచన బాగా సరిపోతుంది:
@@ -41,6 +43,8 @@ AI లో ఈ role ప్రత్యేకంగా ముఖ్యం, దా�
 ---
 
 ## 2. Customer Discovery {#2-customer-discovery}
+
+> **ఒక్క మాటలో:** Solution చెప్పే ముందు, వాళ్లు అడిగినదాని వెనక అసలు సమస్య కనుక్కోండి.
 
 ఏదైనా కట్టడం మొదలుపెట్టే **ముందే** customer ని బాగా అర్థం చేసుకోవడమే customer discovery. వాళ్లు కావాలని చెప్పేదే కాదు, నిజంగా ఏం అవసరమో, ఎందుకో కూడా అర్థం చేసుకోవాలి.
 
@@ -60,6 +64,8 @@ AI లో ఈ role ప్రత్యేకంగా ముఖ్యం, దా�
 
 ## 3. Understanding Business Problems {#3-understanding-business-problems}
 
+> **ఒక్క మాటలో:** ఆ సమస్య వల్ల business కి ఎంత నష్టమో అడగండి. Solution ఎంత పెద్దది ఉండాలో అదే చెప్తుంది.
+
 Customer discovery అసలు సమస్యని బయటికి తెస్తుంది. Business problems అర్థం చేసుకోవడం ఇంకో అడుగు ముందుకి: **ఆ సమస్య business కి ఎందుకు ముఖ్యం**, దానివల్ల నిజంగా ఏం జరుగుతోంది అని అర్థం చేసుకోవడం.
 
 మంచి forward deployed engineer technical ప్రశ్నలే కాదు, business ప్రశ్నలు కూడా అడుగుతారు:
@@ -76,6 +82,8 @@ Week 16 product requirements కి కూడా ఇది కలుస్తు
 
 ## 4. Requirements Gathering {#4-requirements-gathering}
 
+> **ఒక్క మాటలో:** తెలుసుకున్నదాన్ని స్పష్టమైన list గా రాయండి: తప్పకుండా కావాల్సినవి, ఉంటే బాగుండేవి.
+
 Discovery లో తెలుసుకున్నదంతా తీసుకుని, solution ఏం చేయాలో స్పష్టమైన జాబితాగా జాగ్రత్తగా మార్చడమే requirements gathering. Week 16 product requirements మీద కడుతుంది, కానీ ఇక్కడ మీ company లోపల కాకుండా, బయటి customer తో కలిసి తయారుచేస్తారు.
 
 ముఖ్యమైన skill, **customer అడిగేదాన్ని**, **నిజంగా అవసరమైనదాన్ని** విడదీయడం. Customer "real-time responses" అడిగారనుకోండి. లోతుగా అడిగితే, అసలు కావాల్సింది "మా support agents కి ఎదురుచూస్తున్నట్టు అనిపించనంత fast గా జవాబులు" అని తెలుస్తుంది. అంటే రెండు seconds లోపల ఏదైనా సరిపోవచ్చు. ఇది చాలా వేరే requirement, మామూలుగా చాలా సులువు, చవక కూడా.
@@ -90,6 +98,8 @@ Discovery లో తెలుసుకున్నదంతా తీసుక�
 ---
 
 ## 5. Technical Scoping {#5-technical-scoping}
+
+> **ఒక్క మాటలో:** ఏం కడతారో, ఏం **కట్టరో** రెండూ రాసి ఒప్పుకోండి.
 
 Project చుట్టూ స్పష్టమైన గీతలు గీయడమే technical scoping: సరిగ్గా ఏం కడతాం, అంతే ముఖ్యంగా, ఏం **కట్టం**. సమయం, budget, technical గా ఏది వీలవుతుంది అనే నిజమైన హద్దుల్లోనే ఉండాలి.
 
@@ -106,6 +116,8 @@ Project చుట్టూ స్పష్టమైన గీతలు గీయ
 ---
 
 ## 6. Translating Business Requirements into Technical Solutions {#6-translating-business-requirements-into-technical-solutions}
+
+> **ఒక్క మాటలో:** "జవాబులు fast గా కావాలి" ని నిజమైన technical ఎంపికలుగా మార్చి, మళ్లీ సులువుగా వాళ్లకి చెప్పండి.
 
 మొత్తం role లో అతి ముఖ్యమైన skills లో ఇది ఒకటి. Discovery లో వచ్చిన business వైపు అవగాహనని, ఈ course లో చూసినవన్నీ వాడి, స్పష్టమైన technical నిర్ణయాలుగా మార్చడం.
 
@@ -127,6 +139,8 @@ Forward deployed engineer **రెండు వైపులా** మార్చ
 
 ## 7. System Constraints & Trade-offs {#7-system-constraints--trade-offs}
 
+> **ఒక్క మాటలో:** అన్నిటికంటే fast, చవక, మంచిది మూడూ ఒకేసారి దొరకవు. దారులని నిజాయితీగా చూపించండి.
+
 ప్రతి నిజమైన project కి హద్దులు ఉంటాయి. ఆ హద్దులని, వాటి వల్ల వదులుకోవాల్సినవాటిని అర్థం చేసుకోవడం scoping లో ముఖ్యమైన భాగం. Customer projects లో మామూలుగా ఒకేసారి కొన్నిటిని సరిచూసుకోవాలి:
 
 - **ఖర్చు.** Customer కి నిజమైన budget ఉంటుంది, Week 16 cost optimization కి కలుస్తుంది.
@@ -140,6 +154,8 @@ Forward deployed engineer **రెండు వైపులా** మార్చ
 ---
 
 ## 8. Data & Integration Discovery {#8-data--integration-discovery}
+
+> **ఒక్క మాటలో:** నిజమైన data, నిజమైన systems ని మీరే చూడండి. ఎవరో చెప్పినదాని మీద ఆధారపడకండి.
 
 Customer దగ్గర సరిగ్గా ఏ data ఉంది, కొత్త AI solution సరిగ్గా ఏ systems తో కలవాలి అని స్వయంగా చూసి తెలుసుకోవడమే data and integration discovery. Week 2 API integration, Week 9 MCP నుంచి సాయం తీసుకుంటుంది.
 
@@ -156,6 +172,8 @@ Customers కావాలని తప్పుగా చెప్తున్�
 
 ## 9. Solution Architecture {#9-solution-architecture}
 
+> **ఒక్క మాటలో:** ఈ customer సమస్యని తీర్చే వాటిలో సింపుల్ design ఎంచుకోండి.
+
 Customer business సమస్యని తీర్చే పూర్తి technical దారిని design చేయడమే solution architecture. ఈ course లోని దాదాపు ప్రతి technical విషయాన్ని, ఈ ఒక్క customer కి సరిపోయేలా ఒకే design గా కలుపుతుంది.
 
 మంచి solution architecture మొత్తం toolbox నుంచి తీసుకుంటుంది:
@@ -169,6 +187,8 @@ Customer తో పనిచేసేటప్పుడు అన్నిటి
 ---
 
 ## 10. Technical Feasibility Analysis {#10-technical-feasibility-analysis}
+
+> **ఒక్క మాటలో:** ఆలోచన అసలు పనిచేస్తుందా అని మొదట్లోనే, నిజమైన data మీద చిన్న test తో చూడండి.
 
 నిజమైన హద్దులు, ఈనాటి technology నిజంగా ఏం చేయగలదో చూసుకుని, అనుకున్న solution అసలు కట్టడం వీలవుతుందా అని నిజాయితీగా check చేయడమే technical feasibility analysis.
 

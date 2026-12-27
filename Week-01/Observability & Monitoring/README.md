@@ -30,15 +30,13 @@ These foundations come back again and again: Week 3 adds **model and data** moni
 
 ## 1. Observability Principles
 
-Before anything else, let's separate two concepts that are often conflated: monitoring and observability. They're related but fundamentally different in philosophy, and understanding the difference shapes how you build systems.
+> **In short:** **monitoring** tells you *that* something is wrong. **Observability** lets you find out *why*, even when the problem is one you've never seen before.
 
 **Monitoring** is the practice of collecting predefined metrics and checking them against predefined thresholds. You know in advance what might go wrong, you instrument for it, and you alert when it happens. CPU above 90%? Alert. Error rate above 1%? Alert. Disk full? Alert. Monitoring answers questions you thought to ask before the incident.
 
 **Observability** is the property of a system that allows you to understand its internal state by examining its external outputs. An observable system lets you ask arbitrary questions about what's happening inside it — questions you didn't think to ask before, questions that arise during an incident when you're trying to understand something you've never seen before. Observability answers questions you didn't know you'd need to ask.
 
-The term comes from control theory. A system is observable if you can determine its internal state from its outputs. Applied to software: an observable software system is one where, when something unexpected happens, you have enough data to understand why.
-
-The practical difference matters enormously during incidents. Monitoring tells you that something is wrong — error rate is elevated. Observability lets you figure out why — which specific requests are failing, from which users, hitting which service, caused by which code path, correlated with which recent deployment, affecting which percentage of traffic to which model version.
+An example: monitoring says "errors are up to 3%". Observability lets you keep asking. Which requests fail? Only those going to model v2.1. Since when? Since the 2pm deployment. For everyone? No, only for very long inputs. Now you know what to fix.
 
 Three foundational principles of observability:
 
@@ -56,7 +54,9 @@ For ML systems, observability has special dimensions beyond standard software sy
 
 ## 2. Metrics vs Logs vs Traces
 
-These three data types are the pillars of observability. Each has distinct characteristics — how it's generated, how it's stored, how it's queried, what it's good for, and what it can't tell you. Using all three together gives you a complete picture. Over-relying on any one leaves blind spots.
+> **In short:** **metrics** are the numbers on the dashboard, **logs** are the diary, and **traces** are the route map of a single request.
+
+These three data types are the pillars of observability. Each one is good at something the others aren't, so you need all three.
 
 **Metrics** are numerical measurements collected at regular intervals and stored as time series. A metric has a name, a value, a timestamp, and a set of labels (key-value pairs that provide context). Examples: `http_requests_total{method="POST", status="200", endpoint="/predict"}`, `model_inference_duration_seconds_bucket{model_version="v2.1", le="0.5"}`, `container_cpu_usage_seconds_total{pod="model-server-abc123", namespace="production"}`.
 
@@ -93,7 +93,14 @@ A trace consists of spans. A span represents a unit of work — one HTTP call, o
 
 Traces are excellent for: understanding end-to-end latency and which service is responsible for slowness, identifying cascading failures, understanding complex request flows, and debugging performance problems in distributed systems. They answer questions like "why did this specific request take 4 seconds?" — you can see that it spent 3.2 seconds waiting for the feature store and 0.8 seconds in model inference.
 
-**Using all three together** — the power comes from correlation. Your metrics alert fires: p99 latency elevated for the predict endpoint. You look at your dashboard, narrow the time window to the spike. You query logs for the error trace IDs during that window. You open a specific trace to see that requests spent 3 seconds in the feature store. You look at feature store metrics and see connection pool exhaustion at that timestamp. Root cause: feature store connection pool too small for current traffic. Each pillar answered a different piece of the puzzle.
+**Using all three together** — here's how they work as a team during a real problem:
+
+1. **Metrics:** an alert says predictions are slow. The dashboard shows it began at 14:20.
+2. **Logs:** you filter the logs from 14:20 and find the IDs of some slow requests.
+3. **Traces:** you open one of them. It spent 3 seconds waiting for the feature store.
+4. **Metrics again:** the feature store ran out of database connections at 14:20.
+
+**Cause found:** the connection pool is too small for today's traffic. Each pillar solved one piece of the puzzle.
 
 | Pillar | Answers | Cost to store | Example tool |
 |---|---|---|---|
@@ -104,6 +111,8 @@ Traces are excellent for: understanding end-to-end latency and which service is 
 ---
 
 ## 3. Golden Signals
+
+> **In short:** if you can watch only four things, watch these: how slow, how busy, how many failures, and how full.
 
 The concept of golden signals comes from Google's Site Reliability Engineering (SRE) book. Google observed that across virtually all services — web services, databases, batch jobs, ML serving — there are four metrics that, together, tell you whether your service is healthy and if not, why not. Monitoring these four signals gives you the highest return on observability investment.
 
@@ -125,7 +134,7 @@ Error rate, calculated as errors divided by total requests over a time window, i
 
 **Saturation** is how full or overloaded your service is. It's a measure of how much of your capacity you're using. CPU utilization, memory usage, GPU utilization for ML inference, database connection pool utilization, queue depth — these are all saturation metrics. When saturation approaches 100%, latency increases and errors often follow. Saturation is a leading indicator — it warns you that problems are coming before they arrive, giving you time to scale before users are affected.
 
-For ML systems, GPU utilization and GPU memory are critical saturation metrics. A model server at 95% GPU memory is close to OOMKilling under load. A training job at 40% GPU utilization is wasting expensive resources. Saturation metrics for GPU workloads guide both incident response and capacity optimization.
+For ML systems, GPU utilization and GPU memory are critical saturation metrics. A model server at 95% GPU memory is close to failing with "CUDA out of memory" errors under load. A training job at 40% GPU utilization is wasting expensive resources. Saturation metrics for GPU workloads guide both incident response and capacity optimization.
 
 | Signal | Question | Model-serving example |
 |---|---|---|
@@ -140,7 +149,7 @@ For ML systems, GPU utilization and GPU memory are critical saturation metrics. 
 
 ## 4. Prometheus Architecture
 
-Prometheus is the de facto standard monitoring system in the Kubernetes and cloud-native ecosystem. Understanding its architecture deeply is essential for anyone building production ML infrastructure, because you will encounter Prometheus in virtually every Kubernetes environment.
+> **In short:** Prometheus visits each of your services every few seconds, reads its numbers from a `/metrics` page, and stores them so you can ask questions later.
 
 Prometheus is a time series database combined with a metrics collection engine and a query language. Its architecture is deliberately simple, which is part of why it's so widely adopted.
 
@@ -186,6 +195,8 @@ How to read these: `rate(x[5m])` turns an ever-growing counter into "per second,
 ---
 
 ## 5. Metrics Instrumentation
+
+> **In short:** instrumenting means adding a few lines to your code that count and time things, so Prometheus has something to read.
 
 Instrumentation is the practice of adding metrics collection code to your application so that it emits data about its behavior. Good instrumentation is what makes your system observable — without it, Prometheus has nothing to scrape and your dashboards are empty.
 
@@ -270,6 +281,8 @@ For web frameworks, ready-made libraries do most of this for you; for FastAPI (W
 
 ## 6. Grafana Dashboards
 
+> **In short:** Grafana turns those numbers into pictures. A good dashboard answers "is there a problem?" in ten seconds.
+
 Grafana is the standard visualization layer for Prometheus (and many other data sources). It turns raw time series data into dashboards — collections of visualizations that give operational teams a real-time view of system health. A well-designed dashboard can reduce mean time to detection from minutes to seconds. A poorly designed dashboard is ignored.
 
 Understanding Grafana starts with understanding its components.
@@ -297,10 +310,10 @@ Use template variables for filtering. A model server dashboard should have a var
 ```promql
 # Panel query using template variables
 histogram_quantile(0.99,
-  rate(model_inference_duration_seconds_bucket{
+  sum by (le) (rate(model_inference_duration_seconds_bucket{
     namespace="$namespace",
     model_version="$model_version"
-  }[5m])
+  }[5m]))
 )
 ```
 
@@ -311,6 +324,8 @@ Annotate your dashboards with deployment events. Grafana supports annotations �
 ---
 
 ## 7. Centralized Logging
+
+> **In short:** collect the logs from every container in one searchable place, so you never have to hunt through machines one by one.
 
 In a modern microservices or Kubernetes environment, logs are generated by hundreds of containers running across dozens of nodes. Finding the logs relevant to a specific request or incident means looking in the right place at the right time. Without centralized logging, this means SSH-ing into individual nodes, running kubectl logs for specific pods, manually correlating output from multiple sources. This is tedious at best and impossible during fast-moving incidents.
 
@@ -332,7 +347,7 @@ Loki is Grafana Labs' log aggregation system designed specifically for Kubernete
 
 Loki integrates natively with Grafana, letting you navigate from a metrics alert in Grafana directly to the relevant Loki logs in the same interface, connected by the same time window.
 
-**Structured logging is essential** — centralized logging's value multiplies with structured logs. If all your logs are unstructured text, searching for all errors from the model server in the last hour requires text pattern matching. If your logs are structured JSON with a `level` field, it's a precise filter. In Loki's query language (LogQL): `{service="model-server"} | json | level="ERROR"` (select the stream by label, parse each line as JSON, keep only errors).
+**Structured logging is essential** — if your logs are plain text, finding every error means guessing at text patterns. If they are JSON with a `level` field, it's one exact filter. In Loki's query language (LogQL): `{service="model-server"} | json | level="ERROR"` (select the stream by label, parse each line as JSON, keep only errors).
 
 Producing structured logs in Python is straightforward, for example with `structlog`:
 
@@ -349,13 +364,15 @@ log = structlog.get_logger(service="model-server")
 log.error("inference_failed", request_id="req-9f7c3e2a", model_version="v2.1", error="CUDA out of memory")
 # {"service": "model-server", "request_id": "req-9f7c3e2a", "model_version": "v2.1",
 #  "error": "CUDA out of memory", "event": "inference_failed", "level": "error", "timestamp": "..."}
-``` The difference in reliability and speed is enormous.
+```
+
+Now every field can be searched directly, which is far faster and more reliable than matching text.
 
 ---
 
 ## 8. Log Aggregation Concepts
 
-Log aggregation goes beyond just centralizing logs — it's about transforming, enriching, correlating, and routing logs to extract maximum value from the data being emitted.
+> **In short:** give every request an ID and write it in every log line. Then one search shows you the whole story.
 
 **Parsing and structured extraction** — many application logs are text with embedded structured data. A log line like `2024-01-15 14:23:41 ERROR model_server request_id=abc123 user_id=usr-456 latency_ms=1203 error="CUDA OOM"` contains valuable fields but they're embedded in text. Log shippers parse this into a structured record with actual fields: `request_id: "abc123"`, `user_id: "usr-456"`, `latency_ms: 1203`, `error: "CUDA OOM"`. Then you can filter, aggregate, and visualize by any of these fields.
 
@@ -376,6 +393,8 @@ For ML systems, log all errors and all slow requests (latency above p99 threshol
 ---
 
 ## 9. Distributed Tracing Basics
+
+> **In short:** a trace is like a parcel's tracking page. It shows every stop a request made, and how long it waited at each one.
 
 When a user request to your ML platform touches the API gateway, the model router, the feature store, the model server, and the monitoring system before returning a response, and that response is slow, a stack trace doesn't help you. Stack traces are for single-process debugging. Distributed tracing is for multi-service debugging.
 
@@ -423,13 +442,15 @@ Trace backends let you search for traces by: service name, operation name, durat
 
 ## 10. OpenTelemetry Fundamentals
 
+> **In short:** OpenTelemetry is the universal plug of observability. Instrument your code once, and send the data to any tool.
+
 Before OpenTelemetry, the observability tool landscape was fragmented. Different APM vendors had different instrumentation libraries, different data formats, different propagation protocols. If you instrumented your application with Datadog's tracing library and then wanted to switch to Jaeger, you had to re-instrument your entire application. Vendor lock-in was a significant problem.
 
 OpenTelemetry (OTel) is a CNCF project that provides a standardized, vendor-neutral specification and implementation for generating, collecting, and exporting observability data — metrics, logs, and traces. It's now the industry standard for instrumentation and is supported by every major observability vendor.
 
 The key components of OpenTelemetry:
 
-**The specification** defines the data models (what a span looks like, what a metric looks like), the APIs (how application code generates telemetry), and the semantic conventions (what attributes to use for common concepts — HTTP requests use `http.request.method`, `url.full`, `http.response.status_code`; database calls use `db.system`, `db.operation.name`; older code uses earlier names like `http.method`). Semantic conventions ensure that data from different services and different languages uses consistent attribute names, enabling cross-service analysis.
+**The specification** defines the data models (what a span looks like, what a metric looks like), the APIs (how application code generates telemetry), and the semantic conventions (what attributes to use for common concepts — HTTP requests use `http.request.method`, `url.full`, `http.response.status_code`; database calls use `db.system.name`, `db.operation.name`; older code uses earlier names like `http.method`). Semantic conventions ensure that data from different services and different languages uses consistent attribute names, enabling cross-service analysis.
 
 **SDKs** implement the specification in specific languages — Python, Java, Go, JavaScript, .NET, and more. The SDK handles span creation, metric recording, context propagation, sampling decisions, and exporting. Once you initialize the OTel SDK in your application, it provides the APIs your code uses to create spans and record metrics.
 
@@ -485,6 +506,8 @@ The Collector pipeline: receivers (accept incoming data in various formats — O
 ---
 
 ## 11. Alerting & Incident Response
+
+> **In short:** wake a person up only when users are affected **and** the person can do something about it. In an incident, first stop the pain, then look for the cause.
 
 Alerting is the mechanism that tells you something is wrong in your system. Done well, alerts wake you up only when something genuinely requires attention. Done poorly, alerts wake you up constantly for things that don't need human intervention — leading to alert fatigue, where engineers start ignoring alerts because so many are false positives, and then miss the ones that matter.
 
@@ -561,6 +584,8 @@ Post-incident review (blameless post-mortem): what happened? What was the impact
 ---
 
 ## 12. Monitoring Kubernetes Workloads
+
+> **In short:** watch two layers: the cluster itself (nodes, Pods, restarts) and the apps running on it.
 
 Kubernetes adds a layer of complexity to monitoring because you have two distinct layers to observe: the Kubernetes infrastructure layer (cluster components, nodes, pods, deployments) and the application layer (your actual services running on Kubernetes). Both need monitoring and they interact — an unhealthy node affects the applications on it, an OOMKilled pod is both a Kubernetes event and an application failure.
 
@@ -642,7 +667,9 @@ sum by (namespace) (
 
 ## 13. SLOs, SLAs & SLIs
 
-SLOs, SLAs, and SLIs form a framework for defining, measuring, and communicating the reliability of your services in precise, quantitative terms. This framework comes from Google's SRE practice and is now widely adopted across the industry. Understanding this framework is important for production engineers because it changes how you think about reliability — from "is the service up?" to "is the service meeting user expectations?"
+> **In short:** the **SLI** is your actual score, the **SLO** is the score you aim for, and the **SLA** is the score you promised a customer, with a penalty if you miss it.
+
+These three terms come from Google's SRE practice. They move the question from "is the service up?" to "is the service good enough for its users?"
 
 **SLI (Service Level Indicator)** is the actual measurement — a quantitative metric that indicates the level of service being provided. An SLI is a carefully chosen metric that correlates with user experience. Good SLIs measure things users care about, not internal technical metrics that users never see.
 
@@ -693,7 +720,7 @@ The burn rate concept is important for SLO alerting. Instead of alerting when er
 
 A worked example: with a 99.9% SLO, the allowed error rate is 0.1%. A 14.4x burn rate is an error rate of 0.1% × 14.4 = **1.44%**. Staying at that rate for just one hour uses 14.4 hours' worth of budget, about 2% of the whole month's. Production setups usually combine a fast-burn alert like this one (page someone now) with a slow-burn alert (for example 3x or 6x over several hours, which opens a ticket), and check both a long and a short window so alerts also stop quickly once the problem is fixed.
 
-**Balancing reliability and velocity** — the most profound insight from the error budget model is that reliability and development velocity are in tension, and error budgets make that tension explicit and manageable. If your error budget is healthy (you've used only 20% of the month's budget with half the month to go), you have room to take risks — deploy that risky migration, try that new feature flag, experiment with a new model architecture. If your error budget is nearly exhausted (you've used 95% of the month's budget with two weeks to go), you should freeze risky changes until the budget recovers. The error budget is the objective arbiter of when to prioritize reliability vs velocity.
+**Balancing reliability and speed** — teams always feel a pull between shipping new things and keeping things stable. The error budget settles the argument with a number. Plenty of budget left? Take some risks: ship the big migration, or try the new model. Budget nearly gone? Pause risky changes and work on stability until it recovers.
 
 ---
 

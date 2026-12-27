@@ -257,9 +257,9 @@ Airflow can also start a pipeline **when data arrives** instead of at a fixed ti
 
 Jobs fail. You'll need to run them again, so running twice must give the **same result** as running once. This is called **idempotency**.
 
-❌ `INSERT` adds the rows again, so a second run doubles your sales.
-❌ `today()` inside a task: re-running last Monday's job uses the wrong day.
-✅ **Replace the whole day**, using the date given by the orchestrator.
+- ❌ `INSERT` adds the rows again, so a second run doubles your sales.
+- ❌ `today()` inside a task: re-running last Monday's job uses the wrong day.
+- ✅ **Replace the whole day**, using the date given by the orchestrator.
 
 ```python
 import sqlite3

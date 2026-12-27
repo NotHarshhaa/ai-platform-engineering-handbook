@@ -45,6 +45,8 @@ Week 1 లో ఐదు pages ఉన్నాయి. ఒక్కోటి ఒ�
 
 ## 1. Git లోపల ఎలా పనిచేస్తుంది? (Object Model) {#1-git-internals--object-model}
 
+> **ఒక్క మాటలో:** Git అంటే ఒక storage box. ప్రతి వస్తువూ దాని వేలిముద్ర పేరుతోనే దాస్తుంది. Files, folders, commits ఆ వస్తువులు. Branch అంటే ఒక commit ని చూపించే sticky note.
+
 చాలామంది engineers రోజూ Git వాడతారు, కానీ లోపల ఏం జరుగుతుందో తెలియదు. మామూలు పనులకి అది పర్లేదు. కానీ rebase తేడా కొట్టినా, reset చేస్తే commits పోయినా, merge లో ఊహించనిది వచ్చినా, అప్పుడు లోపల సంగతి తెలిసినవాళ్లు ప్రశాంతంగా సరిచేస్తారు. తెలియనివాళ్లు కంగారు పడతారు. ఒక్కసారి ఈ object model అర్థమైతే, Git చేసే ప్రతిదీ "ఓహ్, అందుకేనా" అనిపిస్తుంది.
 
 Git అంటే నిజానికి ఒక storage లాంటిది. అందులో ప్రతిదీ **key, value** గా ఉంటుంది. Value అంటే మన content. Key అంటే ఆ content కి SHA-1 **hash**. Hash అంటే ఒక **వేలిముద్ర** లాంటిది: అదే content ఇస్తే ఎప్పుడూ అదే hash వస్తుంది, ఒక్క అక్షరం మారినా పూర్తిగా వేరే hash వస్తుంది. Git లో ఉన్న files, folders, commits, tags అన్నీ `.git/objects` folder లో నాలుగు రకాల objects గా save అవుతాయి.
@@ -57,7 +59,7 @@ Git అంటే నిజానికి ఒక storage లాంటిది. 
 
 **Tag** (annotated) లో ఏ commit కి పెట్టాం, tag పేరు, ఎవరు పెట్టారు, ఎప్పుడు, message ఉంటాయి. `git tag v1.0` తో చేసే lightweight tag ఒక పేరు మాత్రమే, అది object కాదు. `git tag -a v1.0 -m "Release"` తో చేసే annotated tag మాత్రం పూర్తి object.
 
-Hash ఎప్పుడూ content నుంచే వస్తుంది. అన్నీ ఒకేలా ఉన్న commit ని రెండు వేరే machines లో చేసినా ఒకటే SHA వస్తుంది. ఒక్క byte మారినా hash మారిపోతుంది. అందుకే ఎవరైనా data ని మార్చారా అనేది hash మళ్లీ లెక్కేసి కనిపెట్టొచ్చు. (SHA-1 ఇప్పుడు weak అని భావిస్తున్నారు. అందుకే తెలిసిన SHA-1 attacks ని Git పట్టుకుంటుంది, SHA-256 repositories ని కూడా support చేస్తుంది.)
+Hash ఎప్పుడూ content నుంచే వస్తుంది. అదే file ని రెండు వేరే machines లో పెట్టినా ఒకటే hash వస్తుంది. Commits మాత్రం మామూలుగా ఒకేలా రావు, ఎందుకంటే ఎవరు చేశారు, ఏ టైమ్ కి చేశారు అనేవి కూడా commit content లో భాగమే. ఒక్క byte మారినా hash మారిపోతుంది. అందుకే ఎవరైనా data ని మార్చారా అనేది hash మళ్లీ లెక్కేసి కనిపెట్టొచ్చు. (SHA-1 ఇప్పుడు weak అని భావిస్తున్నారు. అందుకే తెలిసిన SHA-1 attacks ని Git పట్టుకుంటుంది, SHA-256 repositories ని కూడా support చేస్తుంది.)
 
 **References** అంటే పెద్ద పెద్ద hashes కి మనం పెట్టుకునే సులువైన పేర్లు. `main` అనే branch అంటే `.git/refs/heads/main` అనే చిన్న file మాత్రమే. అందులో ఒక commit SHA ఉంటుంది, అంతే. మీరు `main` మీద commit చేస్తే, ఆ file లో కొత్త commit SHA పడుతుంది. **HEAD** అంటే "నేను ఇప్పుడు ఎక్కడున్నాను" అని చెప్పేది. మామూలుగా అది ఒక branch ని చూపిస్తుంది. Branch ని కాకుండా నేరుగా ఒక commit ని చూపిస్తే, దాన్ని **detached HEAD** అంటారు.
 
@@ -92,6 +94,8 @@ git cat-file -p 'HEAD^{tree}'   # the root directory snapshot: a list of blobs a
 
 ## 2. Branching Strategies {#2-branching-strategies}
 
+> **ఒక్క మాటలో:** కొత్త పని ఎక్కడ జరగాలి, తిరిగి `main` లోకి ఎలా రావాలి అనే team ఒప్పందమే branching strategy. ఎక్కువ teams కి GitHub Flow చాలు: ఒక `main`, చిన్న చిన్న feature branches.
+
 Branches ని ఎలా వాడాలి అనేది చిన్న విషయం కాదు. మీ team ఎలా కలిసి పని చేస్తుంది, code ని ఎంత తరచుగా కలుపుతారు, release ఎలా చేస్తారు అన్నీ దాని మీదే ఆధారపడతాయి. ఒక్కో పద్ధతికి ఒక్కో లాభం, ఒక్కో నష్టం ఉంటుంది.
 
 **Git Flow** ని 2010 లో Vincent Driessen పరిచయం చేశారు. ఇందులో ఎక్కువ కాలం ఉండే branches ఉంటాయి, ఒక్కోదానికి ఒక్కో పని:
@@ -117,6 +121,8 @@ ML systems విషయానికొస్తే, app code, infrastructure cod
 ---
 
 ## 3. Rebase vs Merge {#3-rebase-vs-merge}
+
+> **ఒక్క మాటలో:** రెండూ ఒక branch మార్పులని ఇంకోదానిలోకి తెస్తాయి. **Merge** రెండు తాళ్లని ముడి వేస్తుంది, ముడి కనిపిస్తుంది. **Rebase** మీ తాడుని విప్పి, ఇంకోదాని చివర్లో కడుతుంది, ఒకే నిటారు గీత మిగులుతుంది.
 
 ఒక branch లో ఉన్న మార్పులని ఇంకో branch లోకి తీసుకురావడానికి రెండు దారులు: rebase, merge. రెండిటి result ఒకటే code, కానీ history వేరేగా కనిపిస్తుంది. ఏది ఎప్పుడు వాడాలో తెలిస్తే Git మీకు బాగా వచ్చినట్టే.
 
@@ -169,6 +175,8 @@ History ఒకే గీతలో clean గా ఉంటుంది. `git log` 
 ---
 
 ## 4. Interactive Rebase & History మార్చడం {#4-interactive-rebase--history-rewriting}
+
+> **ఒక్క మాటలో:** వేరేవాళ్లు చూడకముందే మీ గజిబిజి commits ని సర్దుకోవడం. Exam paper ఇచ్చే ముందు ఒకసారి సరిచూసుకున్నట్టు.
 
 Interactive rebase (`git rebase -i`) Git లో చాలా powerful feature. మీ commits వరుస మార్చొచ్చు, కలపొచ్చు, విడదీయొచ్చు, message మార్చొచ్చు, తీసేయొచ్చు. వేరేవాళ్లకి చూపించే ముందు, గజిబిజిగా ఉన్న "WIP" commits ని చక్కగా అర్థమయ్యేలా మార్చుకోవడానికి ఇది వాడతాం.
 
@@ -223,6 +231,8 @@ fixup e1f2a3b Fix typo in config
 
 ## 5. Cherry-Pick, Revert & Reset {#5-cherry-pick-revert--reset-strategies}
 
+> **ఒక్క మాటలో:** **Cherry-pick** ఒక commit ని వేరే branch కి copy చేస్తుంది. **Revert** దానికి వ్యతిరేక commit పెట్టి undo చేస్తుంది. **Reset** ఆ commits అసలు జరగనట్టు branch ని వెనక్కి తీసుకెళ్తుంది.
+
 ఈ మూడూ history ని మార్చడానికి వాడే commands. చూడటానికి దగ్గరగా ఉంటాయి కానీ ఒక్కోదాని పని వేరు.
 
 **Cherry-pick** వేరే branch లో ఉన్న ఒకే ఒక్క commit ని తెచ్చి మీ branch లో పెడుతుంది. Changes అవే, SHA కొత్తది. Branch మొత్తం merge చేయకుండా ఒక్క fix మాత్రం కావాలంటే ఇది వాడండి.
@@ -263,6 +273,8 @@ Merge commit ని revert చేయాలంటే ఏ parent ని ఉంచ�
 ---
 
 ## 6. Git Bisect తో Bug ఎక్కడ వచ్చిందో కనిపెట్టడం {#6-git-bisect-for-debugging}
+
+> **ఒక్క మాటలో:** Bisect మీ history తో "number కనుక్కో" ఆట ఆడుతుంది. మధ్యలో commit కి వెళ్లి "bug ఇక్కడ ఉందా?" అని అడిగి, ప్రతిసారీ సగం commits ని తీసేస్తుంది.
 
 Bug ఏ commit వల్ల వచ్చిందో కనిపెట్టే tool ఇది. Dictionary లో పదం వెతికినట్టు, ప్రతిసారీ **సగానికి సగం** తగ్గించుకుంటూ వెళ్తుంది (binary search). 1000 commits ఉన్నా, దాదాపు 10 సార్లు check చేస్తే దొరికిపోతుంది (log₂(1000) ≈ 10).
 
@@ -311,6 +323,8 @@ ML లో ఇది చాలా పనికొస్తుంది. Model acc
 
 ## 7. Git Hooks {#7-git-hooks}
 
+> **ఒక్క మాటలో:** Hook అంటే ఒక సమయానికి (commit కి ముందు లాంటిది) Git తనే run చేసే script. తప్పులు తొందరగా దొరుకుతాయి.
+
 Hooks అంటే commit, push, merge లాంటివి జరిగే ముందు కానీ తర్వాత కానీ Git **automatic గా run చేసే scripts**. ఇవి `.git/hooks/` folder లో ఉంటాయి. సరైన పేరుతో, run చేయగలిగే (executable) file పెడితే అదే hook. Bash, Python, Ruby, ఏ language లో అయినా రాయొచ్చు.
 
 **మీ machine లో run అయ్యేవి (client-side):**
@@ -346,6 +360,8 @@ echo "Pre-commit checks passed"
 
 `pre-receive`: Server push ని ఒప్పుకునే ముందు run అవుతుంది. Sign చేయని commits, permission లేనివాళ్ల push, మరీ పెద్ద files ని ఆపేయొచ్చు. ఇది server లో ఉంది కాబట్టి మన machine లో ఏం మార్చినా దీన్ని తప్పించుకోలేం.
 
+ఇలాంటి సొంత server hooks పెట్టాలంటే server మీ చేతిలో ఉండాలి: సొంతంగా నడిపే GitLab, GitHub Enterprise Server, లేదా మీ సొంత Git server. GitHub.com లో ఇవి పెట్టలేం. అక్కడ అదే పనికి branch rules, push protection వాడండి.
+
 `post-receive`: Push ఒప్పుకున్నాక run అవుతుంది. Deploy మొదలుపెట్టడానికి, notification పంపడానికి వాడతారు. CI/CD tools రాకముందు CD ఇలాగే చేసేవాళ్లు.
 
 **Team మొత్తానికి hooks ఎలా ఇవ్వాలి?** `.git/hooks/` ని Git track చేయదు. కాబట్టి మీ hooks మిగతావాళ్లకి వెళ్లవు. రెండు దారులు ఉన్నాయి. Hooks ని `.githooks/` లాంటి మామూలు folder లో పెట్టి `git config core.hooksPath .githooks` కొట్టండి. లేదా `pre-commit` అనే Python tool వాడండి. దాని settings అన్నీ `.pre-commit-config.yaml` లో ఉంటాయి. ఆ file repository లోనే ఉంటుంది కాబట్టి అందరికీ ఒకే hooks, ఒకే versions వస్తాయి.
@@ -375,6 +391,8 @@ repos:
 ---
 
 ## 8. Git Submodules & Monorepo {#8-git-submodules--monorepo-strategy}
+
+> **ఒక్క మాటలో:** **Monorepo** అంటే code అంతా ఒకే repository లో. **Polyrepo** అంటే ఒక్కో project కి ఒక్కో repository. **Submodule** అంటే ఒక repository నుంచి ఇంకోదానిలో సరిగ్గా ఒక commit కి link.
 
 కంపెనీ పెరిగేకొద్దీ ఒక ప్రశ్న వస్తుంది. Code అంతా ఒకే repository లో పెట్టాలా (**monorepo**), ప్రతి project కి వేరే repository పెట్టాలా (**polyrepo**)? వేరువేరుగా ఉంటే, అందరూ వాడే common code ని ఏం చేయాలి?
 
@@ -408,6 +426,8 @@ Submodule ని update చేయాలంటే, ఆ folder లోకి వె
 
 ## 9. Semantic Versioning {#9-semantic-versioning}
 
+> **ఒక్క మాటలో:** `2.4.1` లో మొదటి number మారితే "మీ code పాడవ్వొచ్చు", రెండోది మారితే "కొత్త features, safe", మూడోది మారితే "bug fixes మాత్రమే".
+
 Semantic versioning (SemVer) లో **version number చూస్తేనే** ఏ రకం మార్పు వచ్చిందో తెలుస్తుంది: bug fix ఆ, కొత్త feature ఆ, లేక పాత code ని పాడుచేసే మార్పా అని.
 
 Format ఇది: `MAJOR.MINOR.PATCH`, ఉదాహరణకి `2.4.1`.
@@ -425,6 +445,8 @@ Format ఇది: `MAJOR.MINOR.PATCH`, ఉదాహరణకి `2.4.1`.
 ---
 
 ## 10. Tags & Release Management {#10-tagging--release-management}
+
+> **ఒక్క మాటలో:** Branch ప్రతి commit తో ముందుకి కదులుతుంది. Tag పెట్టిన చోటే ఉంటుంది. అందుకే "version 2.4.1 అంటే సరిగ్గా ఈ commit" అని గుర్తు పెట్టడానికి tag వాడతాం.
 
 Tag అంటే ఒక commit కి పెట్టిన పేరు. Branch కొత్త commits తో పాటు కదులుతుంది, tag మాత్రం కదలదు. అందుకే releases గుర్తుపెట్టడానికి వాడతాం: "ఈ commit ఏ version 2.4.1".
 
@@ -461,6 +483,8 @@ git push origin --tags      # Push all tags
 
 ## 11. Git ని Secure గా వాడటం {#11-secure-git-workflows}
 
+> **ఒక్క మాటలో:** ప్రతి commit ఎవరు చేశారో నిరూపించండి, ముఖ్యమైన branches ని కాపాడండి, passwords repository లోకి రానివ్వకండి. ఒకవేళ వచ్చేస్తే, వెంటనే మార్చేయండి.
+
 Git security ని చాలామంది పట్టించుకోరు. కానీ repository లో మీ పూర్తి history ఉంటుంది, పొరపాటున commit అయిన passwords కూడా ఉండొచ్చు. పైగా code push చేయగలిగినవాళ్లు production లో ఏం నడుస్తుందో మార్చగలరు.
 
 **Commit signing:** Git లో మీరు ఏ email పెట్టినా ఒప్పుకుంటుంది (`git config user.email`). అంటే ఎవరైనా మీ CEO పేరుతో commit చేయొచ్చు! Commit ని sign చేస్తే, "ఇది నిజంగా ఆ key ఉన్నవాళ్లే చేశారు" అని prove అవుతుంది. GitHub లో "Verified" అని కనిపిస్తుంది. Protected branches లో signed commits తప్పనిసరి చేస్తే, ప్రతి commit ఎవరిదో తెలుస్తుంది.
@@ -496,6 +520,8 @@ git config --global tag.gpgsign true
 
 ## 12. CI/CD Architecture & Pipeline Design {#12-cicd-architecture--pipeline-design}
 
+> **ఒక్క మాటలో:** **CI** ప్రతి మార్పుని automatic గా check చేస్తుంది. **CD** check అయినదాన్ని users కి చేరుస్తుంది. మంచి pipeline లో fast గా, చవకగా అయ్యే checks ముందు ఉంటాయి.
+
 Code మారిన దగ్గర నుంచి production కి వెళ్లేదాకా దారి మొత్తాన్ని automatic చేయడమే CI/CD. CI ప్రతి మార్పునీ build చేసి, test చేసి, సమస్యలని తొందరగా పట్టుకుంటుంది. CD, check అయిన మార్పులని production కి తీసుకెళ్తుంది. రెండూ ఉంటే deploy చేయడం fast, safe అవుతుంది.
 
 ముందు మూడు పదాల తేడా తెలుసుకుందాం:
@@ -523,6 +549,8 @@ ML systems కి ఇంకొన్ని stages ఉంటాయి: చిన�
 ---
 
 ## 13. Pipeline as Code {#13-pipeline-as-code}
+
+> **ఒక్క మాటలో:** మీ pipeline repository లో ఒక text file. కాబట్టి మిగతా code లాగే దానికీ history, review, undo ఉంటాయి.
 
 అంటే మీ pipeline కూడా ఒక **code file** గా repository లోనే ఉంటుంది, ఏదో website లో settings నొక్కుతూ చేసింది కాదు. ఇప్పుడు ఇది మామూలే అనిపిస్తుంది. కానీ ఒకప్పుడు Jenkins లో అంతా GUI లోనే చేసేవాళ్లు. ఆ settings server లోనే ఉండేవి. History లేదు, review లేదు, వేరేచోట copy చేయడం కష్టం.
 
@@ -588,6 +616,8 @@ jobs:
 
 ## 14. Multi-Stage Pipeline Design {#14-multi-stage-pipeline-design}
 
+> **ఒక్క మాటలో:** Pipeline ని fast steps నుంచి slow steps వరకు విడగొట్టండి. ముందు step fail అయితే అక్కడే ఆగిపోతే టైమ్, డబ్బు మిగులుతాయి.
+
 Pipeline ని వరుసగా వచ్చే stages గా విడదీస్తాం. ముందు stage pass అయితేనే తర్వాతది మొదలవుతుంది. దీనివల్ల pipeline చదవడం సులువు, fail అయిన stage ని మాత్రమే మళ్లీ run చేయొచ్చు, ఎక్కువ ఖర్చయ్యే stages చివర్లోనే వస్తాయి.
 
 ఒక పూర్తి ML CI/CD pipeline ఇలా ఉంటుంది:
@@ -617,6 +647,8 @@ Stage 2 లో unit test fail అయితే pipeline అక్కడే ఆగ
 ---
 
 ## 15. Matrix Builds & Parallel Execution {#15-matrix-builds--parallel-execution}
+
+> **ఒక్క మాటలో:** Matrix ఒకే test ని చాలా combinations మీద ఒకేసారి run చేస్తుంది. మూడు Python versions, మూడు operating systems అయినా job ని తొమ్మిదిసార్లు రాయక్కర్లేదు.
 
 ఒకే job ని వేరే వేరే settings తో **ఒకేసారి** run చేయడమే matrix build. ఒక్క Python version మీద కాకుండా, మీరు support చేసే అన్ని versions, అన్ని OS ల మీద ఒకేసారి test చేయొచ్చు. టైమ్ మాత్రం ఒక్క test కి పట్టినంతే.
 
@@ -655,6 +687,8 @@ ML లో ఇది ఎక్కడ పనికొస్తుంది? వే
 ---
 
 ## 16. Reusable Workflows & Composite Actions {#16-reusable-workflows--composite-actions}
+
+> **ఒక్క మాటలో:** Pipeline step ని ఒక్కసారి రాసి అన్నిచోట్లా వాడుకోండి, code లో function లాగా.
 
 Repositories పెరిగేకొద్దీ, అన్నిటిలో అవే steps కనిపిస్తాయి: Python setup, Docker build, push, deploy. Copy-paste చేస్తే మొదట్లో బాగానే ఉంటుంది. కానీ ఒకటి మార్చాలంటే పదుల files లో మార్చాలి.
 
@@ -786,6 +820,8 @@ deploy-staging:
 
 ## 17. Environment-Based Deployments {#17-environment-based-deployments}
 
+> **ఒక్క మాటలో:** Development, staging, production కి ఒక్కోదానికి సొంత secrets, సొంత rules. Production కి ముందు ఒక మనిషి "సరే" చెప్పాలని పెట్టొచ్చు.
+
 Code production కి వెళ్లేలోపు దాటే మెట్లనే environments అంటాం: development, staging, production. ఒక్కోదానికి సొంత infrastructure, సొంత secrets, సొంత approval rules, సొంత deploy పద్ధతి ఉంటాయి.
 
 GitHub Actions లో environments కి rules నేరుగా పెట్టొచ్చు:
@@ -818,6 +854,8 @@ Workflow ఆ job దగ్గరికి రాగానే ఆగిపోత�
 ---
 
 ## 18. CI/CD లో Secrets Management {#18-secrets-management-in-cicd}
+
+> **ఒక్క మాటలో:** Pipeline file లో password ఎప్పుడూ రాయకండి. Platform secret store వాడండి. ఇంకా మంచిది OIDC: permanent key బదులు, job కి కాసేపే పనిచేసే pass ఇస్తుంది.
 
 Pipeline కి పని చేయడానికి చాలా keys కావాలి: cloud credentials, image push చేయడానికి registry password, Kubernetes access, database password, API tokens. వీటిని safe గా చూసుకోవడం CI/CD security లో చాలా ముఖ్యమైన విషయం.
 
@@ -864,6 +902,8 @@ Job సరైన repository నుంచి, సరైన branch నుంచి
 
 ## 19. Dependency Caching {#19-dependency-caching-strategies}
 
+> **ఒక్క మాటలో:** ప్రతి run కి అవే packages మళ్లీ download చేయకండి. ఒకసారి దాచి, requirements file మారేదాకా వాటినే వాడండి.
+
 CI లో చాలాసార్లు ఎక్కువ టైమ్ తినేది packages install చేయడమే. CUDA తో PyTorch install అవ్వడానికి 5-10 నిమిషాలు పట్టొచ్చు. ఏమీ మారకపోయినా ప్రతిసారీ ఇదే చేయడం waste.
 
 **Caching** అంటే ఒకసారి download చేసినవి దాచిపెట్టి, తర్వాత runs లో వాడుకోవడం. నిమిషాల పని seconds లో అవుతుంది.
@@ -906,6 +946,8 @@ docker buildx build \
 
 ## 20. Artifact Management {#20-artifact-management}
 
+> **ఒక్క మాటలో:** Pipeline తయారుచేసి దాచుకోవాలనుకునే ఏ file అయినా artifact: test report, package, image. ఏ commit నుంచి వచ్చిందో తెలిసేలా పేరు పెట్టండి.
+
 Pipeline తయారుచేసే వస్తువులనే **artifacts** అంటారు: test reports, build అయిన files, Docker images, trained models, Terraform plans, coverage reports. వీటిని తర్వాత stage కి ఇవ్వాలన్నా, తర్వాత చూడాలన్నా ఎక్కడో దాచాలి.
 
 **CI platform లో:** GitHub Actions, GitLab CI, CircleCI లో artifact storage ఉంటుంది. Job చివర్లో upload చేస్తే, మీరు చెప్పినన్ని రోజులు (మామూలుగా 7-90) ఉంటుంది. ఒక job తయారుచేసింది, తర్వాత job download చేసుకోవచ్చు. Jobs వేరే machines మీద run అవుతాయి కాబట్టి ఇది ముఖ్యం.
@@ -939,13 +981,15 @@ deploy:
 
 **పేర్లు:** చూడగానే అర్థమయ్యే పేరు పెట్టండి. Commit SHA, version, లేదా run ID అందులో ఉండాలి. `build.tar.gz` కంటే `model-server-v2.4.1-linux-amd64.tar.gz` చాలా మంచిది.
 
-**ఎక్కువ కాలం ఉండాల్సినవి:** వాటికి సరైన registry వాడండి. Docker images కి container registry (ECR, GCR), Python packages కి private PyPI (Artifactory, AWS CodeArtifact), Helm charts కి chart repository, Terraform modules కి Terraform registry లేదా S3, ML models కి model registry (MLflow, Weights & Biases). Model registry ని Week 3 లో వాడతాం.
+**ఎక్కువ కాలం ఉండాల్సినవి:** వాటికి సరైన registry వాడండి. Docker images కి container registry (Amazon ECR, Google Artifact Registry), Python packages కి private PyPI (Artifactory, AWS CodeArtifact), Helm charts కి chart repository, Terraform modules కి Terraform registry లేదా S3, ML models కి model registry (MLflow, Weights & Biases). Model registry ని Week 3 లో వాడతాం.
 
 **Provenance (ఇది ఎక్కడి నుంచి వచ్చింది?):** Security కి, debugging కి ఇది చాలా ముఖ్యం. ప్రతి artifact ఏ commit నుంచి, ఏ pipeline run లో వచ్చిందో కనిపెట్టగలగాలి. SBOM (లోపల ఏమేం ఉన్నాయనే list), SLSA provenance, build logs ని artifact తో పాటు ఉంచితే, code నుంచి deploy దాకా మొత్తం దారి కనిపిస్తుంది.
 
 ---
 
 ## 21. Docker Build & Push Automation {#21-docker-build--push-automation}
+
+> **ఒక్క మాటలో:** `main` లోకి ప్రతి merge తో image build అవ్వాలి, commit పేరు పడాలి, security scan, sign జరగాలి. ఇవన్నీ చేత్తో కాకుండా automatic గా.
 
 Containers వాడే ప్రతి team కి ఇది కావాలి. Code మారగానే image automatic గా build అయి, version పడి, scan అయి, sign అయి registry కి వెళ్లాలి.
 
@@ -990,7 +1034,7 @@ jobs:
       with:
         images: ${{ steps.ecr-login.outputs.registry }}/model-server
         tags: |
-          type=sha,prefix=sha-
+          type=sha,format=long,prefix=sha-   # the full commit SHA, so later steps can find this tag
           type=semver,pattern={{version}}
           type=ref,event=branch
 
@@ -1045,6 +1089,8 @@ jobs:
 ---
 
 ## 22. Infrastructure Deployment Automation {#22-infrastructure-deployment-automation}
+
+> **ఒక్క మాటలో:** ముందు plan చూపించండి, ఒక మనిషి ఒప్పుకోవాలి, తర్వాత సరిగ్గా ఆ plan నే apply చేయండి.
 
 Terraform apply చేయడం, Helm charts deploy చేయడం, Kubernetes files update చేయడం కూడా automatic అవ్వాలి. చేత్తో చేస్తే slow, తప్పులు జరుగుతాయి, ఎవరు ఏం చేశారో record ఉండదు.
 
@@ -1144,6 +1190,8 @@ update-deployment:
 
 ## 23. Automatic Versioning & Release Pipelines {#23-automated-versioning--release-pipelines}
 
+> **ఒక్క మాటలో:** Commit messages ఒక పద్ధతిలో (`fix:`, `feat:`) రాస్తే, తర్వాత version number, release notes ఒక tool తనే చూసుకుంటుంది.
+
 ఒక developer చేత్తో version మార్చి, tag పెట్టి, release notes రాస్తే, ఒక్కోసారి ఒక్కోలా ఉంటుంది, ఎక్కువ releases ఉంటే కుదరదు. దీన్ని commit history చూసి automatic గా చేయొచ్చు.
 
 **Conventional Commits** దీనికి పునాది. Team అంతా commit messages ని ఒకే format లో రాస్తే (`feat:`, `fix:`, `chore:`, `docs:`, `feat!:`), తర్వాత version ఏంటో tool కనిపెట్టేస్తుంది. `feat:` ఉంటే minor పెరుగుతుంది. `fix:` ఉంటే patch పెరుగుతుంది. `!` ఉన్నా, కింద `BREAKING CHANGE:` అని రాసినా major పెరుగుతుంది.
@@ -1160,6 +1208,9 @@ feat!: remove deprecated /v1/predict endpoint  → 1.4.0 becomes 2.0.0
 release-please:
   runs-on: ubuntu-latest
   if: github.ref == 'refs/heads/main'
+  permissions:
+    contents: write         # create the tag and the release
+    pull-requests: write    # open the Release PR
   steps:
   - uses: googleapis/release-please-action@v4   # the action moved here from google-github-actions/
     with:
@@ -1190,6 +1241,8 @@ plugins:
 
 ## 24. Blue-Green & Canary Deployment Automation {#24-blue-green--canary-deployment-automation}
 
+> **ఒక్క మాటలో:** Blue-green అందరినీ ఒకేసారి కొత్త version కి మారుస్తుంది, పాతది పక్కనే రెడీగా ఉంటుంది. Canary ముందు కొద్దిమంది users కి ఇచ్చి చూస్తుంది.
+
 **Blue-green** లో రెండు ఒకేలాంటి environments ఉంటాయి. Users "blue" వాడుతుంటారు, కొత్త version "green" లోకి వెళ్తుంది. Green బాగుందని తేలాక traffic మొత్తం ఒకేసారి అటు మారుస్తాం. తేడా వస్తే అంతే fast గా వెనక్కి మార్చొచ్చు. **Canary** లో ముందు కొద్దిమందికి (ఉదాహరణకి 5%) మాత్రమే కొత్త version వెళ్తుంది. Metrics బాగుంటేనే పెంచుతాం. Week 5 లో వీటిని లోతుగా చూస్తాం. ఇక్కడ pipeline లో వీటిని automatic ఎలా చేయాలో చూద్దాం.
 
 **Kubernetes తో Blue-Green:**
@@ -1198,40 +1251,46 @@ plugins:
 blue-green-deploy:
   runs-on: ubuntu-latest
   environment: production
+  env:
+    NS: production
   steps:
-  - name: Deploy to green slot
+  - uses: actions/checkout@v4            # the test scripts live in the repository
+
+  - name: Find the idle slot
     run: |
-      # Create green deployment with new version
-      kubectl set image deployment/model-server-green \
-        model-server=myregistry/model-server:${{ github.sha }} \
-        -n production
+      # The main service's selector tells us which slot serves users right now
+      LIVE=$(kubectl get svc model-server -n $NS -o jsonpath='{.spec.selector.slot}')
+      if [ "$LIVE" = "blue" ]; then IDLE=green; else IDLE=blue; fi
+      echo "LIVE=$LIVE" >> "$GITHUB_ENV"
+      echo "IDLE=$IDLE" >> "$GITHUB_ENV"
 
-      # Wait for green to be ready
-      kubectl rollout status deployment/model-server-green \
-        -n production --timeout=10m
-
-  - name: Run smoke tests against green
+  - name: Deploy the new version to the idle slot
     run: |
-      GREEN_IP=$(kubectl get svc model-server-green -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-      python tests/smoke_test.py --host $GREEN_IP
+      kubectl set image deployment/model-server-$IDLE \
+        model-server=myregistry/model-server:${{ github.sha }} -n $NS
+      kubectl rollout status deployment/model-server-$IDLE -n $NS --timeout=10m
 
-  - name: Switch traffic to green
+  - name: Run smoke tests against the idle slot
     run: |
-      # Update the main service selector to point to green pods
-      kubectl patch service model-server \
-        -p '{"spec":{"selector":{"slot":"green"}}}'
+      IDLE_IP=$(kubectl get svc model-server-$IDLE -n $NS -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+      python tests/smoke_test.py --host "$IDLE_IP"
 
-  - name: Wait and validate
+  - name: Switch traffic
+    run: |
+      kubectl patch service model-server -n $NS \
+        -p "{\"spec\":{\"selector\":{\"slot\":\"$IDLE\"}}}"
+
+  - name: Validate, and switch back if it fails
     run: |
       sleep 60
-      python tests/production_validation.py
-
-  - name: Update blue slot for next deployment
-    run: |
-      kubectl set image deployment/model-server-blue \
-        model-server=myregistry/model-server:${{ github.sha }} \
-        -n production
+      if ! python tests/production_validation.py; then
+        kubectl patch service model-server -n $NS \
+          -p "{\"spec\":{\"selector\":{\"slot\":\"$LIVE\"}}}"
+        exit 1
+      fi
 ```
+
+రెండు slots వంతులు మారుతూ ఉంటాయి. ఈసారి green live అయితే, తర్వాత release blue లోకి వెళ్తుంది. పాత slot లో ముందు version అలాగే ఉంటుంది, అందుకే వెనక్కి వెళ్లాలంటే ఒక్క switch చాలు. (Cluster లోకి login అయ్యే step ని ఇక్కడ చూపించలేదు, example చిన్నగా ఉండాలని.)
 
 **Argo Rollouts తో Canary:**
 
@@ -1254,6 +1313,8 @@ Argo Rollouts మిగతాదంతా చూసుకుంటుంది. 
 ---
 
 ## 25. Rollback Strategies {#25-rollback-strategies}
+
+> **ఒక్క మాటలో:** ముందుకి వెళ్లే **ముందే**, వెనక్కి ఎలా రావాలో ప్లాన్ చేసుకోండి. Errors పెరిగితే pipeline తనే వెనక్కి తీసుకెళ్లడం అన్నిటికంటే మంచిది.
 
 Deploy తేడా కొడితే వెనక్కి వెళ్లడమే rollback. మంచి pipeline లో ఇది కంగారుగా చేత్తో చేసే పని కాదు. Metrics చూసి తనంతట తానే జరిగిపోతుంది.
 
@@ -1300,6 +1361,8 @@ deploy-and-validate:
 
 ## 26. CI/CD Security Best Practices {#26-cicd-security-best-practices}
 
+> **ఒక్క మాటలో:** Production తాళాలు pipeline దగ్గర ఉంటాయి, అందుకే attackers కి అది ఇష్టం. ప్రతి job కి తక్కువ permissions ఇవ్వండి, వేరేవాళ్ల actions ని గుడ్డిగా నమ్మకండి.
+
 Attackers కి CI/CD pipeline అంటే చాలా ఇష్టం. దాన్ని పట్టుకుంటే production లో చెడ్డ code పెట్టొచ్చు, secrets దొంగిలించొచ్చు, infrastructure ని నాశనం చేయొచ్చు. అందుకే production ని ఎలా కాపాడతారో pipeline ని కూడా అలాగే కాపాడాలి.
 
 **ప్రతి job కి అవసరమైనంత access మాత్రమే.** Lint job కి cloud access అవసరం లేదు. Build job కి registry కి push చేసే permission చాలు. Staging deploy job కి staging cluster, production job కి production cluster మాత్రమే. ఒక్కోదానికి వేరే role పెట్టండి.
@@ -1324,6 +1387,8 @@ permissions:
 ---
 
 ## 27. CI/CD లో Observability {#27-observability-in-cicd}
+
+> **ఒక్క మాటలో:** మీ pipelines ని కూడా కొలవండి: ఎంతసేపు పడుతున్నాయి, ఎన్నిసార్లు fail అవుతున్నాయి, ఏ tests ఊరికే అప్పుడప్పుడు fail అవుతున్నాయి.
 
 మీ team ఎంత fast గా పని చేస్తుందో CI/CD మీదే ఆధారపడుతుంది. కానీ దాని లోపల ఏం జరుగుతోందో చూడకపోతే, ఈ చిన్న ప్రశ్నలకి కూడా జవాబు ఉండదు: ఎంత టైమ్ పడుతోంది? ఎన్నిసార్లు fail అవుతోంది? ఏ step రోజురోజుకీ slow అవుతోంది?
 

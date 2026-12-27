@@ -18,6 +18,8 @@ telugu: true
 
 ## 1. AI Deployment Strategies {#1-ai-deployment-strategies}
 
+> **ఒక్క మాటలో:** కొత్త version ని ముందు కొద్దిమంది users కి ఇవ్వండి, సమస్య వచ్చినా చిన్నగానే ఉంటుంది.
+
 Application కొత్త version ని production లోకి జాగ్రత్తగా విడుదల చేసే పద్ధతులే deployment strategies. సరిగ్గా చేయని release, గొప్ప కొత్త feature ని కూడా నిజమైన users కి తగిలే live incident గా మార్చగలదు, అందుకే ఇవి ముఖ్యం. Week 5 advanced deployment strategies లో వీటిని చూశాం. ఒకసారి గుర్తుచేసుకుని, AI కి ఎందుకు ఇంకా ముఖ్యమో చూద్దాం.
 
 - **Blue-green deployment:** అచ్చం ఒకేలా ఉన్న రెండు environments ని పక్కపక్కనే నడపడం. "Blue" live traffic అంతా చూసుకుంటుంది. "Green" లో కొత్త version పూర్తిగా సిద్ధంగా ఉంటుంది, కానీ ఇంకా traffic రాదు. Green ని check చేశాక, traffic అంతా ఒకేసారి దానికి మారుతుంది. ఏదైనా తప్పైతే వెంటనే వెనక్కి వెళ్లడానికి blue అలాగే ఉంటుంది.
@@ -29,6 +31,8 @@ AI applications కి ఇవి ఇంకా ముఖ్యం. **AI ప్ర
 ---
 
 ## 2. Load Balancing {#2-load-balancing}
+
+> **ఒక్క మాటలో:** Load balancer requests ని servers మధ్య పంచుతుంది, ఏ ఒక్కదాని మీదా భారం పడదు.
 
 వచ్చే requests ని అన్నీ ఒకే server కి పంపకుండా, కొన్ని servers కి పంచడమే load balancing.
 
@@ -42,6 +46,8 @@ AI applications లో ఇంకో రెండు విషయాలు కల
 ---
 
 ## 3. Horizontal Scaling {#3-horizontal-scaling}
+
+> **ఒక్క మాటలో:** ఒక పెద్ద machine కొనడం బదులు, ఇంకొన్ని machines కలపండి.
 
 ఎక్కువ requests చూసుకోవడానికి రెండు దారులు:
 
@@ -61,6 +67,8 @@ AI లో horizontal scaling, Week 13 infrastructure లోని **autoscaling*
 
 ## 4. Caching {#4-caching}
 
+> **ఒక్క మాటలో:** జవాబుని ఒకసారి దాచి, మళ్లీ వాడండి. Fast, చవక.
+
 Caching ముందు కూడా వచ్చింది: Week 6 లో API వైపు, Week 11 లో share చేసుకునే platform వైపు. Production లో, **వేగం**, **ఖర్చు** రెండిటినీ ఒకేసారి మెరుగు చేసే అతి శక్తివంతమైన practical tools లో caching ఒకటి.
 
 ఆలోచన సింపుల్. ప్రతి request కి అదే result ని (లేదా దాదాపు అదే) మళ్లీ లెక్కించే బదులు, ఒకసారి దాచుకుని, అలాంటి request మళ్లీ వచ్చినప్పుడు వాడతారు. బాగా కట్టిన production AI system లో caching తరచుగా ఒకేసారి కొన్ని చోట్ల జరుగుతుంది:
@@ -77,6 +85,8 @@ Caching సరిగ్గా చేస్తే లాభం తరచుగా
 
 ## 5. Rate Limiting {#5-rate-limiting}
 
+> **ఒక్క మాటలో:** ఒక user ఎంత పంపొచ్చో హద్దు పెట్టండి, ఒక్కరి వల్ల అందరికీ slow అవ్వకుండా.
+
 Rate limiting ని Week 6 లో API వాడేవాళ్ల వైపు, Week 11 లో share చేసుకునే platform వైపు చూశాం. Production లో దాన్ని ఖర్చు అదుపు, అందరికీ సమానంగా పంచడం కోసమే కాకుండా, **system కే రక్షణ** లా చూడాలి.
 
 Rate limiting లేకపోతే, ఒక్క user చాలు, production system మొత్తాన్నీ ముంచేయడానికి. పొరపాటున జరగొచ్చు (ఉదా. వాళ్ల code లో bug వల్ల అదే request loop లో వేల సార్లు వెళ్లడం), లేదా కావాలని attack గా చేయొచ్చు. ఎలా జరిగినా, మిగతా అందరికీ service చెడిపోతుంది, లేదా ఆగిపోతుంది. ఈ రక్షణ పాత్ర Week 12 security కి కలుస్తుంది.
@@ -91,6 +101,8 @@ Rate limiting లేకపోతే, ఒక్క user చాలు, production 
 
 ## 6. Cost Optimization {#6-cost-optimization}
 
+> **ఒక్క మాటలో:** ఖర్చు తగ్గించడం ఒక అలవాటు, ఒక్కసారి చేసి వదిలేసే పని కాదు.
+
 Cost optimization ఈ course లో చాలా చోట్ల వచ్చింది: Week 6 లో API, Week 11 లో platform, Week 13 లో infrastructure, ఈ వారం మొదట్లో product. Production లో ముఖ్యమైన ఆలోచన: cost optimization అంటే project మొదట్లో **ఒకసారి తీసుకునే నిర్ణయం కాదు, ఎప్పుడూ ఉండాల్సిన అలవాటు**. ఇంట్లో నెలనెలా current bill చూసుకున్నట్టు.
 
 అనుభవం ఉన్న production team, Week 13 infrastructure monitoring, Week 16 మొదటి page లోని AI analytics తో, నిజమైన ఖర్చులని చూస్తూ ఉంటుంది, మెరుగు చేసే చోట్లు వెతుకుతూ ఉంటుంది. ఉదా. ఇవి బయటపడొచ్చు:
@@ -104,6 +116,8 @@ Security, evaluation, alignment లాగే, production లో cost optimizatio
 ---
 
 ## 7. AI Monitoring {#7-ai-monitoring}
+
+> **ఒక్క మాటలో:** జవాబులు, servers **రెండూ** గమనించండి, సమస్య ఎక్కడైనా మొదలవ్వొచ్చు.
 
 AI monitoring, observability ని Week 10 లో, infrastructure monitoring ని Week 13 లో లోతుగా చూశాం. Production లో ఈ రెండూ **కలిసి** పనిచేయాలి:
 
@@ -121,6 +135,8 @@ AI monitoring, observability ని Week 10 లో, infrastructure monitoring �
 
 ## 8. Incident Management {#8-incident-management}
 
+> **ఒక్క మాటలో:** గమనించండి, నష్టాన్ని ఆపండి, కారణం కనుక్కోండి, మళ్లీ రాకుండా సరిచేయండి.
+
 Live service ని ఆపేసే, లేదా చెడగొట్టే, అనుకోని ఏ సంఘటన అయినా **incident**. Security incidents కి ఎలా స్పందించాలో Week 12 security లో చూశాం. Incident management అదే పద్ధతిని production లో చెడిపోగల అన్నిటికీ పెంచుతుంది: service ఆగిపోవడం, quality పడిపోవడం, నెమ్మదవ్వడం, security breaches కూడా.
 
 మంచి incident management మామూలుగా నాలుగు steps లో ఉంటుంది:
@@ -135,6 +151,8 @@ Live service ని ఆపేసే, లేదా చెడగొట్టే, �
 ---
 
 ## 9. Disaster Recovery {#9-disaster-recovery}
+
+> **ఒక్క మాటలో:** Data center మొత్తం పోవడం లాంటి అతి చెడ్డ రోజు కోసం, test చేసిన plan ఉండాలి.
 
 **పెద్ద, ఘోరమైన failure** నుంచి తేరుకోవడానికి స్పష్టమైన plan ఉండటమే disaster recovery. చిన్న, రోజూ వచ్చే incident కాదు, మొత్తం data center ఆగిపోవడం, ముఖ్యమైన database పోవడం లాంటి పెద్ద సంఘటన.
 
@@ -156,6 +174,8 @@ Live service ని ఆపేసే, లేదా చెడగొట్టే, �
 ---
 
 ## 10. Production Best Practices {#10-production-best-practices}
+
+> **ఒక్క మాటలో:** AI products ఆగకుండా నడిపే అలవాట్ల చిన్న checklist.
 
 చివరగా, ఈ page లో మళ్లీ మళ్లీ వచ్చినవన్నీ ఒక practical checklist గా:
 

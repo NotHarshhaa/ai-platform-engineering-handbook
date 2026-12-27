@@ -480,10 +480,10 @@ Common forms:
 | `tuple[int, int]` | A tuple of exactly two ints |
 | `str \| None` | A string or `None` (Python 3.10+) |
 
-**Important:** Python itself does **not** enforce type hints at runtime. This runs without complaint:
+**Important:** Python itself does **not** enforce type hints at runtime. Passing the wrong type isn't stopped at the call. The error only appears later, inside the function:
 
 ```python
-count_words(123)   # no error from the hint itself... but .split() fails, because ints don't have it
+count_words(123)   # ❌ AttributeError: 'int' object has no attribute 'split'  (the hint didn't stop us)
 ```
 
 The value comes from **tools** that read the hints:

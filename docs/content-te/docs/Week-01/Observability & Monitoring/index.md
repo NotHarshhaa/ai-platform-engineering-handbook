@@ -36,6 +36,8 @@ telugu: true
 
 ## 1. Observability అంటే ఏంటి? {#1-observability-principles}
 
+> **ఒక్క మాటలో:** ఏదో తప్పు జరిగింది **అని** monitoring చెప్తుంది. **ఎందుకు** జరిగిందో observability కనుక్కోనిస్తుంది, ఆ సమస్య ఇంతకుముందు ఎప్పుడూ చూడకపోయినా.
+
 Monitoring, observability ఒకటే అనుకుంటారు చాలామంది. రెండూ దగ్గరివే కానీ ఒకటి కాదు.
 
 **Monitoring** అంటే ముందే అనుకున్న విషయాలని గమనించడం. CPU 90% దాటితే alert. Errors 1% దాటితే alert. Disk నిండితే alert. అంటే **మీకు ముందే తెలిసిన ప్రశ్నలకి** జవాబు.
@@ -61,6 +63,8 @@ ML లో ఇంకొంచెం ఎక్కువ కావాలి. "200 O
 ---
 
 ## 2. Metrics vs Logs vs Traces {#2-metrics-vs-logs-vs-traces}
+
+> **ఒక్క మాటలో:** **Metrics** అంటే dashboard మీద numbers, **logs** అంటే diary, **traces** అంటే ఒక request వెళ్లిన దారి map.
 
 మూడిటికీ ఒక్కో బలం, ఒక్కో బలహీనత. మూడూ కలిపి వాడితేనే పూర్తి picture. ఒక్కదాన్నే నమ్ముకుంటే కొన్ని విషయాలు కనిపించవు.
 
@@ -118,6 +122,8 @@ Trace లో ఒక్కో అడుగుని **span** అంటారు: 
 
 ## 3. Golden Signals {#3-golden-signals}
 
+> **ఒక్క మాటలో:** నాలుగే చూడగలిగితే ఇవి చూడండి: ఎంత slow, ఎంత రద్దీ, ఎన్ని fail, ఎంత నిండింది.
+
 Google వాళ్లు వాళ్ల SRE book లో ఒక మంచి విషయం చెప్పారు: దాదాపు ఏ service కి అయినా **నాలుగు** విషయాలు చూస్తే అది బాగుందో లేదో తెలిసిపోతుంది. వాటినే golden signals అంటారు.
 
 **1. Latency: జవాబుకి ఎంతసేపు పడుతోంది?** దీన్ని **average** తో కొలవకండి, అది మోసం చేస్తుంది. 99% requests 50ms లో, 1% 30 seconds లో అయితే, average 350ms. చూడటానికి పర్లేదు అనిపిస్తుంది, కానీ ఆ 1% users నరకం చూస్తున్నారు. అందుకే percentiles వాడండి: p50 (మధ్యలోది), p95, p99, p99.9.
@@ -138,7 +144,7 @@ ML లో ఇంకా విడదీసి చూడండి: features తె
 
 **4. Saturation: ఎంత నిండిపోయింది?** CPU, memory, GPU, database connections, queue పొడవు. Bus లో ఎంతమంది ఎక్కారు అన్నట్టు. 100% కి దగ్గరైతే latency పెరుగుతుంది, తర్వాత errors వస్తాయి. అందుకే ఇది **ముందే హెచ్చరించే** signal. Users కి తెలియకముందే machines పెంచొచ్చు.
 
-ML కి GPU వాడకం, GPU memory చాలా ముఖ్యం. GPU memory 95% ఉంటే, కొంచెం load పెరిగినా crash అవ్వొచ్చు. Training లో GPU 40% మాత్రమే వాడుతుంటే ఖరీదైన machine waste అవుతున్నట్టు.
+ML కి GPU వాడకం, GPU memory చాలా ముఖ్యం. GPU memory 95% ఉంటే, కొంచెం load పెరిగినా "CUDA out of memory" errors రావొచ్చు. Training లో GPU 40% మాత్రమే వాడుతుంటే ఖరీదైన machine waste అవుతున్నట్టు.
 
 | Signal | ప్రశ్న | Model serving లో ఉదాహరణ |
 |---|---|---|
@@ -152,6 +158,8 @@ ML కి GPU వాడకం, GPU memory చాలా ముఖ్యం. GPU m
 ---
 
 ## 4. Prometheus ఎలా పనిచేస్తుంది? {#4-prometheus-architecture}
+
+> **ఒక్క మాటలో:** Prometheus ప్రతి కొన్ని seconds కి మీ services దగ్గరికి వెళ్లి, `/metrics` page లో numbers చదివి దాచుకుంటుంది. తర్వాత మీరు ఎప్పుడైనా ప్రశ్నలు అడగొచ్చు.
 
 Kubernetes ప్రపంచంలో metrics కి అందరూ వాడేది **Prometheus**. మీరు వెళ్లే ప్రతి చోటా దాదాపు ఇదే ఉంటుంది. ఇందులో మూడు ఉన్నాయి: metrics సేకరించేది, దాచేది, వాటిని అడగడానికి ఒక language.
 
@@ -202,6 +210,8 @@ histogram_quantile(0.95,
 ---
 
 ## 5. Code లో Metrics పెట్టడం (Instrumentation) {#5-metrics-instrumentation}
+
+> **ఒక్క మాటలో:** Instrument చేయడం అంటే మీ code లో లెక్కపెట్టే, టైమ్ కొలిచే కొన్ని lines కలపడం. అప్పుడే Prometheus కి చదవడానికి ఏదో ఉంటుంది.
 
 Prometheus తీసుకెళ్లాలంటే ముందు మీ app లో metrics ఉండాలి. Code లో వాటిని పెట్టడాన్నే **instrumentation** అంటారు.
 
@@ -289,6 +299,8 @@ Web frameworks కి రెడీమేడ్ libraries ఉన్నాయి. 
 
 ## 6. Grafana Dashboards {#6-grafana-dashboards}
 
+> **ఒక్క మాటలో:** Grafana ఆ numbers ని బొమ్మలుగా మారుస్తుంది. మంచి dashboard పది seconds లో "సమస్య ఉందా?" కి జవాబు చెప్తుంది.
+
 **Grafana** metrics ని చూడటానికి బాగుండే graphs గా మారుస్తుంది. మంచి dashboard ఉంటే సమస్య seconds లో కనిపిస్తుంది. బాగోలేని dashboard ని ఎవరూ తెరవరు.
 
 **Data sources:** Grafana సొంతంగా data దాచదు. Prometheus, Loki, Elasticsearch, CloudWatch, InfluxDB లాంటి చోట్ల నుంచి తెచ్చుకుంటుంది. ఒకే Grafana లో metrics (Prometheus), logs (Loki), traces (Tempo) పెడితే, ఒకదాని నుంచి ఇంకోదానికి సులువుగా వెళ్లొచ్చు.
@@ -310,10 +322,10 @@ Web frameworks కి రెడీమేడ్ libraries ఉన్నాయి. 
 ```promql
 # Panel query using template variables
 histogram_quantile(0.99,
-  rate(model_inference_duration_seconds_bucket{
+  sum by (le) (rate(model_inference_duration_seconds_bucket{
     namespace="$namespace",
     model_version="$model_version"
-  }[5m])
+  }[5m]))
 )
 ```
 
@@ -324,6 +336,8 @@ histogram_quantile(0.99,
 ---
 
 ## 7. అన్ని Logs ఒకేచోటికి (Centralized Logging) {#7-centralized-logging}
+
+> **ఒక్క మాటలో:** అన్ని containers logs ని వెతకగలిగే ఒకేచోట చేర్చండి. అప్పుడు machines ఒక్కోటీ తిరగక్కర్లేదు.
 
 Kubernetes లో పదుల nodes మీద వందల containers logs రాస్తుంటాయి. ఒక request కి ఏమైందో తెలుసుకోవాలంటే, ఒక్కో node కి వెళ్లి, ఒక్కో Pod కి `kubectl logs` కొట్టి చూడాలా? మామూలు రోజుల్లోనే విసుగు, incident మధ్యలో అయితే అసాధ్యం.
 
@@ -369,6 +383,8 @@ log.error("inference_failed", request_id="req-9f7c3e2a", model_version="v2.1", e
 
 ## 8. Logs ని బాగా వాడుకోవడం (Log Aggregation) {#8-log-aggregation-concepts}
 
+> **ఒక్క మాటలో:** ప్రతి request కి ఒక ID ఇచ్చి, ప్రతి log line లో రాయండి. అప్పుడు ఒక్క search తో కథ మొత్తం కనిపిస్తుంది.
+
 ఒకేచోటికి తెచ్చామంటే సగం పని అయినట్టు. వాటిని శుభ్రం చేసి, వివరాలు కలిపి, ఒకదానితో ఒకటి కలిపితేనే అసలు ఉపయోగం.
 
 **Text ని fields గా విడదీయడం:** ఇలాంటి line చూడండి: `2024-01-15 14:23:41 ERROR model_server request_id=abc123 user_id=usr-456 latency_ms=1203 error="CUDA OOM"`. ముఖ్యమైనవన్నీ ఉన్నాయి, కానీ text లో కలిసిపోయాయి. Log shipper దీన్ని `request_id: "abc123"`, `user_id: "usr-456"`, `latency_ms: 1203`, `error: "CUDA OOM"` అని విడదీస్తుంది. అప్పుడు దేనితో అయినా వెతకొచ్చు.
@@ -394,6 +410,8 @@ ML లో ఇలా చేయండి: errors **అన్నీ**, slow request
 ---
 
 ## 9. Distributed Tracing Basics {#9-distributed-tracing-basics}
+
+> **ఒక్క మాటలో:** Trace అంటే courier tracking page లాంటిది. Request ఎక్కడెక్కడ ఆగిందో, ఎంతసేపు ఆగిందో చూపిస్తుంది.
 
 ఒక request API gateway, model router, feature store, model server దాటి వెళ్లి slow అయింది. ఎక్కడ slow అయింది? ఒక program లోపల అయితే stack trace చూస్తే చాలు. చాలా services మధ్య అయితే **distributed tracing** కావాలి.
 
@@ -440,13 +458,15 @@ Trace: req-9f7c3e2a (total: 847ms)
 
 ## 10. OpenTelemetry Fundamentals {#10-opentelemetry-fundamentals}
 
+> **ఒక్క మాటలో:** OpenTelemetry అంటే ఎక్కడైనా పట్టే plug. Code లో ఒక్కసారి పెట్టండి, data ని ఏ tool కైనా పంపండి.
+
 ఇంతకుముందు ఒక్కో కంపెనీకి ఒక్కో library. Datadog library తో code రాసి, తర్వాత Jaeger కి మారాలంటే మొత్తం మళ్లీ రాయాలి. ఒక్కో phone కి ఒక్కో charger ఉన్న రోజులు గుర్తున్నాయా? అలా అన్నమాట.
 
 **OpenTelemetry (OTel)** అంటే USB-C లాంటిది: అందరికీ ఒకే standard. Metrics, logs, traces మూడిటినీ ఒకే పద్ధతిలో తయారుచేసి, ఏ tool కి అయినా పంపొచ్చు. ఇది CNCF project, ఇప్పుడు అన్ని పెద్ద కంపెనీలు support చేస్తాయి.
 
 ఇందులో ఉండేవి:
 
-**Specification:** Span ఎలా ఉండాలి, metric ఎలా ఉండాలి, ఏ పేర్లు వాడాలి అనే rules. అందరూ ఒకే పేర్లు వాడటం ముఖ్యం (**semantic conventions**): HTTP కి `http.request.method`, `url.full`, `http.response.status_code`, database కి `db.system`, `db.operation.name`. పాత code లో `http.method` లాంటి పాత పేర్లు కనిపించొచ్చు.
+**Specification:** Span ఎలా ఉండాలి, metric ఎలా ఉండాలి, ఏ పేర్లు వాడాలి అనే rules. అందరూ ఒకే పేర్లు వాడటం ముఖ్యం (**semantic conventions**): HTTP కి `http.request.method`, `url.full`, `http.response.status_code`, database కి `db.system.name`, `db.operation.name`. పాత code లో `http.method` లాంటి పాత పేర్లు కనిపించొచ్చు.
 
 **SDKs:** Python, Java, Go, JavaScript, .NET లాంటి languages కి libraries. Spans చేయడం, ID ని ముందుకు పంపడం, sampling, export అన్నీ చూసుకుంటాయి.
 
@@ -506,6 +526,8 @@ def run_inference(features, model_version):
 ---
 
 ## 11. Alerts & Incident Response {#11-alerting--incident-response}
+
+> **ఒక్క మాటలో:** Users కి ఇబ్బంది ఉండి, **ఆ మనిషి** ఏదైనా చేయగలిగితేనే నిద్ర లేపండి. Incident లో ముందు నష్టం ఆపండి, తర్వాత కారణం వెతకండి.
 
 మంచి alerts నిజంగా అవసరమైనప్పుడే నిద్రలేపుతాయి. చెడ్డ alerts ఊరికే మోగుతూనే ఉంటాయి. కొన్నాళ్లకి ఎవరూ పట్టించుకోరు (**alert fatigue**), నిజమైన సమస్య వచ్చిన రోజు కూడా.
 
@@ -574,6 +596,8 @@ groups:
 ---
 
 ## 12. Kubernetes లో Monitoring {#12-monitoring-kubernetes-workloads}
+
+> **ఒక్క మాటలో:** రెండు layers చూడండి: cluster (nodes, Pods, restarts), దాని మీద నడిచే apps.
 
 ఇక్కడ రెండు layers చూడాలి: **Kubernetes** (nodes, Pods, deployments), దాని మీద నడుస్తున్న **మీ apps**. ఒకటి ఇంకోదాని మీద ప్రభావం చూపిస్తుంది.
 
@@ -652,6 +676,8 @@ sum by (namespace) (
 ---
 
 ## 13. SLOs, SLAs & SLIs {#13-slos-slas--slis}
+
+> **ఒక్క మాటలో:** **SLI** అంటే మీకు నిజంగా వచ్చిన మార్కులు, **SLO** అంటే మీరు తెచ్చుకోవాలనుకున్న మార్కులు, **SLA** అంటే customer కి మాట ఇచ్చిన మార్కులు. తప్పితే జరిమానా.
 
 "Service నడుస్తోందా?" అని కాకుండా, "users అనుకున్నంత బాగా నడుస్తోందా?" అని **numbers లో** చెప్పే పద్ధతి ఇది. Google SRE నుంచి వచ్చింది.
 

@@ -153,7 +153,7 @@ for batch in batched(read_lines("huge_dataset.jsonl"), 100):
     embed_texts(batch)        # e.g. create embeddings 100 at a time
 ```
 
-(Python 3.12 added `itertools.batched`, which does the same thing.)
+(Python 3.12 added `itertools.batched`, which does the same job but gives you tuples instead of lists.)
 
 The most visible use in AI: **streaming responses**. When an LLM shows text word by word, the SDK gives you an iterator of chunks, and you loop over it as pieces arrive. You'll see this on the GenAI page and again in Week 6.
 

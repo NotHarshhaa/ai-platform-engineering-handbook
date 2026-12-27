@@ -138,7 +138,7 @@ rows = db.execute("""
         SELECT u.name, m.model, m.cost_usd,
                ROW_NUMBER() OVER (PARTITION BY u.id ORDER BY m.cost_usd DESC) AS rank
         FROM messages m JOIN users u ON u.id = m.user_id
-    )
+    ) AS ranked
     WHERE rank = 1
     ORDER BY name
 """).fetchall()
@@ -167,7 +167,7 @@ This matters even more in AI apps, because the "user input" may come from an **L
 
 ### Transactions: all or nothing
 
-Suppose you save a message **and** reduce the user's credit. If the app crashes between the two, your data is wrong. A **transaction** groups them, so either both happen or neither does:
+Suppose Ben uses up the free plan. You save the message **and** move Ben to a trial. If the app crashes between the two steps, your data is wrong. A **transaction** groups them, so either both happen or neither does:
 
 ```python
 with db:    # commits at the end, or rolls everything back if an error occurs
@@ -226,7 +226,7 @@ ORDER BY embedding <=> %(question_embedding)s
 LIMIT 5;
 ```
 
-One query combines a strict rule (`department = 'HR'`) with a search by meaning. Week 7 explains when a dedicated vector database is worth adding.
+(`%(question_embedding)s` is a placeholder that your Python code fills in safely, as in section 3.) One query combines a strict rule (`department = 'HR'`) with a search by meaning. Week 7 explains when a dedicated vector database is worth adding.
 
 ---
 

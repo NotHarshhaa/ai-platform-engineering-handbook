@@ -117,7 +117,7 @@ Over time, the episode may stop mattering, or even be deleted, but the extracted
 
 Well-designed memory systems often **extract** semantic facts from episodes automatically. After a conversation, the system asks: *"Did we learn any lasting facts or preferences?"* and saves them as short, standalone facts that are easy to find later:
 
-```json
+```jsonl
 { "user_id": "u_381", "fact": "Allergic to peanuts", "source": "chat 2026-03-11" }
 { "user_id": "u_381", "fact": "Prefers metric units", "source": "chat 2026-04-02" }
 ```

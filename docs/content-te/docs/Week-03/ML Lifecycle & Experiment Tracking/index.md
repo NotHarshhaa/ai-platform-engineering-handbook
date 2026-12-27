@@ -28,6 +28,8 @@ Week 3 లో ఐదు pages ఉన్నాయి, ఒక model ప్రయ�
 
 ## 1. Machine Learning Lifecycle Overview {#1-machine-learning-lifecycle-overview}
 
+> **ఒక్క మాటలో:** Model train చేయడం పనిలో చిన్న భాగమే. మొత్తం ఒక చక్రం: సమస్య అర్థం చేసుకో, data సిద్ధం చేయి, train, evaluate, deploy, monitor, మళ్లీ మొదటికి.
+
 ఒక ML project ఆలోచన నుంచి production దాకా ఎలా వెళ్తుందో ముందు మొత్తం బొమ్మ చూద్దాం. కొత్తవాళ్లు ఇలా అనుకుంటారు: data తెచ్చాం, model train చేశాం, అయిపోయింది. నిజానికి అది మొత్తం పనిలో దాదాపు 10% మాత్రమే. మిగతాది ఆగకుండా తిరిగే ఒక చక్రం.
 
 ఇది ఎందుకు కావాలి? ML projects మామూలు software లాగా fail అవ్వవు. మామూలు feature పనిచేస్తుంది, లేదా పనిచేయదు. ML model అలా కాదు: run అవుతుంది, జవాబు ఇస్తుంది, ఏ error రాదు, కానీ జవాబు తప్పు కావచ్చు. అది ఆరు నెలల తర్వాత production లో బయటపడొచ్చు. దీన్ని పద్ధతిగా చూసుకోవడమే lifecycle.
@@ -65,6 +67,8 @@ Week 3 లో ఐదు pages ఉన్నాయి, ఒక model ప్రయ�
 
 ## 2. Problem Framing & Business Understanding {#2-problem-framing--business-understanding}
 
+> **ఒక్క మాటలో:** Code రాసే ముందే ఒప్పుకోండి: model ఏ నిర్ణయానికి సాయం చేస్తుంది, పనిచేసిందని ఎలా తెలుస్తుంది?
+
 మొత్తం lifecycle లో అన్నిటికంటే ఎక్కువ ఫలితం ఇచ్చేది ఇదే, అందరూ తక్కువగా చూసేది కూడా ఇదే. తప్పు సమస్యని గొప్పగా పరిష్కరించే model వల్ల రూపాయి లాభం ఉండదు. సరైన సమస్యని మామూలుగా పరిష్కరించేది కూడా చాలా మార్పు తేగలదు. తప్పు address కి first class లో వెళ్లినా లాభం లేదు కదా.
 
 కష్టం ఎక్కడంటే, ఇద్దరి భాష వేరు. Business వాళ్లు revenue, users గురించి మాట్లాడతారు. ML వాళ్లు precision, recall, features గురించి మాట్లాడతారు. మధ్యలో అనువదించేటప్పుడు ముఖ్యమైన విషయాలు పోతాయి.
@@ -91,6 +95,8 @@ Week 3 లో ఐదు pages ఉన్నాయి, ఒక model ప్రయ�
 
 ## 3. Data Collection & Data Versioning {#3-data-collection--data-versioning}
 
+> **ఒక్క మాటలో:** Model తన data అంత మంచిదే అవుతుంది. ప్రతి model కి ఏ data version వాడారో save చేయండి, "ఇది దేనితో train అయింది?" కి ఎప్పుడైనా జవాబు ఉండాలి.
+
 ML కి పునాది data. Code ని మనం రాస్తాం, కాబట్టి అందులో ఏముందో తెలుసు. Data అలా కాదు, బయటి ప్రపంచం నుంచి వస్తుంది, ఆ గజిబిజి అంతా తనతో తెస్తుంది. దాన్ని ఎలా సేకరించారు, ఎలా చూసుకున్నారు అనేదే మీ model ఎంత నమ్మదగినదో చెప్తుంది.
 
 **Data collection:** ముందు data ఎక్కడెక్కడ ఉందో చూడండి: మీ databases (transactions, user logs), బయటి data (కొన్నవి, public datasets, websites నుంచి తీసినవి), ఈ project కోసమే సేకరించేవి (surveys, labeling, A/B test logs).
@@ -116,6 +122,8 @@ Code కంటే ఇది కష్టం, ఎందుకంటే data ప�
 ---
 
 ## 4. Data Preprocessing Pipelines {#4-data-preprocessing-pipelines}
+
+> **ఒక్క మాటలో:** Data ని శుభ్రం చేసి, model వాడగల numbers గా మార్చండి. ఆ rules ని training data నుంచే నేర్చుకుని, save చేసి, production లో కూడా అవే వాడండి.
 
 Raw data నేరుగా model కి ఇవ్వలేం. Values ఉండవు, formats వేరు వేరుగా ఉంటాయి, ఒక column పదుల్లో, ఇంకోటి లక్షల్లో ఉంటుంది. దాన్ని శుభ్రమైన features గా మార్చడమే preprocessing.
 
@@ -178,6 +186,8 @@ Preprocessing, model కలిపి ఒకే object. కాబట్టి ర
 
 ## 5. Feature Engineering Fundamentals {#5-feature-engineering-fundamentals}
 
+> **ఒక్క మాటలో:** Feature అంటే model కి ఇచ్చే ఒక input. మంచి features పనికొచ్చే విషయాన్ని నేరుగా చెప్తాయి, model దాన్ని తనే వెతుక్కోనక్కర్లేదు.
+
 Feature engineering అంటే raw data నుంచి model కి పనికొచ్చే సమాచారం తయారుచేయడం. మంచి features ఉంటే సింపుల్ model కూడా, చెడ్డ features ఉన్న పెద్ద model ని ఓడిస్తుంది. మంచి కూరగాయలు ఉంటే మామూలు వంట కూడా రుచిగా ఉంటుంది కదా.
 
 లక్ష్యం ఏంటంటే: దాగి ఉన్న విషయాన్ని **నేరుగా చెప్పడం**. "చివరిసారి కొని ఎన్ని రోజులైంది" ముఖ్యమని model ఎప్పటికో కనిపెట్టొచ్చు. దాన్ని మీరే లెక్కించి ఇస్తే, తక్కువ data తో, తొందరగా నేర్చుకుంటుంది.
@@ -186,7 +196,7 @@ Feature engineering అంటే raw data నుంచి model కి పని
 
 **Aggregation features:** ఒక customer పాత అలవాట్లని ఒక్క number గా చెప్పడం: చివరి 7 రోజుల్లో ఎన్ని purchases, చివరి 30 రోజుల్లో సగటు order, చివరి 90 రోజుల్లో పొడవైన session. వీటిని "rolling window features" అంటారు. మనుషుల అలవాట్లని ఊహించడానికి ఇవి చాలా బలమైనవి. పెద్ద data మీద వీటిని తేలిగ్గా రాస్తే చాలా slow అవుతుంది, జాగ్రత్తగా రాయాలి.
 
-**Interaction features:** రెండు features ని కలపడం. "price" × "quantity" = revenue. "open rate", "send count" లాంటివి కలిపి email engagement చెప్పడం. ఏవి కలిపితే అర్థం వస్తుందో మీకు ఆ రంగం గురించి తెలిసి ఉండాలి.
+**Interaction features:** రెండు features ని కలపడం. "price" × "quantity" = revenue. "Open చేసిన emails" ÷ "పంపిన emails" = open rate. ఏవి కలిపితే అర్థం వస్తుందో మీకు ఆ రంగం గురించి తెలిసి ఉండాలి.
 
 **Text features:** Text ని నేరుగా ఇవ్వలేం. సింపుల్ గా: ఎన్ని పదాలు, ఒక పదం ఉందా, ఎంత పొడవు. ఇంకా బాగా: TF-IDF vectors (ముఖ్యమైన పదాలకి ఎక్కువ బరువు), లేదా language model ఇచ్చే embeddings (అర్థాన్ని పట్టుకుంటాయి).
 
@@ -201,6 +211,8 @@ Feature engineering అంటే raw data నుంచి model కి పని
 ---
 
 ## 6. Training & Validation Strategies {#6-training--validation-strategies}
+
+> **ఒక్క మాటలో:** Data ని మూడు భాగాలు చేయండి. Training set తో model నేర్చుకుంటుంది, validation set తో మీరు ఎంచుకుంటారు, test set ని చివర్లో ఒక్కసారే తెరుస్తారు.
 
 Model నేర్చుకునేది ఇక్కడే, నిజంగా నేర్చుకుందో లేదో తెలిసేది కూడా ఇక్కడే. Data ని ఎలా విడదీస్తారన్నదే మీ మార్కులు నిజాయితీగా ఉన్నాయో లేదో చెప్తుంది.
 
@@ -245,6 +257,8 @@ Time ఉన్న data కి random split పనికిరాదు, భవ�
 ---
 
 ## 7. Model Evaluation Metrics {#7-model-evaluation-metrics}
+
+> **ఒక్క మాటలో:** తప్పు జరిగితే ఎంత నష్టమో దానికి సరిపోయే metric ఎంచుకోండి. Accuracy ఒక్కటే మోసం చేయొచ్చు, ముఖ్యంగా ఒక class చాలా అరుదుగా ఉన్నప్పుడు.
 
 ఏ metric ఎంచుకుంటారన్నది ML లో చాలా పెద్ద నిర్ణయం. తప్పు metric ఎంచుకుంటే, model కాగితం మీద గొప్పగా, production లో ఘోరంగా ఉంటుంది.
 
@@ -294,6 +308,8 @@ Numbers తో చూద్దాం. 1,000 transactions, అందులో 20 
 
 ## 8. Overfitting & Underfitting Concepts {#8-overfitting--underfitting-concepts}
 
+> **ఒక్క మాటలో:** Overfitting అంటే జవాబులు బట్టీ కొట్టడం. Underfitting అంటే సరిపడా నేర్చుకోకపోవడం. మనకి మధ్యది కావాలి: విషయం అర్థం చేసుకున్న model.
+
 కొత్త data మీద model fail అవ్వడానికి రెండు దారులు ఉన్నాయి: overfitting, underfitting. Production లో నిజంగా పనిచేసే models కి ఇవి అర్థమవ్వాలి.
 
 **అసలు సమస్య:** Model కొంచెం data చూసి నేర్చుకుంటుంది, కానీ production లో ఇంతవరకు చూడని data ఎంతైనా రావచ్చు. Training data మీద మార్కులు మనకి ముఖ్యం కాదు, అది practice మాత్రమే. దాన్ని బట్టీ పట్టి కొత్తదాని మీద fail అయ్యే model వల్ల ఏ ఉపయోగమూ లేదు.
@@ -339,6 +355,8 @@ Numbers తో చూద్దాం. 1,000 transactions, అందులో 20 
 
 ## 9. Experiment Tracking Concepts {#9-experiment-tracking-concepts}
 
+> **ఒక్క మాటలో:** ప్రతి experiment ని automatic గా రాసుకోండి: settings, data version, result. పదో run తర్వాత మీ బుర్రకి గుర్తుండదు.
+
 ML లో గుండె లాంటిది experimentation. వేరు వేరు models, settings, features, preprocessing try చేస్తారు. తర్వాత వాటిని పోల్చాలి, మంచిదాన్ని మళ్లీ చేయగలగాలి, ఏది మారితే result మారిందో తెలియాలి.
 
 రాసుకోకపోతే అంతా గందరగోళం. 50 experiments తర్వాత, దేనికి ఏ settings, ఏ data వాడారో గుర్తుండదు. Best result మళ్లీ రాదు. పొరపాటున ఆ notebook delete చేసేస్తారు. ఆరు నెలల తర్వాత ఎవరైనా "ఇలా ఎందుకు చేశారు?" అంటే జవాబు ఉండదు.
@@ -364,6 +382,8 @@ Experiment tracking అంటే ప్రతి run గురించి అ�
 ---
 
 ## 10. Reproducibility in ML {#10-reproducibility-in-ml}
+
+> **ఒక్క మాటలో:** అదే code + అదే data + అవే settings + అదే environment = అదే result రావాలి. నాలుగూ save చేయండి.
 
 **Reproducibility** అంటే అవే పరిస్థితుల్లో మళ్లీ చేస్తే, అదే result రావడం. మామూలు software లో ఇది సహజం. ML లో మనం కష్టపడి తెచ్చుకోవాలి, ఎందుకంటే randomness చాలా చోట్ల ఉంటుంది.
 
@@ -405,6 +425,8 @@ def set_seeds(seed=42):
 
 ## 11. Model Artifact Management {#11-model-artifact-management}
 
+> **ఒక్క మాటలో:** Model file ఒక్కటే కాదు, prediction ఇవ్వడానికి కావాల్సినవన్నీ save చేయండి, అన్నీ ఒకేచోట పద్ధతిగా.
+
 **Model artifact** అంటే predict చేయడానికి కావాల్సిన అన్నీ: weights, preprocessing pipeline, config files, metadata.
 
 ఒక్కరే పని చేసేటప్పుడు shared folder లో పెట్టుకుంటే చాలు. Team అయ్యాక ప్రశ్నలు మొదలవుతాయి: ఎవరు పెట్టారు? Production లో ఏది ఉంది? దీన్ని మళ్లీ train చేయగలమా? దీని preprocessing ఎక్కడ? "final_model_v2_NEW_final.pkl" లాంటి files మీరు చూసే ఉంటారు కదా.
@@ -439,6 +461,8 @@ def set_seeds(seed=42):
 
 ## 12. ML Metadata Management {#12-ml-metadata-management}
 
+> **ఒక్క మాటలో:** Metadata అంటే డబ్బా మీద label: లోపల ఏముంది, ఎవరు చేశారు, ఎప్పుడు, దేనితో.
+
 **Metadata** అంటే data గురించి సమాచారం. Library లో book కాదు, book గురించి card: పేరు, రచయిత, ఏ rack. దీనివల్లే ML system లో వెతకొచ్చు, ఆధారాలు చూపించొచ్చు.
 
 ఇది తొందరగా పెద్దదవుతుంది. ఒక team రోజుకి 10 experiments చేస్తే, సంవత్సరంలో 3,650 runs. ఒక్కోదానికి datasets, settings, metrics, models, deployments. సర్దకపోతే ఇదంతా గుట్ట.
@@ -466,6 +490,8 @@ MLflow run #847, registry లో "fraud-model-v3.2" అయింది, దా�
 ---
 
 ## 13. MLflow Tracking & Registry {#13-mlflow-tracking--registry}
+
+> **ఒక్క మాటలో:** MLflow అంటే తనే రాసుకునే lab notebook. **Tracking** experiments ని రాస్తుంది. ఏ model version official ఓ **Registry** రాస్తుంది.
 
 ML experiments track చేయడానికి ఎక్కువమంది వాడే open-source tool **MLflow**. ఇందులో విడివిడిగా వాడగలిగే భాగాలు ఉన్నాయి: Tracking (experiments), Models (ఒకే model format), Model Registry (models జీవితం), Projects (ML code packaging). కొత్త version (MLflow 3) LLM apps కి tracing, evaluation కూడా ఇస్తుంది, Week 10 లో చూద్దాం. ఇక్కడ Tracking, Registry మీద దృష్టి పెడదాం, రోజూ వాడేవి ఇవే.
 
@@ -497,12 +523,12 @@ with mlflow.start_run(run_name="rf-depth20-estimators200"):
     model = RandomForestClassifier(**params)
     model.fit(X_train, y_train)
     
-    # Log metrics
-    y_pred = model.predict(X_test)
-    y_prob = model.predict_proba(X_test)[:, 1]
+    # Log metrics (compare runs on the VALIDATION set; keep the test set for the very end)
+    y_pred = model.predict(X_val)
+    y_prob = model.predict_proba(X_val)[:, 1]
     
-    mlflow.log_metric("accuracy", accuracy_score(y_test, y_pred))
-    mlflow.log_metric("auc_roc", roc_auc_score(y_test, y_prob))
+    mlflow.log_metric("val_accuracy", accuracy_score(y_val, y_pred))
+    mlflow.log_metric("val_auc_roc", roc_auc_score(y_val, y_prob))
     mlflow.log_metric("training_samples", len(X_train))
     
     # For models that train in epochs (e.g. neural networks), log a metric
@@ -519,7 +545,7 @@ with mlflow.start_run(run_name="rf-depth20-estimators200"):
         input_example=X_train.iloc[:5]
     )
     
-    # Log additional artifacts
+    # Log additional artifacts (files your script has already saved to disk)
     mlflow.log_artifact("feature_importance.png")
     mlflow.log_artifact("preprocessing_pipeline.pkl")
     mlflow.log_dict({"feature_names": list(X_train.columns)}, "features.json")
@@ -585,13 +611,15 @@ production_model = mlflow.pyfunc.load_model("models:/fraud-detection-model@champ
 
 ## 14. DVC for Data Version Control {#14-dvc-for-data-version-control}
 
+> **ఒక్క మాటలో:** Git code కి, DVC పెద్ద files కి. Git లో ఒక్కో dataset కి చిన్న "రసీదు" ఉంటుంది. ఆ రసీదు చూపిస్తే DVC అసలు file తెస్తుంది.
+
 Git code కి గొప్పది, కానీ పెద్ద data files కి పనికిరాదు. 10GB dataset ని Git లో పెడితే, ప్రతి పని భరించలేనంత slow అవుతుంది.
 
 **DVC (Data Version Control)** ఈ సమస్య తీరుస్తుంది. పెద్ద files Git బయట (S3, GCS, Azure Blob), వాటి గురించి చెప్పే చిన్న file Git లోపల. Cloakroom token లాంటిది: bag counter లో ఉంటుంది, మీ జేబులో చిన్న token. Token చూపిస్తే సరిగ్గా అదే bag తిరిగి వస్తుంది.
 
 **ఎలా పనిచేస్తుంది?**
 
-DVC ప్రతి file కి hash తీస్తుంది, ఆ hash ఉన్న చిన్న `.dvc` file చేస్తుంది. `.dvc` file Git లోకి, అసలు file మీరు push చేసినప్పుడు remote storage లోకి.
+`dvc add` కొడితే DVC ఆ file కి hash తీస్తుంది, hash, size, పేరు ఉన్న చిన్న `.dvc` file చేస్తుంది, data copy ని మీ machine లో cache లో పెడుతుంది. తర్వాత `dvc push` ఆ copy ని remote storage కి పంపుతుంది. `.dvc` file మాత్రం Git లోకి.
 
 ```bash
 # Initialize DVC in a Git repository
@@ -605,10 +633,10 @@ git commit .dvc/config -m "Configure DVC remote"
 
 # Add a dataset to DVC tracking
 dvc add data/training_dataset.csv
-# Creates data/training_dataset.csv.dvc and adds data/training_dataset.csv to .gitignore
+# Creates data/training_dataset.csv.dvc and adds data/training_dataset.csv to data/.gitignore
 
 # Commit the metadata file to Git
-git add data/training_dataset.csv.dvc .gitignore
+git add data/training_dataset.csv.dvc data/.gitignore
 git commit -m "Add training dataset v1"
 
 # Push the actual data to remote storage
@@ -653,13 +681,15 @@ stages:
 
 `dvc repro` కొడితే steps వరుసగా నడుస్తాయి, inputs మారని step ని **వదిలేస్తుంది**. ఏదీ మారకపోతే వెంటనే అయిపోతుంది, మళ్లీ train చేయదు.
 
-**DVC, MLflow కలిపి:** ఇవి పోటీ కాదు, జోడీ. DVC data, pipelines versions చూసుకుంటుంది. MLflow experiments, model registry చూసుకుంటుంది. రెండిటినీ కలపడానికి, DVC data version ని MLflow tag గా, MLflow run ID ని DVC metric గా పెట్టండి.
+**DVC, MLflow కలిపి:** ఇవి పోటీ కాదు, జోడీ. DVC data, pipelines versions చూసుకుంటుంది. MLflow experiments, model registry చూసుకుంటుంది. రెండిటినీ కలపడానికి, data version ని (ఉదాహరణకి `.dvc` file ఉన్న Git commit) MLflow run కి tag గా పెట్టండి. అప్పుడు ఏ model అయినా ఏ data తో తయారైందో వెంటనే దొరుకుతుంది.
 
 **Models కి కూడా DVC:** ఎక్కువ teams కి MLflow Registry ఏ ముఖ్యం. కానీ వేరే server వద్దు, అన్నీ Git తోనే కావాలి అనుకునే teams కి, DVC తో models versions కూడా సింపుల్ గా చూసుకోవచ్చు.
 
 ---
 
 ## 15. Model Versioning Strategies {#15-model-versioning-strategies}
+
+> **ఒక్క మాటలో:** Train చేసిన ప్రతి model కి version number ఇవ్వండి, పాతవి ఉంచండి, ఏది live లో ఉందో ఎప్పుడూ తెలియాలి. అప్పుడే rollback చేయగలరు.
 
 Model versions ని పద్ధతిగా ఉంచకపోతే: ఏది deploy అయిందో తెలియదు, వెనక్కి వెళ్లలేం, model ఎలా మారుతూ వచ్చిందో తెలియదు.
 

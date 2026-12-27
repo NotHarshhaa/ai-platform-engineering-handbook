@@ -18,6 +18,8 @@ telugu: true
 
 ## 1. AI Product Lifecycle {#1-ai-product-lifecycle}
 
+> **ఒక్క మాటలో:** సమస్య నిజంగా ఉందా చూడండి, ముందు ఒక rough version కట్టండి, దాన్ని గట్టిగా చేయండి, తర్వాత మెరుగుపరుస్తూ ఉండండి.
+
 మొదటి idea నుంచి, నిజమైన users నమ్మి వాడే, బాగా చూసుకునే product అయ్యేదాకా, AI product చేసే మొత్తం ప్రయాణమే AI product lifecycle. Week 12 AI security లో చూసిన secure development lifecycle కంటే ఇది పెద్దది. Engineering మాత్రమే కాదు, business వైపు, users వైపు కూడా చూస్తుంది.
 
 మామూలుగా ఈ stages ఉంటాయి:
@@ -33,6 +35,8 @@ telugu: true
 
 ## 2. Product Requirements {#2-product-requirements}
 
+> **ఒక్క మాటలో:** Product ఏం చేయాలి, ఎంత బాగా చేయాలి, తప్పయితే ఏం జరగాలి: ఇవి రాసుకోండి.
+
 Product ఏం చేయాలి, ఎవరి కోసం, ఎంత బాగా చేయాలి అని స్పష్టంగా రాసుకున్నదే product requirements. AI product కి రాసేటప్పుడు, మామూలు software లో ఇలా రాని కొన్ని విషయాలు ఉంటాయి:
 
 - **తప్పు జరిగితే ఏం చేయాలి.** AI systems మామూలు code లా ప్రతిసారీ ఊహించినట్టే పనిచేయవు. అన్నీ సరిగ్గా జరిగితే ఏమవుతుందో మాత్రమే కాదు, AI తప్పు చేస్తే ఏం జరగాలో కూడా మంచి requirements చెప్తాయి. ఉదా.: "Assistant కి జవాబు మీద నమ్మకం లేకపోతే, ఆ మాట చెప్పి, user ని మనిషితో కలపడానికి అడగాలి."
@@ -44,6 +48,8 @@ Product ఏం చేయాలి, ఎవరి కోసం, ఎంత బా�
 ---
 
 ## 3. AI UX Principles {#3-ai-ux-principles}
+
+> **ఒక్క మాటలో:** AI తప్పు చెప్పొచ్చని దాచకండి. తప్పులని సులువుగా గుర్తించేలా, సరిచేసేలా చేయండి.
 
 AI feature చుట్టూ interface కట్టేటప్పుడు ముఖ్యమైన design ఆలోచనలే AI UX (user experience) principles. బాగా design చేసిన AI products లో కొన్ని మళ్లీ మళ్లీ కనిపిస్తాయి:
 
@@ -57,6 +63,8 @@ AI feature చుట్టూ interface కట్టేటప్పుడు మ
 ---
 
 ## 4. AI APIs {#4-ai-apis}
+
+> **ఒక్క మాటలో:** మీ app **మీ** backend ని పిలవాలి. AI provider ని పిలిచేది backend ఒక్కటే.
 
 LLM APIs ని ఎలా పిలవాలో Week 6 లో చూశాం. ఇక్కడ అదే విషయాన్ని architecture వైపు నుంచి చూద్దాం: **product సొంత backend, AI శక్తులని ఎలా చుట్టి, మిగతా product కి అందిస్తుంది.**
 
@@ -86,6 +94,8 @@ Hotel లో customers నేరుగా వంటగదిలోకి వె�
 
 ## 5. Backend Architecture {#5-backend-architecture}
 
+> **ఒక్క మాటలో:** AI calls slow అవ్వొచ్చు, fail అవ్వొచ్చు, వింత జవాబులు ఇవ్వొచ్చు. మూడిటికీ సిద్ధంగా ఉండండి.
+
 AI product server వైపు systems ని ఎలా అమర్చారో అదే backend architecture. చాలా వరకు మామూలు backend లాగే ఉంటుంది, కానీ AI కొన్ని కొత్త విషయాలు చేరుస్తుంది.
 
 మామూలు AI product backend మూడు ముఖ్యమైన భాగాలని కలిపి నడుపుతుంది:
@@ -100,6 +110,8 @@ AI కి ప్రత్యేకమైన సవాలు ఒకటి ఉం�
 
 ## 6. Frontend Integration {#6-frontend-integration}
 
+> **ఒక్క మాటలో:** Text వస్తున్నప్పుడే చూపించండి, పని ఎంతవరకు వచ్చిందో చూపించండి, error messages స్నేహంగా ఉండాలి.
+
 Users చూసే interface, AI backend తో ఎలా కలిసి, results ఎలా చూపిస్తుందో అదే frontend integration. AI features కి ప్రత్యేకమైన సవాళ్లు కొన్ని:
 
 - **Streaming output చూపించడం.** Week 6 streaming తో, మంచి frontend మొత్తం response వచ్చేదాకా ఆగకుండా, AI text ని వస్తూ ఉండగానే కొంచెం కొంచెంగా చూపిస్తుంది.
@@ -110,6 +122,8 @@ Users చూసే interface, AI backend తో ఎలా కలిసి, resul
 
 ## 7. Authentication {#7-authentication}
 
+> **ఒక్క మాటలో:** ఒక్కో user ఎవరో తెలుసుకోండి. అప్పుడే ఖర్చుకి హద్దు పెట్టగలరు, వాళ్ల ఇష్టాలు గుర్తుంచుకోగలరు, దుర్వినియోగం ఆపగలరు.
+
 Product AI features వాడనిచ్చే ముందు user **ఎవరో** నమ్మకంగా నిర్ధారించుకోవడమే authentication. మామూలు software లో ఎప్పటి నుంచో ఉన్నదే, కానీ AI products లో మూడు కారణాల వల్ల ఇంకా ముఖ్యం:
 
 - **ఖర్చు అదుపు.** ప్రతి AI call కి నిజమైన డబ్బు ఖర్చవుతుంది (Week 6). ఒక్కో request ఎవరు చేస్తున్నారో తెలిస్తేనే usage limits పెట్టొచ్చు, user కి ఎంత ఖర్చవుతోందో చూడొచ్చు. లేకపోతే, బయటికి తెరిచి ఉన్న endpoint దొరికిన ఎవరైనా హద్దు లేని bill చేయించొచ్చు.
@@ -119,6 +133,8 @@ Product AI features వాడనిచ్చే ముందు user **ఎవర
 ---
 
 ## 8. Session Management {#8-session-management}
+
+> **ఒక్క మాటలో:** Conversation ని కొనసాగించండి, కానీ ప్రతిసారీ మొత్తం history పంపకండి.
 
 Week 11 enterprise platform architecture లో session management ని, అందరూ share చేసుకునే infrastructure వైపు నుంచి చూశాం. ఇక్కడ ఒక్క product వైపు నుంచి చూద్దాం: user, product తో చేస్తున్న పని తెగిపోకుండా, ఒకేలా కొనసాగేలా చూడటం.
 
@@ -133,6 +149,8 @@ AI కి ప్రత్యేకమైన చిక్కు కూడా ఒ�
 ---
 
 ## 9. Cost Management {#9-cost-management}
+
+> **ఒక్క మాటలో:** ఒక user ని serve చేసే ఖర్చు, ఆ user తెచ్చే డబ్బు కంటే తక్కువ ఉండాలి.
 
 Cost optimization చాలా చోట్ల చూశాం: Week 6 లో ఒక్కో API వైపు, Week 11 లో share చేసుకునే platform వైపు. Product లో cost management అంటే **unit economics** సరిపోయేలా చూడటం. సులువు మాటల్లో: ఒక్కో user కి సేవ చేయడానికి అయ్యే ఖర్చు, ఆ user తెచ్చే ఆదాయం, విలువ కంటే తక్కువ ఉండాలి. ఒక dosa చేయడానికి అయ్యే ఖర్చు, అమ్మే ధర కంటే తక్కువ ఉండాలి కదా, అదే లెక్క.
 
@@ -150,6 +168,8 @@ Cost management కి business ఆలోచన కూడా కావాలి:
 
 ## 10. Billing Strategies {#10-billing-strategies}
 
+> **ఒక్క మాటలో:** Fix అయిన ధర, వాడినంతకే డబ్బు, హద్దులు ఉన్న plans: వీటిలో ఎంచుకోండి.
+
 AI product తన users దగ్గర డబ్బు ఎలా తీసుకోవాలో నిర్ణయించడమే billing strategies. మామూలు software లా కాకుండా, AI లో ప్రతి వాడకానికీ నిజమైన ఖర్చు అవుతూనే ఉంటుంది, అందుకే లెక్క మారుతుంది. మూడు మామూలు దారులు:
 
 - **Flat-rate subscription.** AI ఎంత వాడినా నెలకి ఒకే ధర. Users కి సింపుల్, ముందే తెలుస్తుంది. కానీ కొందరు మరీ ఎక్కువ వాడి, ధర కంటే చాలా ఎక్కువ ఖర్చు తెస్తే business కి ప్రమాదం. Unlimited meals లాంటిది.
@@ -161,6 +181,8 @@ AI product తన users దగ్గర డబ్బు ఎలా తీసు�
 ---
 
 ## 11. AI Analytics {#11-ai-analytics}
+
+> **ఒక్క మాటలో:** జనం ఏం వాడుతున్నారు, ఎంత బాగుంది, business కి ఉపయోగపడుతోందా, గమనించండి.
 
 నిజమైన users, product లోని AI features ని ఎలా వాడుతున్నారో చూసి, అర్థం చేసుకోవడమే AI analytics. Week 10 observability లోని metrics, monitoring మీద కడుతుంది, కానీ technical వైపు మాత్రమే కాకుండా product, business వైపు చూస్తుంది.
 
@@ -175,6 +197,8 @@ AI product తన users దగ్గర డబ్బు ఎలా తీసు�
 ---
 
 ## 12. User Feedback Loops {#12-user-feedback-loops}
+
+> **ఒక్క మాటలో:** Feedback తీసుకోండి, తర్వాత నిజంగా దానితో product ని మెరుగుపరచండి.
 
 AI features గురించి నిజమైన users feedback ని ఒక పద్ధతిలో తీసుకుని, దానితో product ని మెరుగు చేస్తూ ఉండే దారులే user feedback loops. Week 14 alignment లోని human feedback ఆలోచనలకి కలుస్తాయి.
 

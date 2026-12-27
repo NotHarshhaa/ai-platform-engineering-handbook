@@ -33,6 +33,8 @@ Developer ──► App repo ──► CI builds & pushes image ──► CI upd
 
 ## 1. GitOps Principles {#1-gitops-principles}
 
+> **ఒక్క మాటలో:** ఏం నడవాలో Git చెప్తుంది. Cluster లోపల ఉన్న ఒక robot దాన్ని ఎప్పుడూ నిజం చేస్తూ ఉంటుంది.
+
 ముందు సమస్య ఏంటో చూద్దాం.
 
 GitOps రాకముందు, ఎవరో ఒకరు లేదా pipeline `kubectl apply`, `helm upgrade` నడిపి cluster ని మార్చేవాళ్లు. పనిచేసేది, కానీ ఇప్పుడు cluster లో **నిజంగా ఏం ఉందో** ఎక్కడా రాసి ఉండేది కాదు. Access ఉన్న ఎవరైనా నేరుగా మార్చేయొచ్చు, గుర్తు కూడా మిగలదు. తేడా వస్తే ఎవరు, ఎప్పుడు, ఏం మార్చారో వెతకడం నరకం. Cluster పోతే జ్ఞాపకం నుంచి మళ్లీ కట్టాలి.
@@ -66,6 +68,8 @@ CI పోదు. Build, test, image push అన్నీ పాత పద్ధ�
 ---
 
 ## 2. Declarative Infrastructure & Deployments {#2-declarative-infrastructure--deployments}
+
+> **ఒక్క మాటలో:** ఏం కావాలో చెప్పండి, ఎలా చేయాలో కాదు. అప్పుడు అదే file ని ఎన్నిసార్లు apply చేసినా safe.
 
 ముందు page లో declarative, imperative చూశాం. GitOps లో ఇది ఎందుకు ప్రాణమో చూద్దాం.
 
@@ -121,6 +125,8 @@ GitOps లో **అన్నీ** declarative గా ఉండాలి, ఎం�
 ---
 
 ## 3. ArgoCD Architecture {#3-argocd-architecture}
+
+> **ఒక్క మాటలో:** Argo CD లో మూడు ముఖ్య భాగాలు: ఒకటి Git చదువుతుంది, ఒకటి Git ని cluster తో పోలుస్తుంది, ఒకటి web page, API ఇస్తుంది.
 
 **ArgoCD** Kubernetes కి ఎక్కువమంది వాడే GitOps tool. Cluster లోపలే నడుస్తూ, Git repos ని గమనిస్తూ, cluster ని వాటికి సరిపోయేలా ఉంచుతుంది. తను కూడా కొన్ని Kubernetes deployments కలిసిందే. భాగాలు ఇవి:
 
@@ -181,6 +187,8 @@ spec:
 ---
 
 ## 4. Helm Chart Fundamentals {#4-helm-chart-fundamentals}
+
+> **ఒక్క మాటలో:** Helm అంటే Kubernetes కి `pip` లాంటిది. Chart అంటే YAML templates package. అందులో ఖాళీలని `values.yaml` నింపుతుంది.
 
 **Helm** అంటే Kubernetes కి package manager. `pip install` Python package ని దానికి కావాల్సినవాటితో install చేసినట్టు, `helm install` ఒక Kubernetes app ని మొత్తంగా install చేస్తుంది.
 
@@ -297,8 +305,10 @@ spec:
           value: {{ .Values.modelConfig.batchSize | quote }}
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
-        {{- if .Values.monitoring.enabled }}
         ports:
+        - name: http
+          containerPort: {{ .Values.service.targetPort }}
+        {{- if .Values.monitoring.enabled }}
         - name: metrics
           containerPort: {{ .Values.monitoring.port }}
         {{- end }}
@@ -325,7 +335,7 @@ helm upgrade my-model-server ./model-server \
 # Preview what would be deployed without actually deploying
 helm template my-model-server ./model-server --values values-production.yaml
 
-# Rollback to previous release version
+# Go back to revision 1 (leave out the number to go back one step)
 helm rollback my-model-server 1
 
 # Uninstall all resources for a release
@@ -340,6 +350,8 @@ helm list --namespace ml-production
 ---
 
 ## 5. Helm Templating & Values Management {#5-helm-templating--values-management}
+
+> **ఒక్క మాటలో:** `{{ ... }}` అంటే Helm నింపాల్సిన ఖాళీ. Defaults కి ఒక file, ఒక్కో environment కి తేడాలు మాత్రమే ఉన్న చిన్న file పెట్టుకోండి.
 
 Helm templates Go భాషలోని template పద్ధతిలో రాస్తారు. మంచి chart కి, మామూలు chart కి తేడా ఇక్కడే.
 
@@ -380,6 +392,12 @@ app.kubernetes.io/name: {{ .Chart.Name }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end }}
+
+{{/* The two labels used to match Pods to this app (they must never change) */}}
+{{- define "model-server.selectorLabels" -}}
+app.kubernetes.io/name: {{ .Chart.Name }}
+app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 ```
 
@@ -462,7 +480,7 @@ Production కి కలిసేవి: base values.yaml, దాని మీ�
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ include "app.fullname" . }}-migrate
+  name: {{ include "model-server.fullname" . }}-migrate
   annotations:
     "helm.sh/hook": pre-upgrade
     "helm.sh/hook-weight": "-5"
@@ -472,7 +490,7 @@ spec:
     spec:
       containers:
       - name: migrate
-        image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
         command: ["python", "manage.py", "migrate"]
       restartPolicy: Never
 ```
@@ -480,6 +498,8 @@ spec:
 ---
 
 ## 6. Kustomize Basics {#6-kustomize-basics}
+
+> **ఒక్క మాటలో:** Kustomize లో ఖాళీలు ఉండవు. మామూలు YAML ని base గా పెట్టి, ఒక్కో environment కి చిన్న మార్పులు పైన కలుపుతారు.
 
 Helm కి ఇంకో దారి. Helm లో ఖాళీలు నింపుతారు. **Kustomize** లో మామూలు YAML తీసుకుని, దాని మీద మార్పులు (patches) వేస్తారు. ఏది గొప్ప అని కాదు, ఒక్కోటి ఒక్కో చోట బాగుంటుంది.
 
@@ -623,6 +643,8 @@ patches:
 
 ## 7. Application Deployment via GitOps {#7-application-deployment-via-gitops}
 
+> **ఒక్క మాటలో:** CI image build చేసి, కొత్త version ని Git లో రాస్తుంది. Argo CD అది చూసి deploy చేస్తుంది. CI cluster ని ఎప్పుడూ ముట్టుకోదు.
+
 ఇప్పుడు అన్నీ కలిపి: developer code push చేసినప్పటి నుంచి production లో నడిచేదాకా.
 
 రెండు భాగాలు. **CI** image ని తయారుచేసి check చేస్తుంది. **CD** దాన్ని deploy చేస్తుంది.
@@ -714,6 +736,8 @@ spec:
 
 ## 8. Automated Sync & Self-Healing {#8-automated-sync--self-healing}
 
+> **ఒక్క మాటలో:** Auto-sync Git మార్పులని తనే deploy చేస్తుంది. Self-heal ఎవరైనా చేత్తో మార్చినవి వెనక్కి తెస్తుంది. Prune మీరు Git లోంచి తీసేసినవి delete చేస్తుంది.
+
 ఈ రెండూ లేకపోతే ArgoCD ఒక అందమైన `kubectl apply` మాత్రమే. ఇవి ఉంటే అది ఎప్పుడూ కాపలా కాసే system.
 
 **Automated sync:** Git మారగానే, మనిషి లేకుండా cluster కి apply అవ్వడం. మామూలుగా ప్రతి 3 నిమిషాలకి చూస్తుంది, webhook ఉంటే వెంటనే.
@@ -748,11 +772,13 @@ Security కి కూడా గొప్ప సాయం. దొంగ cluster 
 
 **Webhook తో వెంటనే sync:** 3 నిమిషాలకి ఒకసారి ArgoCD అడిగే బదులు, push అవ్వగానే GitHub ఏ ArgoCD కి చెప్పేలా చేయండి. Push నుంచి deploy మొదలవ్వడానికి 3 నిమిషాల బదులు కొన్ని seconds. మళ్లీ మళ్లీ తలుపు తీసి చూడటం కాదు, calling bell పెట్టినట్టు.
 
-GitHub లో `https://argocd-server/api/webhook` కి ఒక shared secret తో webhook పెట్టండి. ArgoCD ఆ secret check చేసి, వెంటనే refresh చేస్తుంది.
+GitHub లో `https://<your-argocd-address>/api/webhook` కి ఒక shared secret తో webhook పెట్టండి. ArgoCD ఆ secret check చేసి, వెంటనే refresh చేస్తుంది.
 
 ---
 
 ## 9. GitOps Repository Structure Design {#9-gitops-repository-structure-design}
+
+> **ఒక్క మాటలో:** Repository ని environment ప్రకారం సర్దండి, లేదా app ప్రకారం. రెండూ పనిచేస్తాయి. మొదట్లోనే ఒకటి ఎంచుకుని దానికే కట్టుబడండి.
 
 Repo ఎలా సర్దుతారన్నది ముఖ్యం: ఏం నడుస్తోందో ఎంత సులువుగా తెలుస్తుంది, ఎవరు ఏది మార్చొచ్చు, రేపు 50 apps అయినా తట్టుకుంటుందా. ముందే సరిగ్గా చేస్తే తర్వాత బాధ ఉండదు. ఒక్కటే సరైన దారి లేదు, రెండు బాగా తెలిసిన patterns చూద్దాం.
 
@@ -892,6 +918,8 @@ spec:
 
 ## 10. Environment Promotion Strategy {#10-environment-promotion-strategy}
 
+> **ఒక్క మాటలో:** Promote చేయడం అంటే ఒక environment లో బాగా పనిచేసిన version number ని, తర్వాత environment file లోకి copy చేయడం.
+
 **Promotion** అంటే మార్పుని dev నుంచి staging కి, అక్కడి నుంచి production కి పంపడం. GitOps లో దీని అర్థం: ఆ environment config లో కొత్త version రాయడం.
 
 **Pull request తో manual promotion:** Production కి అన్నిటికంటే safe. ఎవరో (మనిషి లేదా automation) production tag మార్చే PR తెరుస్తారు, senior engineers చూస్తారు, ఒప్పుకుంటే merge, ArgoCD deploy చేస్తుంది. ప్రతి production మార్పుకి ఎవరు, ఎప్పుడు, ఏం మాట్లాడుకున్నారో రికార్డు ఉంటుంది.
@@ -981,6 +1009,8 @@ done
 
 ## 11. Drift Detection & Reconciliation {#11-drift-detection--reconciliation}
 
+> **ఒక్క మాటలో:** Drift అంటే cluster, Git తో సరిపోవట్లేదు. Argo CD గమనిస్తుంది. ఏ తేడా పర్వాలేదో, ఏది కాదో మీరు నిర్ణయిస్తారు.
+
 **Drift** అంటే Git లో ఉన్నదానికి, cluster లో నిజంగా ఉన్నదానికి తేడా. నిజమైన systems లో ఇది తప్పదు.
 
 **ఎలా వస్తుంది?**
@@ -1039,6 +1069,8 @@ spec:
 ---
 
 ## 12. Secret Management in GitOps {#12-secret-management-in-gitops}
+
+> **ఒక్క మాటలో:** మామూలు password ని Git లో ఎప్పుడూ పెట్టకండి. Encrypt చేసింది పెట్టండి, లేదా అసలు secret ఎక్కడ ఉందో చెప్పే pointer పెట్టండి.
 
 GitOps లో అన్నిటికంటే కష్టమైన సమస్య ఇదే. **అన్నీ Git లో ఉండాలి** అంటుంది GitOps. **Secrets ఎప్పుడూ Git లో ఉండకూడదు** అంటుంది security. ఎలా?
 
@@ -1162,6 +1194,8 @@ ArgoCD తో KSOPS లేదా HELM-SECRETS plugins ద్వారా కల�
 
 ## 13. Rollback Strategies in GitOps {#13-rollback-strategies-in-gitops}
 
+> **ఒక్క మాటలో:** వెనక్కి వెళ్లాలంటే Git లో మార్పుని undo చేయండి. Argo CD పాత version ని మళ్లీ తెస్తుంది.
+
 GitOps లో rollback అంటే ఇంకో Git పని, అంతే. ఇప్పటిదాకా ఉన్న ప్రతి స్థితి Git history లో ఉంది. పాతదానికి చూపిస్తే చాలు. ఇదే GitOps పెద్ద వరం.
 
 **Git revert:** పాత commit ని రద్దు చేసే **కొత్త** commit. History చెరగదు: deploy అయింది, తేడా వచ్చింది, వెనక్కి తీశారు, అన్నీ రాసి ఉంటాయి. Production కి ఇదే మంచిది:
@@ -1206,14 +1240,16 @@ git push
 **ArgoCD తో పాత revision కి:** Git లో ఏమీ చేయకుండానే:
 
 ```bash
-# Rollback to a specific revision using ArgoCD CLI
-argocd app rollback model-server-production \
-    --revision d4e5f6g        # The commit SHA to roll back to
+# See the deployment history, with an ID for each entry
+argocd app history model-server-production
+
+# Go back to one of those IDs
+argocd app rollback model-server-production 14
 
 # Or in the ArgoCD UI: History and Rollback → select revision → Rollback
 ```
 
-అన్నిటికంటే fast. కానీ ఆ app కి **automated sync off** ఉంటేనే కుదురుతుంది, లేకపోతే auto-sync వెంటనే కొత్తదాన్ని మళ్లీ పెట్టేస్తుంది. ఇంకా, cluster లో d4e5f6g commit నడుస్తోంది, Git HEAD లో వేరేది ఉంది, కాబట్టి OutOfSync చూపిస్తుంది. తర్వాత Git లో కూడా సరిగ్గా revert చేయడం మర్చిపోకండి.
+అన్నిటికంటే fast. కానీ ఆ app కి **automated sync off** ఉంటేనే కుదురుతుంది, లేకపోతే auto-sync వెంటనే కొత్తదాన్ని మళ్లీ పెట్టేస్తుంది. ఇంకా, cluster లో పాత version నడుస్తోంది, Git లో కొత్తది ఉంది, కాబట్టి OutOfSync చూపిస్తుంది. తర్వాత Git లో కూడా సరిగ్గా revert చేయడం మర్చిపోకండి.
 
 **Sync waves: చెడ్డ sync ని ముందే ఆపడం.**
 
@@ -1234,6 +1270,8 @@ Sync waves చెడ్డదాన్ని **ఆపుతాయి**, కా�
 ---
 
 ## 14. Multi-Cluster Deployment Patterns {#14-multi-cluster-deployment-patterns}
+
+> **ఒక్క మాటలో:** ఒక Argo CD చాలా clusters ని చూసుకోగలదు. ApplicationSet ప్రతి cluster లో అదే app చేస్తుంది. Release మాత్రం ఒక్కో region కి.
 
 చాలా production ML systems చివరికి ఒకటి కంటే ఎక్కువ clusters కి చేరతాయి.
 
@@ -1340,6 +1378,8 @@ argocd cluster add my-new-cluster-context \
 
 ## 15. Observability in GitOps Workflows {#15-observability-in-gitops-workflows}
 
+> **ఒక్క మాటలో:** Deploy చేసే system ని కూడా గమనించండి. Syncs fail అవుతున్నాయా? Errors పెరిగే ముందు ఏం మారింది?
+
 Apps బాగున్నాయా అనే కాదు, **GitOps system ఏ** బాగుందా? ఏం deploy అవుతోంది, ఎంత సమయం పడుతోంది, sync ఎందుకు fail అవుతోంది?
 
 **ArgoCD metrics:** Prometheus format లో ఇస్తుంది:
@@ -1351,13 +1391,12 @@ argocd_app_info{sync_status="OutOfSync"}  # Applications that have drifted
 # Application health status
 argocd_app_info{health_status="Degraded"}  # Applications with health problems
 
-# Sync operation duration - how long do deployments take?
-histogram_quantile(0.99, 
-    rate(argocd_app_sync_duration_seconds_bucket[1h])
-)
+# Average sync duration: how long do deployments take? (needs a recent Argo CD version)
+sum by (name) (rate(argocd_app_sync_duration_seconds_total[1h]))
+  / sum by (name) (rate(argocd_app_sync_total[1h]))
 
-# Repository reconciliation time
-rate(argocd_repo_pending_request_total[5m])
+# Requests waiting for the Repository Server (a growing number means it's overloaded)
+argocd_repo_pending_request_total
 
 # Number of sync operations over time (deployment frequency metric)
 rate(argocd_app_sync_total[1h])
@@ -1434,7 +1473,7 @@ data:
     message: |
       :white_check_mark: *Deployed {{ .app.metadata.name }}*
       Version: {{ .app.status.summary.images | join ", " }}
-      Commit: {{ .app.status.operationState.syncResult.revision | truncate 8 "" }}
+      Commit: {{ .app.status.operationState.syncResult.revision | trunc 8 }}
       Author: {{ (call .repo.GetCommitMetadata .app.status.operationState.syncResult.revision).Author }}
 ```
 

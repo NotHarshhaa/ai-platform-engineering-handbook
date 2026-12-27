@@ -12,13 +12,15 @@ telugu: true
 
 PEFT తీర్చే సమస్య ఇది. కొత్త language model లో **billions** parameters ఉండొచ్చు. పాత పద్ధతి, **full fine-tuning**, ప్రతి ఒక్కదాన్నీ update చేస్తుంది. దానికి చాలా ఎక్కువ GPU memory కావాలి. Model ని పెట్టుకోవడానికి మాత్రమే కాదు, ఆ billions parameters ఒక్కొక్కటీ ఎలా మారాలో లెక్కేయడానికి కావాల్సిన అదనపు data కి కూడా.
 
-Numbers లో చూద్దాం. మామూలుగా వాడే సుమారు లెక్క: model, దాని gradients, optimizer లెక్కలు అన్నీ కలిపితే full fine-tuning కి **parameter కి దాదాపు 16 bytes GPU memory** కావాలి. 7-billion-parameter model కి దాదాపు **112 GB**, అతి పెద్ద ఒక్క GPU లో కూడా పట్టనంత. ఈ page పద్ధతులతో అదే model ని, 24 GB కంటే బాగా తక్కువతో, ఒక్క GPU మీద fine-tune చేయొచ్చు.
+Numbers లో చూద్దాం. మామూలుగా వాడే సుమారు లెక్క: model, దాని gradients, optimizer లెక్కలు అన్నీ కలిపితే full fine-tuning కి **parameter కి దాదాపు 16 bytes GPU memory** కావాలి. 7-billion-parameter model కి దాదాపు **112 GB**, చాలావరకు ఒక్క GPU లో పట్టనంత. ఈ page పద్ధతులతో అదే model ని, 24 GB కంటే బాగా తక్కువతో, ఒక్క GPU మీద fine-tune చేయొచ్చు.
 
 దీన్ని వీలు చేసే తెలివైన పద్ధతుల కుటుంబమే PEFT. ఎలాగో చూద్దాం.
 
 ---
 
 ## 1. PEFT Fundamentals {#1-peft-fundamentals}
+
+> **ఒక్క మాటలో:** Model లో చిన్న భాగాన్ని మాత్రమే train చేసి, మిగతాది freeze చేయండి. Memory చాలావరకు మిగులుతుంది.
 
 **PEFT** అంటే Parameter-Efficient Fine-Tuning. ఈ page లోని ప్రతి పద్ధతి వెనక ఆలోచన సింపుల్: model లోని billions parameters అన్నిటినీ update చేయకుండా, **కొన్నిటినే** (లేదా కొన్ని కొత్తవాటినే) **update చేయండి**. అసలు model లో ఎక్కువ భాగాన్ని **freeze** చేయండి, అంటే అస్సలు మార్చకుండా ఉంచండి. ఇల్లంతా పడగొట్టి కట్టకుండా, ఒక గది మాత్రం మార్చుకున్నట్టు.
 
@@ -38,6 +40,8 @@ PEFT కి ఇంత పేరు తెచ్చిన ఆశ్చర్య�
 
 ## 2. LoRA {#2-lora}
 
+> **ఒక్క మాటలో:** LoRA అసలు model ని ముట్టుకోదు, పక్కన ఒక చిన్న add-on ని train చేస్తుంది.
+
 **LoRA** (Low-Rank Adaptation) అన్నిటికంటే ఎక్కువమంది వాడే PEFT పద్ధతి. దీని అసలు ఆలోచన మీదే ఇక్కడి వేరే పద్ధతులు కొన్ని నిలబడ్డాయి, కాబట్టి నిదానంగా అర్థం చేసుకుందాం.
 
 **అసలు ఆలోచన.** LoRA model అసలు parameters ని అస్సలు మార్చదు. దానికి బదులు, model లోని కొన్ని weight matrices పక్కన కొన్ని **కొత్త** parameters కలుపుతుంది. ఈ కొత్తవాటినే train చేస్తారు, అసలు model freeze అయి ఉంటుంది. Model నడిచినప్పుడు output = freeze అయిన అసలు model output **+ కొత్త parameters నుంచి చిన్న సర్దుబాటు**. ప్రవర్తన దాదాపు అంతా ఇంకా అసలు model దే. ఆ చిన్న కలుపు, fine-tuning కోరుకున్న వైపు కొంచెం నెడుతుంది.
@@ -56,6 +60,8 @@ LoRA వేసే పందెం, నిజంగా బాగా పనిచ�
 
 ## 3. QLoRA {#3-qlora}
 
+> **ఒక్క మాటలో:** Base model ని 4 bits కి కుదించి, దాని మీద LoRA చేస్తే అదే QLoRA. ఒక మామూలు GPU లో పడుతుంది.
+
 **QLoRA** (Quantized LoRA) నేరుగా LoRA మీద కట్టింది. LoRA ని Week 13 Production AI Serving లో చూసిన **quantization** తో కలిపి, memory ని ఇంకా ఎక్కువ మిగులుస్తుంది.
 
 ఆలోచన ఇది. కొన్ని కొత్త parameters నే update చేస్తుంది కాబట్టి LoRA **training** memory ని ఇప్పటికే బాగా తగ్గిస్తుంది. కానీ నడపడానికి, **freeze చేసిన base model మొత్తం** GPU memory లో ఎప్పుడూ ఉండాలి. 16-bit precision లో 7-billion-parameter model కి అది ఇంకా దాదాపు 14 GB.
@@ -69,6 +75,8 @@ Fine-tuning ని అందరికీ అందుబాటులోకి �
 ---
 
 ## 4. Adapters {#4-adapters}
+
+> **ఒక్క మాటలో:** Adapters అంటే model లోపల పెట్టే చిన్న అదనపు layers. LoRA కంటే ముందు వచ్చాయి.
 
 **Adapters** PEFT కి కొంచెం ముందు వచ్చిన, దగ్గరి సంబంధం ఉన్న దారి. ఈ రంగం LoRA దాకా ఎలా వచ్చిందో వీటితో అర్థమవుతుంది.
 
@@ -85,6 +93,8 @@ LoRA మొదటి ఎంపిక అవ్వడానికి ఆ వే�
 
 ## 5. Prefix Tuning {#5-prefix-tuning}
 
+> **ఒక్క మాటలో:** Prefix tuning model లో ప్రతి layer కీ, నేర్చుకున్న "virtual tokens" కలుపుతుంది.
+
 **Prefix tuning** LoRA, adapters కి వేరే దారి. Model weights లోపల కొత్త ముక్కలు కలపకుండా, ప్రత్యేకంగా train చేసిన కొన్ని **"virtual tokens"** కలుపుతుంది. ఇవి లోపలే ఉన్న మొదటి మాటల్లా పనిచేసి, model ప్రవర్తనని నడిపిస్తాయి.
 
 ఇలా ఊహించుకోండి. Week 6 లో చూశాం, model input ని tokens వరుసగా చూస్తుంది, ఒక్కో token లోపల numbers జాబితా (vector). Prefix tuning ఆ వరుస ముందు కొన్ని అదనపు **నేర్చుకున్న vectors** కలుపుతుంది. నిజమైన tokens లా కాకుండా, ఈ vectors **ఏ నిజమైన మాటకీ సరిపోవు**. Model ని కావాల్సిన వైపు నడిపించడానికే train చేసిన ఉత్త numbers. Prefix tuning లో ఈ నేర్చుకున్న vectors ని input దగ్గర మాత్రమే కాదు, model **ప్రతి layer** లో కలుపుతారు.
@@ -96,6 +106,8 @@ Fine-tuning లో ఈ prefix vectors నే train చేస్తారు, మ
 ---
 
 ## 6. Prompt Tuning {#6-prompt-tuning}
+
+> **ఒక్క మాటలో:** Prompt tuning నేర్చుకున్న "virtual tokens" ని input మొదట్లో మాత్రమే కలుపుతుంది.
 
 **Prompt tuning** prefix tuning కి చాలా దగ్గర, రెండిటినీ తరచుగా కలిపే మాట్లాడతారు. అసలు తేడా:
 
@@ -112,6 +124,8 @@ Fine-tuning లో ఈ prefix vectors నే train చేస్తారు, మ
 
 ## 7. IA3 {#7-ia3}
 
+> **ఒక్క మాటలో:** IA3 కొన్ని "volume knobs" మాత్రమే నేర్చుకుంటుంది. అవి signals ని పెంచుతాయి, తగ్గిస్తాయి.
+
 **IA3** (Infused Adapter by Inhibiting and Amplifying Inner Activations) కొత్తగా వచ్చిన PEFT పద్ధతి. **వీలైనంత తక్కువ parameters train చేయడం** వైపు ఇంకా ముందుకెళ్తుంది.
 
 కొత్త ముక్కలు, కొత్త tokens కలపకుండా, IA3 కొన్ని **scaling factors** నేర్చుకుంటుంది: model లోపల ఇప్పటికే ప్రవహించే కొన్ని signals ని **పెంచే**, **తగ్గించే** సింపుల్ numbers. ఇప్పటికే పనిచేస్తున్న sound system అనుకోండి. కొత్త speakers పెట్టకుండా, సరైన చోట ఉన్న కొన్ని volume knobs తిప్పి, వినిపించే తీరు మార్చినట్టు.
@@ -123,6 +137,8 @@ PEFT కుటుంబం అంతటా ఉండే బేరమే ఇక�
 ---
 
 ## 8. Quantization {#8-quantization}
+
+> **ఒక్క మాటలో:** PEFT training ఖర్చు తగ్గిస్తుంది. Quantization, memory లో ఉంచాల్సిన model ని చిన్నది చేస్తుంది.
 
 Models ని సమర్థంగా serve చేసే సందర్భంలో Week 13 Production AI Serving లో quantization చూశాం. PEFT కి, ముఖ్యంగా QLoRA కి అది ఎలా కలుస్తుందో చూద్దాం.
 
@@ -139,6 +155,8 @@ Models ని సమర్థంగా serve చేసే సందర్భం�
 
 ## 9. 4-bit Training {#9-4-bit-training}
 
+> **ఒక్క మాటలో:** Freeze అయిన model లో ఒక్కో number ని 4 bits లో దాచండి. Quality మామూలుగా చాలా దగ్గరగానే ఉంటుంది.
+
 **4-bit training** precision ని గట్టిగా తగ్గించే ఒక రూపం, QLoRA మామూలుగా వాడేది ఇదే.
 
 Model numbers మామూలుగా ఒక్కొక్కటి **16 లేదా 32 bits** లో ఉంటాయి. "4-bit" అంటే freeze చేసిన base model లో ఒక్కో number ని **4 bits** లోనే దాచడం. 4 bits తో ఒక్కో number కి 16 values లో ఒకటే వీలు, precision లో పెద్ద తగ్గుదల. బదులుగా memory, 16-bit లో దాదాపు నాలుగో వంతుకి పడిపోతుంది.
@@ -150,11 +168,13 @@ QLoRA చూపించిన ఆశ్చర్యం ఏంటంటే, ఇ�
 
 (గమనించండి, **freeze చేసిన base model** మాత్రమే 4 bits లో ఉంటుంది. Train అవుతున్న చిన్న LoRA parameters ఎక్కువ precision లోనే ఉంటాయి. Quality ఇంత బాగా నిలబడటానికి పెద్ద కారణం అదే.)
 
-నిజంగా చూస్తే Hugging Face **bitsandbytes**, **PEFT** లాంటి libraries ఇదంతా మీ కోసం చూసుకుంటాయి, తరచుగా కొన్ని lines configuration తోనే.
+నిజంగా చూస్తే **bitsandbytes**, Hugging Face వాళ్ల **PEFT** లాంటి libraries ఇదంతా మీ కోసం చూసుకుంటాయి, తరచుగా కొన్ని lines configuration తోనే.
 
 ---
 
 ## 10. 8-bit Training {#10-8-bit-training}
+
+> **ఒక్క మాటలో:** 8-bit మధ్య దారి: 4-bit కంటే ఎక్కువ memory, కొంచెం ఎక్కువ precision.
 
 **8-bit training** precision ని కొంచెం తక్కువగా తగ్గిస్తుంది. ఒక్కో number కి 4 బదులు 8 bits, అయినా 16, 32 bits కంటే memory చాలా మిగులుతుంది.
 
@@ -171,6 +191,8 @@ QLoRA చూపించిన ఆశ్చర్యం ఏంటంటే, ఇ�
 ---
 
 ## 11. Efficient GPU Utilization {#11-efficient-gpu-utilization}
+
+> **ఒక్క మాటలో:** ఒకే GPU మీద train చేయాలంటే, memory తగ్గించే కొన్ని చిట్కాలు కలిపి వాడండి.
 
 **Efficient GPU utilization** అంటే ఈ page లోని పద్ధతులని ఆలోచించి కలిపి, తక్కువ GPU resources నుంచి ఎక్కువ రాబట్టడం. ఇంకొన్ని పద్ధతులు కూడా తెలియడం మంచిది:
 
@@ -190,6 +212,8 @@ QLoRA చూపించిన ఆశ్చర్యం ఏంటంటే, ఇ�
 ---
 
 ## 12. Fine-Tuning Best Practices {#12-fine-tuning-best-practices}
+
+> **ఒక్క మాటలో:** ముందు prompting, RAG ప్రయత్నించండి. Fine-tune చేయాల్సిందే అంటే, LoRA లేదా QLoRA తో మొదలుపెట్టండి.
 
 ఈ వారం రెండు fine-tuning pages ని ముగిస్తూ, మంచి అలవాట్లు చిన్నగా:
 

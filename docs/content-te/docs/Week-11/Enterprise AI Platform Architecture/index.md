@@ -152,15 +152,17 @@ Routing గురించి ఇప్పటికే కొన్నిసా�
 Gateway config లో routing rule ఇలా ఉండొచ్చు:
 
 ```yaml
-routes:
+routes:                            # checked from top to bottom: the first match wins
+  - match: { data_class: "health" }
+    model: eu-hosted-model        # stays within approved region, so this rule comes first
   - match: { team: "support-bot" }
     model: small-fast-model
-  - match: { data_class: "health" }
-    model: eu-hosted-model        # stays within approved region
   - match: { default: true }
     model: general-model
     fallback: backup-provider-model
 ```
+
+ఇక్కడ వరుస ముఖ్యం. Support-bot rule ముందు ఉంటే, health data ఉన్న support request కూడా దానికే సరిపోయి, తప్పు model కి వెళ్లిపోతుంది.
 
 అసలు విషయం: teams అంతా చల్లిన డజన్ల కొద్దీ విడి copies కంటే, బాగా design చేసిన ఒకే routing system ని గమనించడం, మెరుగుపరచడం, ఒకేలా ఉంచడం సులువు.
 

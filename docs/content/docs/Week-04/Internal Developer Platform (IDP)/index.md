@@ -36,49 +36,41 @@ The developer gets a working, monitored, secure service in minutes, and every se
 
 ## 1. Platform Engineering Fundamentals
 
-To understand platform engineering, you first need to understand the problem that created the need for it, because the discipline emerged directly from a specific pain point that organizations hit as they scaled their engineering teams.
+> **In short:** one team builds good tools for all the other teams, so nobody has to solve the same infrastructure problem twice.
 
-In the early days of DevOps, the solution to the problem of siloed development and operations teams was "you build it, you run it." Every engineering team became responsible for their own infrastructure, their own CI/CD pipelines, their own deployments, their own monitoring, their own security compliance. This was a huge improvement over the old model where developers threw code over a wall to operations and washed their hands of production concerns.
+To see why platform engineering exists, look at what happened as companies grew.
 
-But as organizations scaled to dozens, hundreds, or thousands of engineers, a new problem emerged. Every team was solving the same infrastructure problems independently. Team A built a CI/CD pipeline for their service. Team B built a slightly different CI/CD pipeline for their service. Team C built yet another variation. Each team made different technology choices, different security configurations, different monitoring setups. The cumulative cognitive overhead was enormous — every engineer had to understand not just their domain problem but a huge surface area of infrastructure, cloud, Kubernetes, observability, security, and compliance tooling.
+DevOps gave us the rule **"you build it, you run it"**. Each team looked after its own servers, pipelines, deployments, and monitoring. That was a big improvement over developers throwing code over the wall to an operations team.
 
-Worse, teams were spending significant engineering time on undifferentiated infrastructure work — work that didn't produce unique business value but was necessary to keep the lights on. A machine learning engineer spending 30% of their time figuring out how to configure Kubernetes resource limits and set up monitoring for their model serving service is a machine learning engineer spending 30% of their time on work that has nothing to do with machine learning.
+But with 50 teams, everyone was solving the same problems separately. Team A built a pipeline. Team B built a slightly different one. Team C built another. And every engineer had to know cloud, Kubernetes, security, and monitoring on top of their real job.
 
-Platform engineering is the discipline of building and operating internal platforms that enable other engineering teams to deliver software efficiently and reliably, while abstracting away the complexity of the underlying infrastructure. The platform team is a product team whose customers are other engineers. They build products — tools, workflows, self-service interfaces — that other teams use to do their work faster, with fewer errors, and without needing deep expertise in every infrastructure concern.
+A lot of time was lost. If an ML engineer spends 30% of the week on Kubernetes settings, that's 30% not spent on machine learning.
 
-The mental model shift is critical: platform engineers are building a product, not providing a service. A service model means developers submit tickets and platform engineers fulfill requests. A product model means platform engineers build capabilities — golden paths, self-service portals, automated pipelines, standard templates — that developers use independently without involving the platform team for every individual request.
+**Platform engineering** solves this. A platform team builds tools that hide the hard parts, and other teams use them to ship their work. Their customers are the engineers in the same company.
 
-The core value proposition of platform engineering is leverage. One platform engineer building a capability that saves each of 100 development engineers 2 hours per week creates 200 engineer-hours of value per week from a single engineer's investment. The platform team's output is multiplied across the entire engineering organization.
+The mindset is different from a help desk. A help desk waits for tickets and does each request by hand. A platform team builds a **product**, such as a form or a template, that people use on their own.
 
-For ML organizations specifically, this matters enormously. ML engineers, data scientists, and MLOps engineers have highly specialized skills. Time they spend wrestling with Kubernetes configurations, debugging CI/CD pipelines, or implementing monitoring from scratch is time not spent on model development, feature engineering, and improving prediction quality. A platform that handles the infrastructure layer well — making it trivially easy to deploy a model serving endpoint, set up experiment tracking, or provision a training cluster — directly accelerates ML delivery.
+The benefit multiplies. If one tool saves 2 hours a week for 100 engineers, that's 200 hours saved every week.
+
+It matters even more for ML teams. Data scientists are specialists, and every hour they spend on pipelines is an hour not spent on better models.
 
 ---
 
 ## 2. DevOps vs Platform Engineering
 
-DevOps and Platform Engineering are closely related but represent different stages in the evolution of how organizations manage the relationship between software development and infrastructure operations. Understanding the distinction helps you understand where platform engineering came from and what problem it solves that DevOps alone doesn't address.
+> **In short:** DevOps says "each team runs what it builds". Platform engineering gives those teams good tools, so they can actually do it.
 
-**DevOps** is a culture and a set of practices that breaks down the silos between development and operations. The core idea is that the people who build software should also be responsible for running it in production. DevOps organizations eliminate the handoff between "developers write code" and "operations deploys and runs it" — instead, cross-functional teams own the full lifecycle from development through production.
+The two belong together. Platform engineering doesn't replace DevOps; it makes DevOps work in a large company.
 
-DevOps brought enormous improvements: faster deployments, better reliability, more collaboration, less finger-pointing. But it assumed that development teams had the capability and capacity to manage their own infrastructure. It put the responsibility on developers, which meant developers needed to become proficient in infrastructure, cloud services, Kubernetes, monitoring, security, and compliance — a continuously growing set of concerns that had little to do with writing the actual software.
+**DevOps** is a way of working: the people who build the software also run it. There's no handoff between "developers write it" and "operations runs it".
 
-As organizations scaled, DevOps created a new problem: cognitive overload and fragmentation. When every team manages their own infrastructure independently, you get inconsistency, duplicated effort, and a massive aggregate investment in undifferentiated infrastructure work. The DevOps principle of teams owning their full stack is correct in spirit but doesn't scale efficiently when infrastructure complexity is high.
+It brought faster releases and better teamwork. But it also expected every developer to be good at cloud, Kubernetes, monitoring, and security, and that list keeps growing.
 
-**Platform Engineering** is the organizational response to this scaling problem. Rather than every team independently solving the same infrastructure problems, a dedicated platform team solves them once and makes the solutions available to everyone through self-service products.
+In a large company, this becomes too much. Every team does things a little differently, and a lot of work is done many times over.
 
-The key differences:
+**Platform engineering** answers this: a dedicated team solves the shared problems once and offers the solution to everyone.
 
-**Scope of responsibility** — DevOps teams own everything for their service: application code, CI/CD, infrastructure, monitoring, security. Platform engineers own the infrastructure products that other teams use. They don't own individual services; they own the platforms that enable service teams to operate independently.
-
-**Who the customer is** — in DevOps, the customer is the end user of the software. In platform engineering, the customer is the internal developer. Platform engineers think constantly about developer experience, usability, and reducing friction for the engineers who use their platform.
-
-**How work is organized** — DevOps is a cultural practice embedded in product teams. Platform engineering is a dedicated team (or multiple teams) with a product roadmap, customer interviews, adoption metrics, and an explicit mission to improve developer productivity.
-
-**What success looks like** — DevOps success is measured by the DORA metrics you met on the GitOps page: deployment frequency, lead time, time to restore service, and change failure rate. Platform engineering success is measured by platform adoption, developer satisfaction, time-to-production for new services, reduction in undifferentiated infrastructure work, and the cognitive load reduction for product engineers.
-
-**The collaboration model** — DevOps is about embedding operations thinking into development teams. Platform engineering is about extracting common infrastructure concerns from all development teams and solving them centrally, then giving those solutions back as self-service capabilities.
-
-Here's the comparison at a glance:
+Here's the comparison:
 
 | | DevOps | Platform Engineering |
 |---|---|---|
@@ -88,125 +80,118 @@ Here's the comparison at a glance:
 | **Success measured by** | DORA metrics | Adoption, developer satisfaction, time to production |
 | **Typical problem at scale** | Every team reinvents the same infrastructure | Building a platform nobody wants to use |
 
-In practice, organizations need both. Platform engineering doesn't replace DevOps — it enables it at scale. Platform engineers build the golden paths and self-service tools. Development teams, practicing DevOps principles, use those tools to own their services end-to-end. The platform team handles the infrastructure complexity so development teams can focus on product complexity.
+In practice, you need both. The platform team builds the tools. The product teams use them to own their services from start to finish.
 
-The distinction is also important for hiring and team design. Platform engineers need skills in infrastructure, developer experience, API design, automation, and product thinking. They're not just DevOps engineers doing the same work for many teams — they're building products that other engineers use as infrastructure.
+Platform engineers therefore need more than infrastructure skills. They also need to think like product people: who uses this, and what makes their day easier?
 
 ---
 
 ## 3. Internal Developer Platform (IDP) Concepts
 
-An Internal Developer Platform is the technical system that platform engineers build and operate — the concrete implementation of platform engineering principles. Where "platform engineering" describes the discipline and the team, "Internal Developer Platform" describes the product they build.
+> **In short:** the IDP is the product the platform team builds: a simple front end that hides the complicated machinery behind it.
 
-An IDP is a layer of abstraction between developers and the underlying infrastructure complexity. Developers interact with the IDP's self-service interface — APIs, UIs, CLI tools, templates — and the IDP translates those interactions into the necessary infrastructure operations: provisioning Kubernetes namespaces, setting up CI/CD pipelines, configuring monitoring, managing secrets, enforcing security policies.
+"Platform engineering" is the work. The **Internal Developer Platform (IDP)** is what that work produces.
 
-The key properties that distinguish a real IDP from just a collection of tools:
+It sits between developers and the infrastructure. You ask for something through a form, a command, or an API, and the platform creates the namespace, the pipeline, the monitoring, and the permissions for you.
 
-**Self-service** — developers can provision what they need without waiting for a ticket to be fulfilled by the platform team. Need a new service deployment? Use the IDP's service template. Need a database? Use the IDP's database provisioning workflow. The entire interaction happens without human intervention from the platform team.
+Five things make it a real platform and not just a pile of tools:
 
-**Opinionated** — the IDP represents the platform team's considered opinions about the right way to build and operate software in this organization. It doesn't give developers unlimited flexibility — it gives developers carefully curated choices that encode best practices. This is intentional. Unlimited flexibility means every team makes different choices, which produces fragmentation. Opinionated platforms produce consistency.
+**Self-service** — you can get what you need without opening a ticket and waiting.
 
-**Abstracted** — developers interact with the IDP at a level of abstraction appropriate to their domain. An ML engineer should be able to deploy a model serving endpoint by specifying: what model to serve, what resource requirements it needs, and what environment it's for. They should not need to know about Kubernetes Deployments, Service objects, Ingress configurations, Prometheus ServiceMonitors, and HPA configurations. The IDP handles all of that from the high-level specification.
+**Opinionated** — it offers a few good choices instead of endless options. That's on purpose: if everyone chooses differently, nothing fits together.
 
-**Composable** — the IDP is built from components that can be combined. A service template composes a CI/CD pipeline template, a Kubernetes deployment template, a monitoring template, and a secrets management template. New service types are created by composing existing components in new ways.
+**Abstracted** — you say what you want in your own terms. An ML engineer says which model, how much memory, and which environment. They don't need to know about Services, Ingress, or autoscalers.
 
-**Governed** — the IDP enforces organizational policies automatically. Security requirements, compliance controls, resource limits, naming conventions — these are built into the IDP so that anything provisioned through it automatically complies. Governance becomes a property of the platform, not a gate that slows teams down.
+**Composable** — it's made of building blocks. A new service template combines a pipeline block, a deployment block, and a monitoring block.
 
-The components that typically make up an IDP:
+**Governed** — the company's rules are built in. Everything you create through the platform follows them automatically.
 
-A developer portal (often Backstage) that provides the user-facing interface: service catalog, self-service templates, documentation, and operational visibility.
+The usual parts:
 
-Service templates that produce complete, working services from simple specifications using scaffolding tools.
-
-CI/CD automation that provides standard pipeline templates for building, testing, and deploying services.
-
-Infrastructure automation that provisions cloud resources, Kubernetes configurations, monitoring, and security controls through self-service workflows.
-
-An internal API layer that provides a unified interface to all these capabilities, enabling the portal, CLI tools, and programmatic access to work consistently.
-
-A software catalog that tracks all the services, their ownership, their dependencies, their health, and their documentation — the organizational map of what exists.
+- **Developer portal** (often Backstage): the website where you find services, templates, and docs.
+- **Service templates:** create a complete, working service from a short form.
+- **CI/CD templates:** standard pipelines to build, test, and deploy.
+- **Infrastructure automation:** creates cloud resources and monitoring on request.
+- **A platform API:** lets the portal, the command line, and scripts all use the same features.
+- **A software catalog:** the list of all services, who owns them, and what they depend on.
 
 ---
 
 ## 4. Golden Path Strategy
 
-The golden path is one of the most important concepts in platform engineering. It's the metaphor that best captures what a good internal platform provides and why it's valuable.
+> **In short:** a golden path is the recommended, ready-made way to do a common task. It's the easiest route, and it's also the right one.
 
-Imagine you're hiking in a national park. The park has marked trails — golden paths — that lead to the best views through safe terrain. You could go off-trail anywhere you want, but the marked trails exist because the park rangers have already found the best routes, marked them clearly, maintained them, and made sure they're safe to hike. Most visitors follow the marked trails, reach great destinations efficiently, and don't have to figure out route-finding from scratch. Expert hikers occasionally go off-trail for specific reasons, but even they might start on the marked trails.
+Think of a national park. You may walk anywhere, but the marked trails are safe, looked after, and lead to the best views. Most visitors follow them and have a great day. Experts sometimes leave the trail for a good reason.
 
-In platform engineering, the golden path is the supported, documented, well-maintained path for common engineering tasks. It's the recommended way to build a new service, deploy a model, set up monitoring, manage configuration, or handle secrets. It's not the only way — teams with specialized needs can go off-path — but it's the path that the platform team has invested in making fast, safe, and well-supported.
+In a platform, the **golden path** is the marked trail for a common job, such as creating a service, deploying a model, or storing a secret. You can do it another way, but this way is fast, safe, and supported.
 
-The golden path strategy means the platform team explicitly identifies the most common things engineering teams need to do, designs the best possible workflow for doing each of those things, and then invests in making those workflows accessible, documented, and supported. The golden path is opinionated by design — it encodes the platform team's considered judgment about the right way to solve common problems.
+The platform team looks for the tasks people do most often, finds the best way to do each one, and turns it into something anyone can follow.
 
 **What makes a golden path good:**
 
-It must be fast. If the golden path takes longer than rolling your own solution, nobody will use it. The golden path should be the fastest option for common tasks, not just the correct one.
+- **Fast.** If doing it yourself is quicker, nobody will use the path.
+- **Easy.** An ML engineer should be able to deploy a model without knowing Kubernetes.
+- **Complete.** You should end up with a working service that has a pipeline, monitoring, logging, and security, not 80% of one.
+- **Maintained.** Tools and rules change, so the path must be updated too. Teams that use it then get the improvements with little effort.
+- **Optional.** Teams with unusual needs may leave the path. They should know that they'll get less help when they do.
 
-It must be easy. The golden path should require minimal expertise in the underlying infrastructure. An ML engineer should be able to follow the golden path for deploying a model serving endpoint without knowing Kubernetes, without understanding networking, without knowing the monitoring stack. The complexity is hidden inside the path.
-
-It must be complete. The golden path should produce a complete, production-ready result. A golden path that produces 80% of what you need and leaves teams to figure out the remaining 20% creates more friction than it removes. When you follow the golden path to create a new service, you should get a working service with CI/CD, monitoring, logging, secrets management, and security controls — not just a Kubernetes Deployment that you then need to augment with ten other things.
-
-It must be maintained. The golden path is infrastructure code that needs to be kept up to date. When Kubernetes upgrades, when security requirements change, when the organization adopts a new monitoring tool — the golden path should be updated. Teams using it inherit the improvements automatically. This is the compound interest of platform engineering: investment in the golden path benefits every team that uses it, forever.
-
-It must be escapable. The golden path should be the default, not a prison. Teams with genuinely unusual requirements should be able to deviate from it. The platform team supports deviation graciously rather than fighting it — but they're honest that off-path choices mean less support and more self-reliance.
-
-For an ML platform, golden paths might include: the path for training a new model (provisions compute, sets up experiment tracking, configures data access), the path for deploying a model to production (creates serving infrastructure, sets up monitoring, configures autoscaling, connects to the model registry), the path for creating a new data pipeline (provisions processing resources, sets up scheduling, configures observability), and the path for creating a new ML project (scaffolds repository structure, sets up CI/CD, creates experiment tracking project).
+An ML platform might offer four golden paths: start a new ML project, train a model, deploy a model, and build a data pipeline.
 
 ---
 
 ## 5. Self-Service Infrastructure
 
-Self-service infrastructure is the operational model where engineers can provision the infrastructure they need on demand, without waiting for another team to fulfill a request. It's one of the most transformative capabilities a platform team can provide and one of the primary ways platforms accelerate organizational velocity.
+> **In short:** fill in a form and get what you need in minutes, instead of opening a ticket and waiting for days.
 
-The contrast with the old model is stark. In a traditional IT model, if you need a new database, you submit a ticket. The operations team reviews the request, asks clarifying questions, approves it, schedules the provisioning work, creates the database, configures it, and notifies you — a process that might take days or weeks. In a self-service model, you run a command or fill out a form, and within minutes your database is provisioned, configured according to organizational standards, and ready to use.
+The old way: you need a database, so you write a ticket. Someone reads it, asks questions, approves it, and creates the database a week later. The self-service way: you fill in a form and it's ready in minutes, already set up according to company rules.
 
-The business impact of this difference compounds over an entire engineering organization. Every time an engineer waits for infrastructure to be provisioned, they're blocked. Their work stalls, their context evaporates, they switch to something else and context-switch back later. Multiply that by hundreds of engineers making dozens of infrastructure requests per quarter, and the aggregate delay in velocity is enormous.
+Waiting is expensive. You're blocked, you start something else, and later you have to find your way back in. Multiply that by hundreds of engineers.
 
-**What makes self-service infrastructure possible** is the combination of Infrastructure as Code (which makes provisioning programmatic and repeatable), cloud APIs (which enable on-demand resource creation), and platform tooling (which provides the user-friendly interface and policy enforcement layer on top of IaC and cloud APIs).
+**What makes it possible:** Infrastructure as Code (so creating things can be automated), cloud APIs (so they can be created at any time), and a friendly front end on top.
 
-Self-service infrastructure doesn't mean unlimited self-service. The platform team designs the catalog of available infrastructure — which types of databases, which sizes, which cloud regions, which Kubernetes configurations — and engineers choose from that catalog. The platform team's policies are embedded in the provisioning system, so everything self-provisioned automatically meets security, compliance, and cost requirements.
+It isn't a free-for-all. The platform team decides what's on the menu: which databases, which sizes, which regions. Security and cost rules are already built in.
 
-**The abstraction layer is key.** Engineers shouldn't need to know how to write Terraform to provision infrastructure. They interact with a higher-level interface — a Backstage template, a CLI command, an API call — that translates their intent into the appropriate Terraform, Kubernetes manifests, or cloud API calls. The platform team maintains the IaC layer; engineers use the abstraction layer on top of it.
+**You shouldn't need to write Terraform.** You use the form or a command. The platform team looks after the Terraform behind it.
 
-**For ML teams**, self-service infrastructure is particularly valuable because ML work requires a wide variety of infrastructure that changes throughout the development lifecycle. During exploration, a data scientist might need a Jupyter notebook environment with GPU access. During training, they need a training cluster. During evaluation, they need a model evaluation environment. During deployment, they need a model serving endpoint. Each of these traditionally would require separate tickets and waiting periods. Self-service means the data scientist provisions exactly what they need for each phase, uses it, and releases it when done — without any platform team involvement.
+**This helps ML teams a lot,** because their needs keep changing: a notebook with a GPU for exploring, a cluster for training, an endpoint for serving. With self-service, you take what you need and give it back when you're done.
 
-**Cost management in self-service** — giving teams unlimited self-service without guardrails is expensive. The platform needs to enforce quotas, implement automatic resource cleanup (destroying development environments after hours of inactivity), provide cost visibility (showing teams what their infrastructure costs), and implement approval workflows for large resource requests. Self-service doesn't mean uncontrolled — it means controlled efficiently.
+**Keep an eye on cost.** Set limits per team, shut down unused development environments automatically, show teams what they spend, and ask for approval for very large requests.
 
 ---
 
 ## 6. Developer Experience (DevEx) Principles
 
-Developer experience is how it feels to be an engineer at your organization. It's the sum of all the interactions, friction points, capabilities, and limitations that engineers encounter as they do their work. Good developer experience means engineers spend most of their time on work that's interesting, meaningful, and directly productive. Poor developer experience means engineers spend significant time fighting tools, waiting for systems, navigating bureaucracy, and doing work that feels wasteful.
+> **In short:** developer experience (DevEx) is how easy or annoying it is to get your work done. The platform team's job is to make it easy.
 
-Developer experience is the product that the platform team is building. Every platform decision — what to automate, what to leave manual, how to design APIs, what documentation to write, what error messages to display — affects developer experience.
+Good DevEx means you spend your day on real work. Bad DevEx means you spend it fighting tools and waiting.
 
-The principles that guide good developer experience in platform engineering:
+These principles help:
 
-**Optimize for the common case** — identify the things engineers do most frequently and make those things as fast and friction-free as possible. Deploying a code change, checking the status of a deployment, debugging a failing service, reviewing logs — these happen dozens of times per day per engineer. Shaving 2 minutes off each of these saves enormous aggregate time. Rare administrative tasks can afford more friction.
+**Make common tasks fast** — deploying, checking logs, and looking at a deployment's status happen many times a day. Saving two minutes on each adds up. Rare tasks can be slower.
 
-**Make the right thing easy and the wrong thing hard** — good developer experience isn't just about speed. It's about guiding engineers toward correct behavior without requiring them to know all the rules. If the right way to handle secrets is through the secrets management system, make that the fastest and simplest option. If the wrong way is to hardcode secrets in environment variables, make that require extra steps and display warnings. Engineers following the path of least resistance should end up doing the right thing.
+**Make the right way the easy way** — people take the easiest route. If the safe way to store a secret is also the quickest, everyone will do it.
 
-**Fast feedback loops** — when an engineer makes a change, they should know whether it worked as quickly as possible. A CI pipeline that takes 45 minutes before telling you about a typo is a developer experience failure. A deployment that shows you a dashboard of health metrics within 2 minutes of pushing code is developer experience done right. At every stage — local testing, CI, deployment, monitoring — the question is: how fast does the engineer know whether what they did worked?
+**Give fast feedback** — nobody should wait 45 minutes to learn about a typo. At every step, ask: how soon does the engineer know whether it worked?
 
-**Clear error messages** — when something goes wrong, the error message should tell the engineer exactly what's wrong and how to fix it. "Error: validation failed" is a terrible error message. "Error: resource requests (cpu: 0) must be greater than zero. See docs.company.com/platform/resources for guidance on setting appropriate resource requests" is a great error message. The platform team should treat unclear error messages as bugs and fix them.
+**Write helpful error messages** — "Error: validation failed" helps nobody. "Error: cpu request is 0 but must be greater than 0. See docs.company.com/platform/resources" tells you exactly what to do.
 
-**Progressive disclosure of complexity** — the platform should be simple to use for common cases and allow engineers to access more complexity when they need it. A new engineer should be able to deploy their first service without understanding every configuration option. An expert engineer should be able to access deep configuration when their service has unusual requirements. Simple defaults cover most cases; advanced options are available but not required.
+**Start simple, allow more** — the defaults should be enough for a beginner's first deployment. Advanced settings should exist, but stay out of the way until you need them.
 
-**Documentation as a product** — documentation is part of the developer experience, not an afterthought. Engineers should never need to ask the platform team "how do I do X?" — the documentation should answer common questions before they're asked. Platform teams should measure documentation quality by how often engineers still need to ask questions that should be answered in docs.
+**Treat documentation as part of the product** — if people keep asking the same question, the docs need work.
 
-**Measure what matters to engineers** — developer satisfaction surveys, time-to-first-deployment for new hires, time spent on platform-related tasks, number of tickets submitted to the platform team, time waiting for infrastructure. These metrics tell you whether developer experience is improving or degrading over time.
+**Measure it** — ask engineers how satisfied they are, and track how long a new hire needs for a first deployment, how many tickets come in, and how long people wait.
 
 ---
 
 ## 7. Backstage Architecture Overview
 
-Backstage is an open-source developer portal framework created by Spotify and donated to the CNCF in 2020. It's become the de facto standard for building internal developer portals — the central interface through which engineers interact with the internal developer platform.
+> **In short:** Backstage is a website for your engineers. It lists every service, who owns it, and how it's doing, and it has forms for creating new ones.
 
-Understanding Backstage's architecture is important because it determines what you can build with it, how to extend it for your organization's needs, and what operational responsibilities come with running it.
+Backstage is an open-source tool that Spotify created and gave to the CNCF in 2020. It's the most popular way to build a developer portal.
 
 **The core concept: the software catalog**
 
-At the heart of Backstage is a software catalog — a centralized registry of all software entities in your organization. Services, libraries, APIs, documentation sites, data pipelines, ML models, infrastructure components — anything meaningful can be registered in the catalog. Each catalog entry is a YAML file stored in the team's Git repository, describing the entity: its type, its owner, its dependencies, its links to documentation and dashboards.
+The heart of Backstage is the **catalog**: a list of everything your company runs, such as services, APIs, data pipelines, and models. Each team keeps a small YAML file next to its code that says what the thing is, who owns it, and what it depends on.
 
 ```yaml
 # catalog-info.yaml stored in service's repository
@@ -225,11 +210,11 @@ metadata:
     grafana/dashboard-selector: model-server
     backstage.io/techdocs-ref: dir:.
     argocd/app-name: fraud-detection-production
-links:
-  - url: https://grafana.company.com/d/fraud-model
-    title: Monitoring Dashboard
-  - url: https://mlflow.company.com/models/fraud-detection
-    title: MLflow Registry
+  links:
+    - url: https://grafana.company.com/d/fraud-model
+      title: Monitoring Dashboard
+    - url: https://mlflow.company.com/models/fraud-detection
+      title: MLflow Registry
 spec:
   type: ml-model
   lifecycle: production
@@ -242,33 +227,31 @@ spec:
     - fraud-detection-api
 ```
 
-These catalog files are discovered by Backstage through repository scanning or explicit registration. The catalog aggregates them into a searchable, navigable directory of your entire software landscape.
+Backstage finds these files in your repositories and turns them into one searchable list.
 
-**Architecture components:**
+**The main parts:**
 
-The **Frontend** is a React single-page application. It renders the developer portal UI — the catalog browser, service detail pages, templates, documentation, and any plugins you've installed. Backstage's plugin system allows extending the UI with new pages and functionality.
+- **Frontend:** the website you see, written in React.
+- **Backend:** a Node.js server that stores the catalog, scans your repositories, and handles login.
+- **Plugins:** almost everything else. There are plugins for GitHub, Argo CD, Kubernetes, Grafana, costs, and incidents, and you can write your own.
+- **Software Templates** (the Scaffolder): forms that create new services. You fill in the form, and Backstage creates the repository, the pipeline, and the catalog entry.
+- **TechDocs:** turns the Markdown files in your repositories into documentation pages.
 
-The **Backend** is a Node.js application that provides the API layer. It manages the catalog database, runs the catalog ingestion process (scanning repositories for catalog-info.yaml files), and provides APIs that the frontend consumes. The backend also provides authentication, authorization, and the plugin backend framework.
-
-**Plugins** are the extension mechanism that makes Backstage valuable. The core Backstage installation provides a software catalog, basic search, and technical documentation. Everything else — GitHub integration, ArgoCD integration, Kubernetes deployment visibility, Prometheus metrics, cost monitoring, scaffolding templates, incident management, analytics — is a plugin. Backstage has a rich ecosystem of community plugins covering most common integrations, and the plugin API allows building custom plugins for organization-specific tools.
-
-The **Software Templates** (Scaffolder) is a plugin that enables self-service creation of new services, repositories, and infrastructure. A template defines the steps to create something: render files from a template, create a GitHub repository, set up CI/CD, register in the catalog. Engineers fill out a form, and the scaffolder executes these steps automatically.
-
-**TechDocs** is the documentation system. Backstage renders Markdown documentation stored in service repositories as browsable documentation pages, keeping documentation co-located with code but accessible through a central portal.
-
-**How Backstage pulls data together** — the real power of Backstage is as an aggregation layer. Rather than engineers having to go to GitHub for code, ArgoCD for deployment status, Grafana for metrics, PagerDuty for incidents, MLflow for model status — Backstage pulls relevant information from all these systems and presents it in the context of a service. On the service page for your fraud detection model, you see the deployment status from ArgoCD, the current health metrics from Prometheus, the recent CI builds from GitHub Actions, the on-call rotation from PagerDuty, and the model version from MLflow — all without leaving Backstage.
+**Why people like it** — normally you jump between GitHub for code, Argo CD for deployments, Grafana for metrics, and MLflow for models. Backstage brings the important parts together on one page per service.
 
 ---
 
 ## 8. Service Templates & Scaffolding
 
-Service templates are the most impactful capability of a mature internal developer platform. A service template, used through Backstage's scaffolding system or equivalent tooling, takes a simple form input and automatically creates a complete, production-ready service with all the infrastructure correctly configured.
+> **In short:** fill in one form, and a few minutes later you have a working service with a repository, a pipeline, monitoring, and docs.
 
-The value is enormous. Without templates, creating a new ML service might take an experienced engineer 1-2 days: create a repository, set up the project structure, configure the CI/CD pipeline, write Kubernetes manifests, set up monitoring, configure logging, create a model registry entry, register in the service catalog, add documentation. With a template, this takes 5 minutes and produces a more complete, correctly configured result than manual setup.
+This is often the most useful thing a platform offers.
+
+Setting up a new ML service by hand can take 1–2 days: the repository, the pipeline, the Kubernetes files, monitoring, logging, the catalog entry. With a template, it takes a few minutes, and nothing is forgotten.
 
 **Anatomy of a Backstage Software Template:**
 
-A template is defined in a YAML file with three main sections: parameters (the form fields the engineer fills out), steps (the automated actions to execute), and output (links and information shown after completion).
+A template is a YAML file with three parts: **parameters** (the form), **steps** (what to do), and **output** (the links you see at the end).
 
 ```yaml
 apiVersion: scaffolder.backstage.io/v1beta3
@@ -359,13 +342,12 @@ spec:
       name: Create GitHub Repository
       action: publish:github
       input:
-        allowedHosts: ['github.com']
         description: ${{ parameters.description }}
         repoUrl: github.com?owner=myorg&repo=${{ parameters.name }}
         defaultBranch: main
-        requireCodeOwner: true
+        requireCodeOwnerReviews: true
         repoVisibility: private
-        topics: ['ml', 'model-serving', ${{ parameters.modelType }}]
+        topics: ['ml', 'model-serving', '${{ parameters.modelType }}']
     
     # Note: actions like `argocd:create-resources` and `http:backstage:request`
     # come from community plugins (e.g. Roadie's). Install them first; names
@@ -385,8 +367,9 @@ spec:
       name: Trigger Initial CI Pipeline
       action: github:actions:dispatch
       input:
-        repoUrl: ${{ steps.publish-github.output.remoteUrl }}
+        repoUrl: github.com?owner=myorg&repo=${{ parameters.name }}
         workflowId: ci.yml
+        branchOrTagName: main
     
     - id: register-catalog
       name: Register in Service Catalog
@@ -431,6 +414,8 @@ skeleton/
 ├── gitops/
 │   ├── development/
 │   │   └── values.yaml
+│   ├── staging/
+│   │   └── values.yaml
 │   └── production/
 │       └── values.yaml
 ├── Dockerfile
@@ -456,15 +441,17 @@ spec:
 
 After rendering with `name = fraud-detection-v2`, the new repository gets a real file with `name: fraud-detection-v2`.
 
-The result: the engineer fills out a 3-page form, clicks Create, and 2 minutes later has a complete GitHub repository with a working FastAPI model server, CI/CD pipeline, GitOps configuration for deployment, monitoring setup, catalog entry, and MLflow experiment — all correctly named and configured, all complying with organizational standards, all ready for development to begin.
+The result: you fill in a three-page form, click Create, and a few minutes later you have a repository with a working model server, a pipeline, deployment settings, a catalog entry, and an MLflow experiment, all named and set up correctly.
 
 ---
 
 ## 9. CI/CD Template Automation
 
-CI/CD template automation solves the fragmentation problem where every team writes their own pipeline from scratch, producing hundreds of slightly different pipeline files that all need to be maintained, updated, and debugged independently.
+> **In short:** write the pipeline once, let every team use it, and improve it in one place.
 
-The platform team defines standard CI/CD pipeline templates that implement organizational best practices — proper caching, security scanning, testing stages, artifact management, deployment patterns. Service teams adopt these templates rather than writing from scratch. When the platform team improves the template (adds a new security scan, improves caching, updates deployment logic), every team that uses the template benefits automatically.
+If every team writes its own pipeline, you end up with hundreds of slightly different files, and each one needs fixing and updating.
+
+Instead, the platform team writes one standard pipeline with testing, security scans, and deployment built in. Teams simply use it. When the platform team improves it, everyone benefits.
 
 **Reusable GitHub Actions workflows** are the most common implementation for GitHub-based organizations. The platform team maintains a `.github` repository with reusable workflow definitions:
 
@@ -530,6 +517,7 @@ jobs:
   
   build-push:
     needs: [test, security-scan]
+    if: github.event_name == 'push'   # pull requests only run the tests and scans
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -585,6 +573,10 @@ on:
   pull_request:
     branches: [main]
 
+
+permissions:            # a reusable workflow can't have more rights than its caller gives it
+  contents: read
+  id-token: write       # needed for OIDC login to AWS and for signing
 jobs:
   pipeline:
     uses: myorg/.github/.github/workflows/ml-service-ci.yml@main
@@ -597,7 +589,7 @@ jobs:
       gitops-token: ${{ secrets.GITOPS_TOKEN }}
 ```
 
-The service team's pipeline file is about 15 lines. The platform team's reusable workflow is comprehensive and maintained centrally. When the platform team adds a new mandatory security scan, they update the reusable workflow and every service automatically gets the new scan on their next run.
+The service team's pipeline file is about 20 lines. The platform team's reusable workflow is comprehensive and maintained centrally. When the platform team adds a new mandatory security scan, they update the reusable workflow and every service automatically gets the new scan on their next run.
 
 **Template versioning** — reusable workflows should be versioned (using Git tags) so service teams can pin to a specific version:
 
@@ -605,17 +597,19 @@ The service team's pipeline file is about 15 lines. The platform team's reusable
 uses: myorg/.github/.github/workflows/ml-service-ci.yml@v3
 ```
 
-This allows the platform team to make breaking changes in v4 while services on v3 continue working until they're ready to migrate. A platform team changelog documents what changed between versions, and a migration guide explains how to upgrade.
+Pointing at `@main` gives you every improvement immediately, but also every mistake. Pointing at `@v3` is safer: the platform team can release a very different v4, and your service keeps working until you're ready to move.
 
-**Pipeline compliance checking** — the platform can validate that service repositories use approved pipeline templates. A policy check scans repositories for CI/CD configurations and flags services that have custom pipelines not based on platform templates. This is governance at the pipeline level — ensuring security scans and approval gates aren't bypassed by teams writing their own pipelines.
+**Checking that teams use it** — a small check can scan the repositories and list those with a home-made pipeline. That way, nobody skips the security scans by accident.
 
 ---
 
 ## 10. Infrastructure Template Automation
 
-Infrastructure template automation extends the template concept from CI/CD pipelines to cloud resources — databases, queues, storage, networking, and compute. Instead of teams writing Terraform from scratch to provision their infrastructure, they use platform-provided Terraform modules and self-service workflows that produce compliant infrastructure automatically.
+> **In short:** the same idea for cloud resources: ready-made Terraform modules with the company's rules already inside.
 
-The platform team maintains a library of reusable Terraform modules that implement organizational standards for each resource type. These modules encode best practices: encryption by default, proper tagging for cost allocation, appropriate security group configurations, backup policies, monitoring integrations. A team using the module gets all of these by default without needing to know they need to specify them.
+Teams shouldn't have to write Terraform from zero to get a database or a queue.
+
+The platform team keeps a set of Terraform modules with good defaults: encryption on, cost tags added, backups configured, budget alerts created. If you use the module, you get all of it, even the parts you didn't know about.
 
 **A platform Terraform module for ML infrastructure:**
 
@@ -693,6 +687,12 @@ resource "aws_budgets_budget" "training_budget" {
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
   
+  # Count only this team's costs (matches the Team tag above)
+  cost_filter {
+    name   = "TagKeyValue"
+    values = [format("user:Team$%s", var.team_name)]
+  }
+  
   notification {
     comparison_operator       = "GREATER_THAN"
     threshold                 = 80
@@ -725,19 +725,21 @@ module "training_environment" {
 }
 ```
 
-The team specifies four values. The module handles mandatory tagging, budget alerts, CloudWatch log groups, security group configuration, IAM roles, encryption settings, and everything else that the platform team has determined is required.
+The team fills in four values. The module takes care of tags, budget alerts, logs, permissions, and encryption.
 
-**Self-service through Backstage** — infrastructure can be self-provisioned through the developer portal. A Backstage template form asks: what type of infrastructure (database, queue, training environment), what environment, what size, what team. The scaffolder runs Terraform using the appropriate module, stores the state, and registers the resource in the catalog. The engineer never touches Terraform code — they fill out a form and get infrastructure.
+**Through the portal** — even this can become a form in Backstage: what do you need, which environment, what size, which team? The platform runs Terraform in the background.
 
-**Infrastructure teardown** — self-service provisioning must be paired with self-service teardown and automatic cleanup. Environments that are no longer needed should be easily destroyable. Development environments should be automatically cleaned up after a period of inactivity. This prevents infrastructure sprawl and uncontrolled costs.
+**Cleaning up** — creating things easily also means forgetting them easily. Give people a delete button, and remove unused development environments automatically.
 
 ---
 
 ## 11. Kubernetes Resource Templates
 
-Kubernetes resource templates provide standardized, pre-configured Kubernetes manifests for common workload patterns. Rather than each team writing their own Deployment, Service, HPA, PodDisruptionBudget, and ServiceMonitor YAML from scratch (and making slightly different choices each time), platform-provided templates encode the correct configuration for each workload type.
+> **In short:** a shared Helm chart has the good settings built in. Teams fill in only what's different about their service.
 
-The templates enforce organizational standards — resource requests and limits must be set, liveness and readiness probes must be configured, security contexts must run as non-root, labels must include required fields for cost allocation and ownership. Teams configure what's unique to their service; everything else comes correctly configured from the template.
+Writing a Deployment, Service, autoscaler, and monitoring config from scratch is a lot of YAML, and every team would do it slightly differently. A template gets it right once.
+
+The template can also insist on important things: memory and CPU must be set, health checks must exist, the container must not run as root, and there must be an owner label.
 
 **Helm chart as Kubernetes template** — for ML model serving, the platform provides an opinionated Helm chart:
 
@@ -837,7 +839,7 @@ resources:
 - service.yaml
 ```
 
-The `standard-monitoring` component automatically adds a ServiceMonitor for Prometheus scraping and standard alerting rules. The `network-policy-default` component adds baseline network policy allowing ingress from the gateway and egress to required services.
+The `standard-monitoring` component adds metrics collection and basic alerts. The `network-policy-default` component limits which other services may talk to yours.
 
 **Template validation with OPA** — after rendering templates, platform policies validate the output before deployment:
 
@@ -863,7 +865,7 @@ deny contains msg if {
 
 How to read this: each `deny` rule is a list of conditions. If **all** the conditions inside `{ }` are true, the message is added to the `deny` set. If the set is non-empty, the request is rejected.
 
-This policy, running in an admission controller (OPA itself, or OPA Gatekeeper using the slightly different format shown in the next section), prevents any Deployment from being created without resource limits or mandatory labels — regardless of how it was created (via Helm, kubectl, ArgoCD, or any other method).
+When this runs in an admission controller (OPA itself, or OPA Gatekeeper with the slightly different format in the next section), no Deployment gets into the cluster without limits and an owner label. It doesn't matter whether it came from Helm, `kubectl`, or Argo CD.
 
 > **Older syntax you'll see online:** before OPA 1.0 (released December 2024), rules were written as `deny[msg] { ... }` without `if`. That form is now rejected by default, so prefer the `contains ... if` style shown here.
 
@@ -871,21 +873,19 @@ This policy, running in an admission controller (OPA itself, or OPA Gatekeeper u
 
 ## 12. Policy as Code Concepts
 
-OPA will appear again in Week 5's Security & Governance page as a security tool. Here we look at Policy as Code in the broader platform engineering context — as the mechanism for enforcing organizational standards automatically, making governance a property of the platform rather than a manual process.
+> **In short:** write the company's rules as code, and let a program check them every time, instead of a person checking them once a quarter.
 
-Policy as Code means organizational rules about how software should be built and operated are written as code, versioned in Git, tested, and automatically enforced. The rules cover security requirements, cost controls, compliance mandates, operational standards, and quality gates — anything the organization requires of its software.
+Rules such as "no container runs as root" or "every bucket is encrypted" often live in a document nobody reads. **Policy as code** turns them into small programs that are kept in Git, tested, and applied automatically. (OPA appears again in Week 5's Security & Governance page as a security tool.)
 
-The transformative aspect of Policy as Code is the shift from audit-based governance (build software however you want, then check compliance afterward) to enforcement-based governance (standards are enforced at provisioning time, non-compliant configurations are rejected before they reach production). This is shift-left for governance — catching compliance violations at the point of creation rather than in a quarterly audit.
+The big change is **when** you find a problem. The old way: build something, and hear about it in an audit three months later. The new way: get told right away, before it's live.
 
-**Layers of policy enforcement in a platform:**
+**Where rules can be checked,** from earliest to latest:
 
-IDE plugins give developers real-time feedback as they write code. A Kubernetes manifest being edited shows an inline warning if resource limits are missing. A Terraform file shows an error if encryption is not enabled. Policies enforced at write time have zero impact on deployment velocity and give developers immediate feedback.
-
-Pre-commit hooks enforce policies before code is committed. A pre-commit hook runs OPA or Conftest against all changed Terraform and Kubernetes files and blocks the commit if policy violations are found.
-
-CI pipeline gates run policies against the full configuration during every CI run. A CI stage runs `conftest test` against all rendered manifests (for example, `helm template . | conftest test -`) and fails the pipeline if violations exist.
-
-Kubernetes admission controllers enforce policies at cluster level. OPA Gatekeeper intercepts every Kubernetes API request and evaluates it against ConstraintTemplates. Non-compliant resources are rejected by the cluster, regardless of how they were applied. (**Kyverno** is a popular alternative that lets you write policies in YAML instead of Rego.)
+- **In the editor:** a warning appears while you type.
+- **Before a commit:** a hook runs OPA or Conftest on the files you changed.
+- **In CI:** the pipeline checks the final manifests, for example `helm template . | conftest test -`, and fails if a rule is broken.
+- **At the cluster's door:** an admission controller such as OPA Gatekeeper checks every request and rejects what breaks the rules. (**Kyverno** is a popular alternative that lets you write rules in YAML.)
+- **After deployment:** a regular scan looks for things that slipped through or changed later.
 
 | Layer | When it runs | Feedback speed | Can it be bypassed? |
 |---|---|---|---|
@@ -894,8 +894,6 @@ Kubernetes admission controllers enforce policies at cluster level. OPA Gatekeep
 | CI gate | On every PR | Minutes | Only by admins |
 | Admission controller | When applied to the cluster | At deploy time | No — the last line of defense |
 | Continuous scanning | On a schedule | Hours | N/A (detects, doesn't block) |
-
-Continuous compliance scanning checks deployed resources against policies on a schedule, detecting drift from compliant configurations.
 
 **Writing policies with OPA/Rego:**
 
@@ -991,43 +989,43 @@ test_valid_gpu_deployment_allowed if {
 }
 ```
 
-You run these tests with `opa test . -v`, just like running `pytest` from Week 2. Policies tested with unit tests can be developed and refined with confidence, and the test suite documents exactly what each policy does and doesn't allow.
+Run them with `opa test . -v`, much like running `pytest` in Week 2. The tests also show other people exactly what each rule allows and forbids.
 
 ---
 
 ## 13. Standardization & Governance
 
-Standardization and governance are the organizational outcomes that policy as code, golden paths, and templates collectively produce. They're worth discussing explicitly because the goal of the platform isn't just technical consistency — it's organizational capability and risk management.
+> **In short:** do things the same way everywhere, and let the platform enforce the rules quietly, so nobody has to fill in forms.
 
-**Standardization** means that common patterns across the organization are implemented consistently. All model serving services are deployed using the same Helm chart structure. All CI/CD pipelines follow the same security scan and approval workflow. All Kubernetes resources have the same required labels. All secrets are managed through the same secrets management system. Standardization makes the organization legible — any engineer can navigate any service's infrastructure because it follows the same patterns they know from other services.
+**Standardization** means every service is built the same way: the same chart, the same pipeline, the same labels. If you know one service, you can find your way around all of them.
 
-The benefits of standardization compound over time. When you need to update a security configuration across all services — because a new vulnerability requires a change to every service's network policy — standardization means one change to one template, not a hundred changes to a hundred different configurations. When a new engineer joins and needs to understand how a service is deployed, standardization means the deployment of the service they're onboarding to works the same way as every other service they've seen.
+It pays off when something must change everywhere. A new security fix means one change in one template, not a hundred changes in a hundred places.
 
-**Governance** is the set of controls that ensure software and infrastructure meet organizational requirements — security policies, compliance mandates, cost controls, quality standards. Good governance is invisible when things are working correctly: developers build and deploy freely, and everything they build automatically meets requirements because the platform enforces them. Bad governance is a friction-generating process: every change requires approval, every deployment goes through a review gate, every new service requires paperwork.
+**Governance** means making sure the rules are followed: security, cost, legal, quality. Bad governance is a pile of approval forms. Good governance is almost invisible, because the platform takes care of it.
 
-The platform engineering approach to governance is to embed it in automation. Instead of requiring developers to fill out a security review form for each deployment, enforce security requirements at the CI pipeline and cluster admission level. Instead of requiring cost approval for every new resource, implement budget alerts and automatic cleanup policies that prevent cost overruns while allowing teams to self-provision.
+So automate it. Instead of a security form for every deployment, scan in CI and check at the cluster. Instead of approving every purchase, set budgets, alerts, and automatic cleanup.
 
-**The governance paradox** — the most effective governance is the kind that developers don't notice. If developers are constantly working around governance controls because they slow things down, governance is failing — the controls are generating friction without producing compliance. If developers never think about governance because the platform handles it automatically, governance is succeeding — compliance is high and developer velocity is unaffected.
+**A useful test** — if engineers keep looking for ways around the rules, the rules aren't working. If they hardly notice them, they are.
 
-**Escalation paths** — not every situation fits the standard path. Good governance includes clear, fast escalation paths for exceptions. A team with a genuinely unusual requirement can request an exemption, which goes through a defined review process, gets documented, and is time-limited. The exception process should be fast enough that teams don't bypass governance to avoid waiting — if waiting for an exception takes 3 weeks, teams will just find workarounds. If it takes 2 business days, teams will use the proper process.
+**Allow exceptions** — some teams really do need something different. Give them a quick process: ask, get a review, write it down, and set an end date. If an exception takes 3 weeks, people will go around you. If it takes 2 days, they'll ask.
 
-**Software Bill of Materials at organizational scale** — governance for the platform means knowing what's running everywhere. Maintaining catalog entries for all services, tracking dependencies, knowing which services use which libraries, understanding the blast radius of a vulnerability — this organizational awareness is a governance capability that good platform tooling enables.
+**Know what's running** — keep the catalog complete and record which libraries each service uses (a **Software Bill of Materials**, or SBOM). When a library turns out to be unsafe, you'll know within minutes which services are affected.
 
 ---
 
 ## 14. Platform API Design Concepts
 
-A platform isn't just a collection of tools — it's a product with an API. Everything a developer can do through the platform should be accessible through a well-designed API: provisioning infrastructure, creating pipelines, deploying services, querying service status, managing secrets. The API is the foundation that enables the portal, the CLI, programmatic access, and future tooling you haven't built yet.
+> **In short:** everything the platform can do should also be possible through one API. The website and the command line are just two ways of using it.
 
-**Why a platform API matters** — without a unified API, every platform capability has its own interface, its own authentication, its own data model. The Backstage template calls the GitHub API. The infrastructure provisioner calls Terraform CLI. The deployment system calls kubectl. Each interface is different. Building the CLI that ties these together requires integrating with a half-dozen different APIs. The platform API creates a unified abstraction layer.
+**Why bother?** Without it, every tool has its own login and its own way of doing things: GitHub, Terraform, `kubectl`. One platform API gives people a single, consistent way in.
 
-**API-first platform design** — design the platform API before building the UI. The UI is an API client like any other. If the UI can do something, the API should be able to do it too. This ensures that programmatic access is a first-class capability, not an afterthought.
+**Build the API first, then the website.** The website should use the same API as everyone else. Then anything you can click can also be automated.
 
-**Platform API design principles:**
+**What makes a good platform API:**
 
-**Resource-oriented design** — model platform capabilities as resources with standard CRUD operations. A service deployment is a resource. A database instance is a resource. A CI/CD pipeline run is a resource. Standard REST patterns (`GET /services/{id}`, `POST /services`, `PUT /services/{id}`) apply consistently.
+**Think in things, not actions** — a service, a database, a pipeline run. Then the usual REST pattern works for all of them: `GET /services/{id}`, `POST /services`, and so on.
 
-**Asynchronous operations** — platform operations (creating infrastructure, running pipelines, deploying services) take time. The API should be asynchronous by default: POST to start an operation, receive an operation ID, poll the operation ID for status. Long-lived connections via WebSockets or SSE can stream operation progress.
+**Don't make people wait on the line** — creating infrastructure takes minutes. So the API answers immediately with an operation ID, and you use that ID to check on progress:
 
 ```
 POST /v1/services
@@ -1053,9 +1051,9 @@ GET /v1/operations/op-a8f3b291
 }
 ```
 
-**Versioned and stable** — platform API clients (the portal, the CLI, automation scripts) break when the API changes incompatibly. Version the API from day one. Maintain at least one previous version when releasing breaking changes. Give clients a migration path and timeline.
+**Use versions from day one** — scripts and tools depend on your API. When you make a breaking change, release it as a new version and keep the old one running for a while.
 
-**Comprehensive error responses** — API errors should include enough information to understand what went wrong and how to fix it:
+**Explain errors** — say what went wrong and what to do about it:
 
 ```json
 {
@@ -1076,75 +1074,71 @@ GET /v1/operations/op-a8f3b291
 }
 ```
 
-**Authentication and authorization** — the platform API must integrate with your organization's SSO for authentication. Authorization should be fine-grained — a team should be able to manage their own services, query other teams' services read-only, and have no access to platform administration. Scoped API tokens for service account access, OIDC for human access.
+**Control access** — people log in with the company account (SSO). A team can change its own services, look at others, and not touch the platform itself. Scripts get tokens with limited rights.
 
-**SDK generation** — from an OpenAPI specification, generate client SDKs in the languages your teams use (Python for ML engineers, TypeScript for frontend teams, Go for infrastructure engineers). Generated SDKs reduce integration friction and ensure client code stays current when the API evolves.
+**Generate client libraries** — from an OpenAPI description, you can automatically create a Python, TypeScript, or Go library, so people don't have to write the requests themselves.
 
 ---
 
 ## 15. Scaling Engineering Teams with IDP
 
-An internal developer platform isn't just about developer experience or operational efficiency — it's a fundamental enabler of organizational scaling. Understanding how IDPs enable engineering organizations to grow productively is what justifies the investment in platform engineering.
+> **In short:** without a platform, every new team adds more chaos. With one, new teams simply plug in.
 
-The problem with scaling engineering organizations without a platform is that complexity grows non-linearly. Doubling the number of engineering teams more than doubles the amount of infrastructure, the number of different configurations, the surface area for security vulnerabilities, the complexity of onboarding new engineers, and the coordination overhead. Without a platform, adding engineers makes the organization slower because the infrastructure complexity they generate exceeds the productive capacity they contribute.
+If you double the number of teams without a platform, you get far more than double the mess: more setups, more security holes, more to learn, more to coordinate. At some point, adding people makes everything slower.
 
-**Reducing time-to-productivity for new engineers** is one of the most measurable impacts of a mature platform. In organizations without a platform, a new engineer's first task — deploying a simple change to their service — might take their first week because they need to understand the CI/CD system, get access to various tools, figure out how to configure Kubernetes, understand the monitoring setup, and learn the deployment process. With a mature platform and golden paths, that first deployment happens in the first day, and the onboarding time to full productivity is measured in days, not weeks.
+**New people get started faster.** Without a platform, a first small deployment can take a week of asking for access and learning tools. With a golden path, it can happen on day one.
 
-**The team topology effect** — a good platform enables a team topology where team-to-platform-team ratios can be high (20:1 or more). The platform team provides capabilities, and each product team operates largely independently using those capabilities. Without the platform, operations teams have lower ratios (5:1 or lower) because they handle individual requests from development teams. The platform's self-service model is what makes the high ratio possible — developers provision what they need without platform team involvement.
+**A small team can support many.** If the platform team handles every request by hand, it can only help a few teams. With self-service, one platform team can support 20 teams or more.
 
-**Cognitive load management** — Team Topologies (a framework for organizing engineering teams) identifies cognitive load as one of the primary constraints on team effectiveness. Teams have a limited cognitive budget. Every domain they need to understand consumes part of that budget. Infrastructure knowledge consumed by a product team displaces domain knowledge. The platform reduces the infrastructure cognitive load on product teams by abstracting it away, freeing cognitive capacity for the domain problems they exist to solve.
+**Less to keep in your head.** The book *Team Topologies* calls this **cognitive load**: a team can only understand so much. The less it has to know about infrastructure, the more room there is for its real work.
 
-**Consistency enables mobility** — when all services follow the same patterns, engineers can move between teams (permanently or temporarily) without a long ramp-up on the new team's specific infrastructure setup. An ML engineer moving from the fraud detection team to the recommendations team knows immediately how their new service is deployed, monitored, and operated because it uses the same platform patterns as their previous service. This reduces the friction of team reorganizations and temporary assignments.
+**Moving between teams is easy.** If the fraud team and the recommendations team deploy the same way, someone who switches is useful right away.
 
-**Standardization reduces incidents** — a significant fraction of production incidents are caused by misconfigurations. Resource limits missing, health checks misconfigured, security groups too permissive, monitoring not set up. A platform that enforces correct configuration through templates and policies reduces this class of incident. The platform team's investment in getting the template right once prevents the same mistake being made across many services.
+**Fewer incidents.** Many outages come from simple setup mistakes, such as missing memory limits or broken health checks. A good template prevents the same mistake in every service.
 
-**The platform flywheel** — the more teams use the platform, the more feedback the platform team gets about what's working and what isn't. The more the platform is improved, the more teams want to use it. Teams that use the platform deploy faster, have fewer incidents, and spend less time on infrastructure. This success attracts more teams. The platform grows in adoption and capability, creating a virtuous cycle that compounds over time.
+**It keeps getting better.** More users give more feedback, which makes a better platform, which attracts more users. This is called the **platform flywheel**.
 
 ---
 
 ## 16. Measuring Platform Success Metrics
 
-Platform teams are making significant investments — engineering time, infrastructure costs, organizational change. Justifying that investment and directing future investment to the highest-impact areas requires measuring outcomes. The right metrics for platform success align directly with the platform's purpose: reducing the friction, cost, and time associated with building and operating software.
+> **In short:** measure whether engineers like the platform, whether they ship faster with it, and whether it works reliably.
 
-Metrics for platform engineering fall into three categories: developer experience metrics (how engineers feel about the platform and how productive it makes them), outcome metrics (what the platform enables in terms of delivery speed and reliability), and platform health metrics (how well the platform itself is operating).
+A platform costs money and time, so you need to show that it's worth it, and to know what to improve next.
+**Developer experience: do people like it?**
 
-**Developer experience metrics:**
+| Metric | What to look for |
+|---|---|
+| **Satisfaction score** | Ask every quarter: "How satisfied are you with our tools, from 1 to 10?" |
+| **Time to first deployment** | How long until a new hire ships something. A day or two is great |
+| **Time to get infrastructure** | Minutes for development, hours for production |
+| **Tickets to the platform team** | Should go down. A sudden jump shows where self-service or docs are missing |
 
-Developer satisfaction score (DevEx score) — a quarterly survey measuring developers' satisfaction with the tools, workflows, and processes they use. A single question like "On a scale of 1-10, how satisfied are you with your development environment and tools?" provides a comparable number over time. More detailed surveys break down satisfaction by specific areas: CI/CD, deployment, monitoring, documentation, self-service capabilities.
+**Outcomes: do teams deliver better?** These are the DORA metrics from the GitOps page:
 
-Time-to-first-deployment for new hires — measure from the day an engineer joins to the day they successfully deploy their first change to staging. This is a powerful metric because it captures the entire onboarding experience holistically. A good platform should achieve first deployment within the first day or two. Improvement in this metric directly represents reduced onboarding friction.
+| Metric | What to look for |
+|---|---|
+| **Deployment frequency** | Goes up when deploying is easy |
+| **Lead time for changes** | Commit to production, should go down |
+| **Change failure rate** | Goes down when tests and scans are built in |
+| **Time to restore service** | Goes down with one-click rollback and good dashboards |
 
-Time-to-provision new infrastructure — measure from when an engineer submits a self-service request to when the infrastructure is ready to use. For development environments, this should be minutes. For production infrastructure with approval workflows, it should be hours, not days.
+**Platform health: does the platform itself work?**
 
-Ticket volume to platform team — measure the number of tickets asking the platform team for help or to fulfill requests. A maturing platform should see this decrease over time as self-service capabilities improve. A spike in tickets indicates a gap in self-service coverage or documentation.
+| Metric | What to look for |
+|---|---|
+| **Availability** | If Backstage or Argo CD is down, everyone is blocked |
+| **Template adoption** | If few services use the templates, the templates don't fit people's needs |
+| **Policy compliance** | The share of services that follow the rules |
+| **Self-service rate** | A mature platform handles over 90% of requests without a person |
 
-**Outcome metrics:**
+**Showing the business value:**
 
-Deployment frequency per team — how often do teams deploy to production? A platform that makes deployment easy should correlate with higher deployment frequency. Track over time and compare before and after platform improvements.
+Turn the saved time into money. If 200 engineers each save 3 hours a week, that's 600 hours a week, or about 15 full-time engineers. At $200k per engineer per year, that's worth around $3M a year. Use real numbers from your surveys, not guesses.
 
-Lead time for changes — from when code is committed to when it's in production. Platform improvements to CI/CD speed, deployment automation, and approval workflows should reduce this.
+Prevented problems count too, though they're harder to measure. If your checks caught 15 security issues, and each would have cost 20 hours to clean up, that's 300 hours saved.
 
-Change failure rate — what percentage of production deployments cause incidents or rollbacks? Platform-enforced quality gates (testing, scanning, gradual rollouts) should reduce this over time.
-
-Mean time to recovery — when incidents occur, how long does it take to restore service? Standardized runbooks, one-click rollback, and clear operational dashboards enabled by the platform reduce MTTR.
-
-**Platform health metrics:**
-
-Platform availability — uptime of the platform's own services (Backstage, ArgoCD, the CI/CD platform). A platform that's frequently unavailable blocks development work across the entire organization.
-
-Template adoption rate — what percentage of services are using platform templates vs custom configurations? High adoption indicates the templates are meeting teams' needs. Low adoption indicates teams are finding the templates inadequate and building their own solutions.
-
-Policy compliance rate — what percentage of deployed services comply with organizational policies? Improvement in this metric indicates the platform is successfully encoding governance.
-
-Self-service fulfillment rate — what percentage of infrastructure requests are fulfilled through self-service (without platform team involvement)? A mature platform should have >90% self-service fulfillment.
-
-**Connecting to business metrics:**
-
-The ultimate justification for platform investment is business value. Calculate the engineering hours saved: if the platform saves each of 200 engineers 3 hours per week, that's 600 engineer-hours per week — the equivalent of 15 additional engineers. At $200k/engineer/year, that's $3M annual value from 3-4 platform engineers. Present this calculation to leadership, using actual measured time savings from developer surveys, to make the case for continued investment in platform capabilities.
-
-Track separately the incidents prevented — if security policies caught 15 potential vulnerabilities before deployment, and each prevented incident would have cost 20 engineer-hours to respond to, that's 300 engineer-hours of incident response avoided. These prevention metrics are harder to measure but represent real value.
-
-The metrics that matter most will differ by organization and by the platform's maturity stage. Early platforms should focus on adoption and developer satisfaction — is anyone using the platform, and do they like it? Mature platforms should focus on business outcomes — is the platform measurably accelerating delivery and reducing operational risk? Tracking the right metrics at each stage guides investment priorities and communicates platform value to stakeholders who control engineering budgets.
+What to focus on depends on the platform's age. In the beginning: is anyone using it, and do they like it? Later: are teams really faster, and are there fewer incidents?
 
 ---
 

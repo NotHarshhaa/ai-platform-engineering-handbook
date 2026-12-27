@@ -18,6 +18,8 @@ telugu: true
 
 ## 1. Technical Communication {#1-technical-communication}
 
+> **ఒక్క మాటలో:** అదే విషయాన్ని, వినేవాళ్లని బట్టి ఎక్కువ లేదా తక్కువ వివరంగా చెప్పండి.
+
 Technical విషయాలు వేరు వేరు స్థాయిల్లో తెలిసిన మనుషులకి, technical ఆలోచనలని స్పష్టంగా వివరించే skill ఇది. వివరణ బాగుండాలంటే, ఎంత వివరంగా చెప్పాలి, ఏ మాటలు వాడాలి అనేది వింటున్నవాళ్లకి సరిపోవాలి.
 
 RAG system ఎలా పనిచేస్తుంది అనే ఒక్క విషయమే తీసుకోండి. ఎవరు వింటున్నారో బట్టి వేరుగా చెప్పాలి:
@@ -32,6 +34,8 @@ RAG system ఎలా పనిచేస్తుంది అనే ఒక్క
 ---
 
 ## 2. Explaining AI Systems to Customers {#2-explaining-ai-systems-to-customers}
+
+> **ఒక్క మాటలో:** AI ఎక్కువసార్లు సరైనది చెప్తుంది, ఎప్పుడూ కాదు. ఇది నిజాయితీగా చెప్పండి.
 
 AI systems ని వివరించడం technical communication లో ఒక ప్రత్యేక రకం, మామూలు software వివరించడం కంటే కష్టం. ఎందుకంటే customers కి అలవాటైన మామూలు software లా AI systems ప్రవర్తించవు.
 
@@ -54,6 +58,8 @@ Week 10 safety, guardrails, Week 14 alignment ఇక్కడ సాయపడత
 
 ## 3. Architecture Presentations {#3-architecture-presentations}
 
+> **ఒక్క మాటలో:** Business సమస్యతో మొదలుపెట్టండి, తర్వాత మొత్తం బొమ్మ, తర్వాత వివరాలు.
+
 అనుకున్న, లేదా ఇప్పటికే కట్టిన solution నిర్మాణాన్ని, design ని customer వాళ్ల ముందు చూపించడమే architecture presentation. Week 17 మొదటి page లోని solution architecture మీద కడుతుంది.
 
 మంచి architecture presentation, నేరుగా లోతైన technical వివరాల్లోకి దూకకుండా, పెద్ద బొమ్మ నుంచి చిన్న వివరం దాకా **layers గా** వెళ్తుంది. మామూలుగా:
@@ -70,6 +76,8 @@ Week 10 safety, guardrails, Week 14 alignment ఇక్కడ సాయపడత
 
 ## 4. Technical Documentation {#4-technical-documentation}
 
+> **ఒక్క మాటలో:** దీన్ని నడిపేవాళ్లు, వాడేవాళ్లు, తర్వాత మార్చేవాళ్ల కోసం రాయండి.
+
 Deploy చేసిన solution గురించి రాసి పెట్టినదే technical documentation: ఎలా పనిచేస్తుంది, ఎలా వాడాలి, ఎలా చూసుకోవాలి. (Week 16 లో *documentation agents* చూశాం, documentation తయారుచేయడంలో సాయపడే AI tools. ఇక్కడ documentation గురించే, అది ఎలా ఉంటే బాగుంటుందో.)
 
 Customer దగ్గర మంచి documentation ఒకేసారి కొన్ని రకాల మనుషులకి పనికి రావాలి:
@@ -83,6 +91,8 @@ Customer దగ్గర మంచి documentation ఒకేసారి కొ
 ---
 
 ## 5. Architecture Decision Records {#5-architecture-decision-records}
+
+> **ఒక్క మాటలో:** ఏం నిర్ణయించారో, ఎందుకో చెప్పే చిన్న note నే ADR.
 
 **Architecture Decision Record**, చిన్నగా **ADR**, ఒక ముఖ్యమైన technical నిర్ణయాన్ని రాసి ఉంచే చిన్న document: ఏం నిర్ణయించాం, ఎందుకు, ఏ వేరే దారులు చూసి వద్దనుకున్నాం.
 
@@ -118,6 +128,8 @@ Project అంతా ADRs రాస్తూ ఉంటే, నిలిచే **
 
 ## 6. Writing Implementation Guides {#6-writing-implementation-guides}
 
+> **ఒక్క మాటలో:** స్పష్టమైన steps ఇవ్వండి, ఒక్కోటి ఎందుకు ముఖ్యమో చెప్పండి.
+
 Deploy చేసిన solution ని setup చేయడం, configure చేయడం, పెంచడం step by step గా చెప్పే practical documentation ఇది.
 
 Customer కోసం రాసే guide, మీ సొంత team కోసం రాసుకునే notes కంటే **ఇంకా జాగ్రత్తగా, ఇంకా స్పష్టంగా** ఉండాలి. Solution design గురించి, కట్టిన engineer కంటే customer team కి మామూలుగా చాలా తక్కువ తెలుసు. అందుకే మంచి guide ఒక్కో step లో **ఏం** చేయాలో మాత్రమే కాదు, అది **ఎందుకు** ముఖ్యమో కూడా చెప్తుంది. అప్పుడు చెప్పినట్టు జరగకపోతే, చదివేవాళ్లు తామే ఆలోచించి సరిచేసుకోగలరు.
@@ -136,6 +148,8 @@ Customer కోసం రాసే guide, మీ సొంత team కోసం 
 
 ## 7. Managing Technical Trade-offs {#7-managing-technical-trade-offs}
 
+> **ఒక్క మాటలో:** దారులు చూపించండి, ఒకటి మంచిదని చెప్పండి, నిర్ణయం customer ని తీసుకోనివ్వండి.
+
 Scoping సమయంలో హద్దులు, trade-offs కనుక్కోవడం Week 17 మొదటి page లో చూశాం. ఇక్కడ managing technical trade-offs అంటే, మొదట్లోనే కాకుండా **project మొత్తం జీవితకాలంలో**, trade-offs గురించి customer సరైన సమాచారంతో మంచి నిర్ణయాలు తీసుకునేలా మాట్లాడుతూ ఉండే పని.
 
 Scoping అయిపోయిన చాలాకాలం తర్వాత కూడా trade-offs వస్తూనే ఉంటాయి కాబట్టి ఇది ముఖ్యం. మధ్యలో కొత్త requirement వచ్చి, వేగం కావాలా, accuracy కావాలా అని ఎంచుకోవాల్సి రావొచ్చు. Budget తగ్గి, ముందు నిర్ణయాన్ని మళ్లీ చూడాల్సి రావొచ్చు.
@@ -152,6 +166,8 @@ Scoping అయిపోయిన చాలాకాలం తర్వాత క
 ---
 
 ## 8. Stakeholder Communication {#8-stakeholder-communication}
+
+> **ఒక్క మాటలో:** అందరికీ అవే నిజాలు చెప్పండి, వాళ్లకి సరిపోయే పద్ధతిలో.
 
 Project ఎలా ముగుస్తుందనే దానితో సంబంధం ఉన్న మనుషులందరూ **stakeholders**. వాళ్లందరికీ తగినట్టు విషయాలు తెలిసేలా ఉంచే skill stakeholder communication. ఈ వారం చూసిన customer skills అన్నీ ఇక్కడ కావాలి.
 
@@ -173,6 +189,8 @@ Project ఎలా ముగుస్తుందనే దానితో సం
 
 ## 9. Customer Feedback {#9-customer-feedback}
 
+> **ఒక్క మాటలో:** విమర్శని ఆహ్వానించండి, దాని మీద ఏం చేశారో చూపించండి.
+
 Prototyping సమయంలోని customer feedback loops ముందు pages లో చూశాం. ఇక్కడ customer feedback అంటే ఇంకా పెద్దది: project, customer తో సంబంధం మొత్తం కాలంలో feedback తీసుకుని, దాని మీద పనిచేస్తూ ఉండటం. Week 16 AI analytics, user feedback loops మీద కడుతుంది, కానీ మనుషుల మధ్య సంబంధం వైపు నుంచి చూస్తుంది.
 
 ముఖ్యమైన skill, **విమర్శ అయినా సరే, నిజాయితీగా చెప్పడానికి భయం లేని వాతావరణం** తయారుచేయడం. తమ బాధలని కొట్టిపారేస్తారని, వాదిస్తారని అనిపించిన customer చెప్పడమే మానేస్తారు. అప్పుడు ఏది పనిచేయట్లేదో తెలుసుకునే అతి మంచి దారి పోతుంది.
@@ -186,6 +204,8 @@ Prototyping సమయంలోని customer feedback loops ముందు pag
 
 ## 10. Iterative Solution Improvement {#10-iterative-solution-improvement}
 
+> **ఒక్క మాటలో:** Live అయ్యాక కూడా solution ని మెరుగుపరుస్తూ ఉండండి.
+
 మొదటి prototyping లోని iterative development ని Week 17 రెండో page లో చూశాం. Iterative solution improvement అదే ఆలోచనని, customer production environment లో **ఇప్పటికే live గా ఉన్న** solution కి వాడుతుంది. Week 16 లోని మెరుగుపరుస్తూ ఉండే ఆలోచనలని కొనసాగిస్తుంది.
 
 ఆరోగ్యకరమైన, చాలాకాలం నిలిచే customer సంబంధం, deploy చేసిన solution ని live అయిన క్షణమే అయిపోయినదానిలా కాకుండా, **మారుతూ, పెరుగుతూ ఉండేదిలా** చూస్తుంది. మంచి forward deployed engineer, Week 16 AI analytics తో, నిజమైన వాడకంలో solution ఎలా ఉందో చూస్తూ ఉంటారు, స్పష్టమైన మెరుగు ఆలోచనలని customer దగ్గరికి తెస్తూ ఉంటారు.
@@ -197,6 +217,8 @@ Prototyping సమయంలోని customer feedback loops ముందు pag
 ---
 
 ## 11. Measuring Solution Impact {#11-measuring-solution-impact}
+
+> **ఒక్క మాటలో:** మొదట్లో ఒప్పుకున్న goal తో results ని నిజమైన numbers తో పోల్చండి.
 
 మామూలు products కి AI analytics ని Week 16 లో చూశాం. ఇక్కడ measuring solution impact అంటే, deploy చేసిన solution **ఈ ఒక్క customer కి** నిజమైన విలువ ఇస్తోందా అని నిజమైన numbers తో check చేయడం.
 
@@ -217,7 +239,9 @@ Impact కొలిస్తే రెండు ముఖ్యమైన లా�
 
 ## 12. Building Long-Term Customer Trust {#12-building-long-term-customer-trust}
 
-పదిహేడు వారాల ఈ పాఠాలని ముగిస్తూ: చాలాకాలం నిలిచే customer నమ్మకం, ఈ వారంలోని ప్రతిదాన్నీ బాగా, ఒకేలా, చాలాకాలం చేస్తే వచ్చే ఫలితం.
+> **ఒక్క మాటలో:** నమ్మకం నిజాయితీ, నమ్మదగ్గ పనితో మెల్లగా పెరుగుతుంది, ఒక్క రోజులో పోవచ్చు.
+
+ఈ వారాన్ని ముగిస్తూ: చాలాకాలం నిలిచే customer నమ్మకం, ఈ వారంలోని ప్రతిదాన్నీ బాగా, ఒకేలా, చాలాకాలం చేస్తే వచ్చే ఫలితం.
 
 ఒక్క గొప్ప క్షణంతో నమ్మకం రాదు. ఇవి ఆపకుండా చేస్తూ ఉంటే మెల్లగా పెరుగుతుంది:
 

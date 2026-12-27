@@ -19,6 +19,8 @@ telugu: true
 
 ## 1. Speech-to-Text {#1-speech-to-text}
 
+> **ఒక్క మాటలో:** Speech-to-text మాట్లాడిన మాటలని text గా మారుస్తుంది.
+
 Speech-to-text (**automatic speech recognition**, **ASR** అని కూడా అంటారు) మాట్లాడిన audio ని రాసిన text గా మారుస్తుంది. ముందు page లోని OCR కి audio రూపం అనుకోండి. రెండూ ముడి signal ని (sound waves, లేదా pixels) language model పనిచేయగల text గా మారుస్తాయి.
 
 సుమారుగా ఇలా పనిచేస్తుంది:
@@ -35,6 +37,8 @@ Speech-to-text (**automatic speech recognition**, **ASR** అని కూడా
 ---
 
 ## 2. Text-to-Speech {#2-text-to-speech}
+
+> **ఒక్క మాటలో:** Text-to-speech text ని సహజమైన గొంతుతో చదువుతుంది.
 
 Text-to-speech (**TTS**) దీనికి తిరగేసి: రాసిన text ని సహజంగా వినిపించే మాటగా మారుస్తుంది.
 
@@ -57,6 +61,8 @@ TTS ఇంత మనిషిలా వినిపించడం పెద్�
 ---
 
 ## 3. Speaker Recognition {#3-speaker-recognition}
+
+> **ఒక్క మాటలో:** Speaker recognition "ఎవరు మాట్లాడుతున్నారు?" కి జవాబు, "ఏం మాట్లాడారు?" కి కాదు.
 
 Speaker recognition audio లో **ఎవరు** మాట్లాడుతున్నారో గుర్తిస్తుంది. **ఏం** మాట్లాడారు అనేది చూసే speech-to-text కి ఇది వేరు.
 
@@ -82,6 +88,8 @@ Speaker recognition audio లో **ఎవరు** మాట్లాడుతు
 
 ## 4. Voice Cloning {#4-voice-cloning}
 
+> **ఒక్క మాటలో:** Voice cloning ఒక మనిషి గొంతుని copy చేస్తుంది. వాళ్లు స్పష్టంగా ఒప్పుకుంటేనే చేయండి.
+
 Voice cloning అంటే text-to-speech system తో **ఒక ప్రత్యేకమైన మనిషి గొంతుని** అలాగే తెప్పించడం, తరచుగా వాళ్ల నిజమైన మాట చిన్న sample తోనే. Mimicry artist లా, కానీ ఎవరైనా చేయగలిగేంత సులువుగా.
 
 దీన్ని చాలా జాగ్రత్తగా వాడాలి. గొంతు మనిషి గుర్తింపుతో ముడిపడి ఉంటుంది, Week 12 governance లోని ethics మాటలు ఇక్కడ నేరుగా వర్తిస్తాయి. ఒకరి గొంతుని వాళ్లకి తెలిసి, ఒప్పుకోకుండా నమ్మేలా copy చేస్తే పెద్ద హాని జరగొచ్చు:
@@ -100,6 +108,8 @@ Voice cloning అంటే text-to-speech system తో **ఒక ప్రత్
 
 ## 5. Audio Embeddings {#5-audio-embeddings}
 
+> **ఒక్క మాటలో:** Sounds numbers lists గా మారతాయి, అప్పుడు వాటిని వెతకొచ్చు, సర్దొచ్చు.
+
 Week 7 లో text కి, ముందు page లో images కి embeddings చూశాం. **Audio embeddings** అదే ఆలోచనని శబ్దానికి వాడతాయి. ఒక audio ముక్క numbers జాబితా అవుతుంది, **ఒకేలా వినిపించేవాటికి ఒకేలాంటి numbers** వచ్చేలా.
 
 దీనితో పనికొచ్చేవి:
@@ -112,6 +122,8 @@ Audio embeddings ని Week 7 లోని అవే vector databases లో �
 ---
 
 ## 6. Video Understanding {#6-video-understanding}
+
+> **ఒక్క మాటలో:** Video అర్థం కదలికలో ఉంటుంది. కాబట్టి AI కొన్ని frames ని వరుసలో చూడాలి.
 
 Video understanding అంటే video లో ఏం జరుగుతోందో చూసి అర్థం చేసుకోవడం. ముందు page లోని image understanding కి కొత్త వైపు కలుపుతుంది: **సమయం**, సమయంతో విషయాలు ఎలా మారతాయి.
 
@@ -128,6 +140,8 @@ Video understanding వాడకాలు:
 ---
 
 ## 7. Video Captioning {#7-video-captioning}
+
+> **ఒక్క మాటలో:** Video captioning దృశ్యంలో ఏం ఉందో మాత్రమే కాదు, ఏం జరుగుతోందో చెప్తుంది.
 
 Video captioning అంటే video లో **ఏం జరుగుతుందో** text లో రాయడం. ముందు page లోని image captioning ని పెంచుతుంది, కానీ ఒక్క కదలని దృశ్యం కాదు, **సమయంతో జరిగే పనులు, మార్పులు** చెప్పాలి.
 
@@ -150,6 +164,8 @@ Video captioning కి నిజమైన వాడకాలు:
 
 ## 8. Video Generation {#8-video-generation}
 
+> **ఒక్క మాటలో:** Video generation కూడా image generation లాంటిదే, కానీ ప్రతి frame ముందు దానికి సరిపోవాలి.
+
 Video generation అంటే కొత్త video తయారుచేయడం, మామూలుగా text వర్ణన నుంచి. ముందు page లోని image generation, diffusion models మీద కట్టి, అదే denoising ని **సమయం** మీదకి పెంచుతుంది.
 
 Image generation కంటే ఇది ఎందుకు అంత కష్టం? Image model **ఒక్క** సరైన బొమ్మ ఇస్తే చాలు. Video model **ఒకదానితో ఒకటి సరిపోయే చాలా frames** ఇవ్వాలి. మనిషి ముఖం, వస్తువు ఆకారం, వెలుతురు video అంతా అలాగే ఉండాలి, frame నుంచి frame కి మారిపోకూడదు, మిణుకు మిణుకు అనకూడదు. సినిమాలో ఒక shot లో ఎర్ర చొక్కా, తర్వాత shot లో నీలం చొక్కా ఉంటే continuity తప్పింది అంటాం కదా, అలాంటిది. కదలిక కూడా నిజంలా ఉండాలి: పైకి విసిరిన బంతి కిందికి రావాలి.
@@ -161,6 +177,8 @@ Image generation ethics ప్రశ్నలన్నీ ఇక్కడా వ
 ---
 
 ## 9. Real-Time Streaming AI {#9-real-time-streaming-ai}
+
+> **ఒక్క మాటలో:** Sound, video చివరి దాకా ఆగకుండా, వస్తున్నప్పుడే process చేయండి.
 
 రాస్తూ ఉండగానే text చూపించే **streaming** ని Week 6 LLM APIs లో చూశాం. Real-time streaming AI అదే ఆలోచనని audio, video కి వాడుతుంది. మొత్తం recording అయ్యేదాకా ఆగకుండా, వస్తూ ఉన్న **live stream** ని అప్పటికప్పుడు process చేస్తుంది.
 
@@ -174,6 +192,8 @@ Real-time streaming ముందు చూసిన కొన్ని విష
 ---
 
 ## 10. Multimodal APIs {#10-multimodal-apis}
+
+> **ఒక్క మాటలో:** ఇప్పుడు ఒకే API, చాలాసార్లు ఒకే model, text, images, sound మూడిటినీ చూసుకోగలదు.
 
 ముందు page లో vision APIs చూశాం. **Multimodal APIs** దాని పెద్ద రూపం: provider ఇచ్చే text, image, audio, video శక్తులని, ఈ course అంతా వాడిన అదే API తీరులో అందుకోవడం.
 
@@ -191,6 +211,8 @@ Multimodal applications కట్టడం దీనితో చాలా స�
 
 ## 11. Audio Processing Pipelines {#11-audio-processing-pipelines}
 
+> **ఒక్క మాటలో:** Audio pipeline అంటే raw recording నుంచి పనికొచ్చే result దాకా ఒక వరుసలో ఉన్న steps.
+
 Week 2 (ML data pipelines), Week 3 (ML training, CI/CD pipelines) లో pipelines చూశాం. **Audio processing pipeline** అదే ఆలోచనని, నమ్మకమైన steps వరుసని, audio కి వాడుతుంది, ముడి input నుంచి పనికొచ్చే output దాకా.
 
 మామూలు audio pipeline ఇలా ఉంటుంది:
@@ -205,6 +227,8 @@ Week 2 (ML data pipelines), Week 3 (ML training, CI/CD pipelines) లో pipelin
 ---
 
 ## 12. Video Processing Pipelines {#12-video-processing-pipelines}
+
+> **ఒక్క మాటలో:** Video pipeline బొమ్మలని, sound ని కలిపి చూసుకుంటుంది, డబ్బు ఆదా కోసం కొన్ని frames వదిలేస్తుంది.
 
 Video processing pipelines అదే పద్ధతిని video కి వాడతాయి. Video లో బొమ్మలు, శబ్దం రెండూ ఉంటాయి కాబట్టి, ఈ page లో ఉన్న దాదాపు అన్నీ ఇక్కడ వాడకంలోకి వస్తాయి.
 

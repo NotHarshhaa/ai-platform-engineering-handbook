@@ -2,13 +2,15 @@
 
 ## The Big Picture First
 
-Across this course, we've built up a large toolbox: prompting, RAG, agents, tools, MCP, memory, guardrails, infrastructure, security, fine-tuning, and multimodal AI. The previous explanation added product thinking on top. This explanation shows how those pieces come together into the **specific kinds of AI applications** that companies are building and deploying right now.
+Across this course, we've built up a large toolbox: prompting, RAG, agents, tools, MCP, memory, guardrails, infrastructure, security, fine-tuning, and multimodal AI. The previous page added product thinking on top. This page shows how those pieces come together into the **specific kinds of AI applications** that companies are building and deploying right now.
 
 There are no brand-new concepts here. Think of it as a capstone. Each application category is a particular **combination of ingredients we've already covered**, applied to a particular real-world problem. It's a bit like cooking: once you know how to prepare the basic ingredients, you start to see that many different dishes are really just different combinations of the same few things. Recognizing those combinations helps you see the shared architecture beneath what might otherwise look like a dozen unrelated products.
 
 ---
 
 ## 1. AI Chatbots
+
+> **In short:** A chatbot is memory + a good prompt + your documents + safety checks.
 
 AI chatbots are the most familiar kind of AI application. A user types (or speaks) a message, the system replies, and the conversation continues back and forth. It's the right place to start, because a chatbot is the simplest combination of the building blocks, and most of the other categories here build on it.
 
@@ -27,6 +29,8 @@ It helps to see the chatbot as a **foundational pattern**, not a separate catego
 
 ## 2. AI Copilots
 
+> **In short:** A copilot helps you inside the tool you're already using.
+
 AI copilots often use the same technical building blocks as chatbots, but follow a different design idea:
 
 - A **chatbot** is usually a separate interface that the user deliberately goes to, such as a chat window on a website.
@@ -39,6 +43,8 @@ This brings an extra technical challenge: a copilot has to **understand the cont
 ---
 
 ## 3. RAG Applications
+
+> **In short:** A RAG application answers questions from your own documents and shows its sources.
 
 RAG was covered in depth in Week 7. Here we look at "RAG application" as a complete **product category**, rather than as a technique.
 
@@ -56,6 +62,8 @@ A mature RAG application is essentially the whole RAG portion of this course, as
 ---
 
 ## 4. Coding Assistants
+
+> **In short:** A coding assistant writes code, runs it, reads the error, and tries again.
 
 Coding assistants help developers write, understand, debug, and maintain code. They are one of the most widely and successfully adopted kinds of AI application today.
 
@@ -77,6 +85,8 @@ Coding assistants are also a great example of the **agent loop** from the Week 8
 
 ## 5. DevOps Agents
 
+> **In short:** DevOps agents may look freely, but should ask before they change anything.
+
 DevOps agents help with the operational side of running software: deploying code, monitoring production systems, and responding to infrastructure incidents. They build on the observability and LLMOps material from Week 10.
 
 To be useful for real operational work, a DevOps agent needs real access to an organization's tools, such as monitoring dashboards, deployment systems, and incident-management platforms. This uses the API integration and tool calling ideas from Weeks 2 and 9. Without that access, it can only talk about operations in the abstract.
@@ -92,6 +102,8 @@ A well-designed DevOps agent handles this by sorting actions by risk:
 
 ## 6. Documentation Agents
 
+> **In short:** Documentation agents write first drafts and notice when docs are out of date.
+
 Documentation agents help create documentation and keep it up to date. They connect to the knowledge memory idea from the Week 9 memory systems material.
 
 A well-built documentation agent typically helps with three tasks:
@@ -106,6 +118,8 @@ Documentation is a particularly good fit for AI, because it is often seen as ted
 
 ## 7. Security Agents
 
+> **In short:** Security agents sort through alerts, but they are also a target, so protect them well.
+
 Security agents help with an organization's security work. They build on the AI security and red teaming material from Week 12.
 
 A well-built security agent can help with tasks like:
@@ -118,6 +132,8 @@ This category has an important tension. A security agent is both a **helper** an
 ---
 
 ## 8. Customer Support Agents
+
+> **In short:** A support agent looks up real orders, answers from policy, and hands hard cases to a person.
 
 Customer support agents handle a business's customer questions and requests. They are one of the most commercially successful kinds of AI application today.
 
@@ -136,6 +152,8 @@ This category also shows the human-in-the-loop pattern clearly. As in the billin
 
 ## 9. Workflow Automation
 
+> **In short:** Workflow automation lets AI carry out a repeated, multi-step business process.
+
 Workflow automation applications carry out multi-step business processes that would otherwise need a person to do each step by hand, one after another. They build on the planner and executor patterns from the Week 8 agent patterns material.
 
 For example, consider handling a new employee: create their accounts, order a laptop, add them to the right team channels, and schedule their first-week meetings. A well-built workflow automation system typically combines:
@@ -144,11 +162,13 @@ For example, consider handling a new employee: create their accounts, order a la
 - **Broad tool access:** reaching whichever systems the process needs, such as databases, APIs, email, and calendars (Week 9 tool calling).
 - **Error recovery and retries:** handling the reality that any single step in a long process can fail, without the whole process collapsing (Week 9 tool calling).
 
-Workflow automation is one of the strongest business cases for enterprise AI. It targets repetitive, rule-based processes that take up a lot of people's time. And because the time saved is easy to measure, the return on investment is easy to show, which connects to the cost and billing thinking from the previous explanation.
+Workflow automation is one of the strongest business cases for enterprise AI. It targets repetitive, rule-based processes that take up a lot of people's time. And because the time saved is easy to measure, the return on investment is easy to show, which connects to the cost and billing thinking from the previous page.
 
 ---
 
 ## 10. Multi-Agent Applications
+
+> **In short:** Use several agents only when one agent really can't do the job.
 
 Multi-agent systems were covered in depth in the Week 11 Enterprise AI Agents & Multi-Agent Systems material, building on the agent patterns from Week 8. Here the question is practical: **when is a multi-agent approach actually the right choice** for a real product, and when would a single agent do just as well?
 
@@ -166,18 +186,22 @@ The important caution, from the Week 11 multi-agent material, is that **multi-ag
 
 ## 11. AI SaaS Architecture
 
+> **In short:** Many customers share one system, and nobody may see anyone else's data.
+
 **SaaS** stands for "Software as a Service": software that many separate customers use over the internet, all served from one shared system. AI SaaS architecture covers the technical and business considerations of building an AI product this way. It builds on the enterprise AI platform architecture material from Week 11.
 
 A well-built AI SaaS product has to handle a few things carefully:
 
 - **Multi-tenancy.** Each customer (called a "tenant") must be kept completely separate from every other customer. Company A must never see Company B's documents, conversations, or data, even though they share the same system. This uses the access control and data privacy ideas from Week 12.
-- **Cost allocation.** Using the cost allocation idea from the Week 11 platform architecture material, the business needs to know how much it costs to serve each customer, so that its pricing (the billing strategies from the previous explanation) stays sustainable across the whole customer base.
+- **Cost allocation.** Using the cost allocation idea from the Week 11 platform architecture material, the business needs to know how much it costs to serve each customer, so that its pricing (the billing strategies from the previous page) stays sustainable across the whole customer base.
 
 An important design decision is **how much each customer can customize**. Should every customer be able to set their own prompts, their own RAG knowledge base, and their own tool access? Or should most behavior be shared and standardized? More customization offers more flexibility. But it also adds operational complexity, because there are more versions to test, monitor, and maintain (the LLMOps material from Week 10). It also affects how data is organized, for example whether each customer gets their own collection in the vector database (the collection design ideas from Week 7).
 
 ---
 
 ## 12. AI Microservices
+
+> **In short:** Split AI features into small services, so each can grow and change on its own.
 
 **Microservices** means building an application as many small, separate services that can each be deployed and scaled on their own, instead of as one large application (often called a "monolith"). Week 11's platform architecture material covered this idea, including the AI service mesh. AI microservices applies the same approach to AI capabilities.
 
@@ -211,4 +235,4 @@ Every one of these twelve application categories is built from the **same toolbo
 
 There isn't a hidden extra ingredient we haven't covered. A good enterprise AI application is careful prompting, thoughtful RAG, well-designed agent patterns, proper security and guardrails, solid infrastructure, and careful product thinking, put together in whatever combination the problem calls for.
 
-The next explanation covers the final step: deploying these applications to real users and keeping them running reliably at scale.
+The next page covers the final step: deploying these applications to real users and keeping them running reliably at scale.

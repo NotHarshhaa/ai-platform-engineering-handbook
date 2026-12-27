@@ -38,37 +38,39 @@ The page builds up in layers:
 
 ## 1. Kubernetes Architecture Overview
 
-Before diving into individual components, you need a mental model of what Kubernetes actually is and why it exists, because everything else makes more sense with that foundation.
+> **In short:** you tell Kubernetes the result you want ("5 copies of this app"). It makes that happen, and keeps it true even when machines fail.
 
-Imagine you're running a large restaurant chain with hundreds of locations. Each location needs staff, supplies, and coordination. You could manage each location manually — calling each one, making sure they have what they need, replacing staff who don't show up. But that doesn't scale. You'd hire a regional management system that automatically ensures each location is staffed, restocked, and operating correctly — and if something goes wrong at one location, the system responds without you having to intervene personally.
-
-Kubernetes is that regional management system, but for containerized applications. You have applications packaged as containers, and you need to run them reliably across many machines, scale them based on demand, replace them when they crash, and update them without downtime. Kubernetes automates all of this.
-
-The fundamental model of Kubernetes is declarative. You tell Kubernetes what you want — "I need 5 replicas of this model serving container, each with 2 CPUs and 8GB of RAM, accessible on port 8080" — and Kubernetes figures out how to make that happen and keeps making it happen continuously. If a machine dies and takes 2 of your replicas with it, Kubernetes notices and starts 2 new replicas on healthy machines without you doing anything.
+Kubernetes is **declarative**: you describe the result, not the steps. You tell Kubernetes what you want — "I need 5 replicas of this model serving container, each with 2 CPUs and 8GB of RAM, accessible on port 8080" — and Kubernetes figures out how to make that happen and keeps making it happen continuously. If a machine dies and takes 2 of your replicas with it, Kubernetes notices and starts 2 new replicas on healthy machines without you doing anything.
 
 Kubernetes is a cluster — a group of machines (called nodes) that work together as a single system. These machines are split into two roles: the control plane and worker nodes. The control plane is the brain — it makes decisions, maintains the desired state, and orchestrates everything. Worker nodes are the muscle — they actually run your application containers.
 
 Everything in Kubernetes is represented as an object — a structured record stored in the control plane's database. A Pod is an object. A Deployment is an object. A Service is an object. You interact with Kubernetes by creating, modifying, and deleting these objects, and Kubernetes continuously works to make the real world match the objects you've declared.
 
-The API server is the single entry point for all interactions with Kubernetes. Whether you're using kubectl from a terminal, a CI/CD pipeline deploying an application, or an internal Kubernetes component checking the state of the cluster — everything goes through the API server. This centralization is what makes Kubernetes consistent, auditable, and securable.
+The API server is the single entry point for all interactions with Kubernetes. Whether you're using kubectl from a terminal, a CI/CD pipeline deploying an application, or an internal Kubernetes component checking the state of the cluster — everything goes through the API server. Having one door makes it easier to check, record, and control everything that happens.
 
-For ML systems specifically, Kubernetes provides the foundation for running training jobs that need GPU resources, serving models at scale with automatic scaling, managing the many microservices that make up an ML platform, and isolating different teams' workloads from each other. Understanding Kubernetes at a production level is non-negotiable for anyone working in MLOps or platform engineering.
+For ML systems specifically, Kubernetes provides the foundation for running training jobs that need GPU resources, serving models at scale with automatic scaling, managing the many microservices that make up an ML platform, and isolating different teams' workloads from each other. That's why MLOps and platform engineers meet it almost everywhere.
 
 ---
 
 ## 2. Control Plane Components
 
-The control plane is the collection of processes that make up Kubernetes's brain. It runs on dedicated nodes (separate from where your application workloads run in production setups) and is responsible for maintaining the desired state of the entire cluster. If the control plane goes down, your running workloads continue running, but you lose the ability to make changes, and Kubernetes stops automatically healing failures.
+> **In short:** the control plane is the cluster's office. The **API server** is the front desk, **etcd** is the filing cabinet, the **scheduler** assigns the work, and the **controllers** keep checking that everything is as it should be.
 
-Let's go through each control plane component and understand exactly what it does.
+The control plane usually runs on its own machines, separate from your applications. If it goes down, the apps that are already running carry on. But you can't change anything, and nothing gets repaired until it's back.
 
 **kube-apiserver** is the front door to everything. Every interaction with the cluster — from kubectl commands, from internal components talking to each other, from your CI/CD pipeline deploying a new model — goes through the API server. It's a RESTful HTTP API. When you run `kubectl apply -f deployment.yaml`, kubectl sends an HTTP request to the API server with your deployment object. The API server validates the request (is this syntactically valid? does this user have permission to do this?), persists the object to etcd, and returns a response. The API server is stateless — it doesn't store anything itself. It reads from and writes to etcd for all persistent data. In production, you run multiple replicas of the API server behind a load balancer for high availability.
 
-**etcd** is the cluster's database — a distributed, consistent key-value store where all cluster state is persisted. Every Kubernetes object you create — every Pod, Deployment, ConfigMap, Secret, Service — is stored in etcd. It's the source of truth for the entire cluster. If etcd is lost and you have no backup, your cluster state is gone. You know what you're running from memory, but Kubernetes doesn't. This is why backing up etcd is critical in production. etcd uses the Raft consensus algorithm to ensure consistency across multiple etcd nodes — writes are only confirmed after a majority of etcd nodes have acknowledged them. In production, you run etcd as a cluster of 3 or 5 nodes to tolerate node failures while maintaining consistency.
+**etcd** is the cluster's database — a distributed, consistent key-value store where all cluster state is persisted. Every Kubernetes object you create — every Pod, Deployment, ConfigMap, Secret, Service — is stored in etcd. It's the source of truth for the entire cluster. If etcd is lost and you have no backup, your cluster state is gone. So back it up. In production, etcd runs as a group of 3 or 5 copies, and a change counts only once **most** of them have saved it. That way, losing one copy loses no data. (Managed services such as EKS and GKE handle this for you.)
 
-**kube-scheduler** is responsible for deciding which worker node each new Pod should run on. When a new Pod is created and doesn't yet have a node assigned, the scheduler notices it, evaluates all available nodes against the Pod's requirements, and assigns it to the most suitable node. The scheduler considers many factors: does the node have enough CPU and memory (resource requests)? Does the Pod have node affinity rules specifying it must or should run on certain nodes? Does the Pod have anti-affinity rules saying it shouldn't run on the same node as other specific Pods (important for spreading replicas across nodes for fault tolerance)? Does the Pod require a GPU and does the node have one? The scheduler writes its decision back to the API server (updating the Pod object with the assigned node), and then the kubelet on that node picks up the Pod and starts running it.
+**kube-scheduler** decides which worker node each new Pod should run on. It looks for a node that fits:
 
-**kube-controller-manager** runs a collection of control loops, each of which watches the state of some type of Kubernetes object and takes action to reconcile the current state with the desired state. The Deployment controller watches Deployment objects and ensures the correct number of ReplicaSets and Pods exist. The ReplicaSet controller watches ReplicaSet objects and ensures the correct number of Pods are running. The Node controller watches Node objects and marks nodes as unhealthy if they stop reporting in. The Job controller manages batch Jobs. There are dozens of built-in controllers. Each controller runs an independent loop: observe current state, compare to desired state, take action to close the gap, repeat. This reconciliation loop model is the core pattern of Kubernetes and understanding it conceptually unlocks almost everything else.
+- Does the node have enough unreserved CPU and memory?
+- Does the Pod need a GPU, and does the node have one?
+- Do the Pod's rules ask for certain nodes (**affinity**), or ask to stay away from certain other Pods (**anti-affinity**, useful for spreading copies across machines)?
+
+It writes its choice to the API server, and the kubelet on that node starts the Pod.
+
+**kube-controller-manager** runs a collection of control loops, each of which watches the state of some type of Kubernetes object and takes action to reconcile the current state with the desired state. The Deployment controller watches Deployment objects and ensures the correct number of ReplicaSets and Pods exist. The ReplicaSet controller watches ReplicaSet objects and ensures the correct number of Pods are running. The Node controller watches Node objects and marks nodes as unhealthy if they stop reporting in. The Job controller manages batch Jobs. There are dozens more. Each one repeats the same loop forever: look at what exists, compare it with what you asked for, fix the difference. It works like a thermostat, and it's called the **reconciliation loop**. Understand this one idea and most of Kubernetes makes sense.
 
 **cloud-controller-manager** integrates Kubernetes with the underlying cloud provider. When you create a Service of type LoadBalancer on AWS, something needs to actually call the AWS API to create an Elastic Load Balancer. That's the cloud controller manager. It handles cloud-specific operations: provisioning load balancers, managing cloud storage volumes, updating cloud routing tables when nodes join or leave the cluster. It runs as a separate component from kube-controller-manager because each cloud provider implements it differently.
 
@@ -76,21 +78,23 @@ Let's go through each control plane component and understand exactly what it doe
 
 ## 3. Worker Node Components
 
-Worker nodes are the machines that actually run your application containers. Each worker node runs a set of components that enable it to receive work from the control plane, run containers, report status back, and provide networking.
+> **In short:** on every worker node, the **kubelet** is the site manager, the **container runtime** does the building, and **kube-proxy** and the **CNI plugin** connect the phones.
 
 **kubelet** is the primary agent on every worker node. It's the link between the control plane and the actual container runtime on the node. The kubelet constantly watches the API server for Pods that have been scheduled to its node. When a new Pod is assigned to the node, the kubelet reads the Pod specification and instructs the container runtime to start the containers described in the spec. Once containers are running, the kubelet continuously monitors their health, runs liveness and readiness probes (more on these later), and reports back to the API server. If a container crashes, the kubelet restarts it according to the Pod's restart policy. If the kubelet itself stops communicating with the API server (node failure, network partition), the node controller in the control plane marks the node as NotReady and eventually evicts its Pods to be rescheduled elsewhere.
 
 **Container Runtime** is the software that actually pulls container images and runs containers. Kubernetes doesn't run containers directly — it delegates this to a container runtime via the Container Runtime Interface (CRI). containerd is the most common container runtime in modern Kubernetes clusters, and it's what most managed Kubernetes services (EKS, GKE, AKS) use. Docker used to be the dominant runtime, but Kubernetes removed its built-in Docker support (the "dockershim") in version 1.24. This doesn't affect images: anything you build with Docker follows the standard OCI format and runs fine on containerd, so Docker remains a great tool for **building** images. The container runtime pulls images from registries, creates container file systems, manages container namespaces and cgroups, and handles container lifecycle operations.
 
-**kube-proxy** runs on every node and maintains network rules that allow Pods to communicate with Services. When you create a Kubernetes Service, kube-proxy is responsible for ensuring that traffic sent to the Service's IP address gets forwarded to one of the backing Pods. It does this by maintaining iptables rules (or more modern alternatives like IPVS) on each node. When a Pod on node A makes a request to a Service, kube-proxy's rules on node A intercept the traffic and forward it to an appropriate backend Pod — which might be on the same node or a different node. In newer Kubernetes environments, eBPF-based CNI plugins like Cilium replace kube-proxy with a more efficient implementation.
+**kube-proxy** runs on every node and maintains network rules that allow Pods to communicate with Services. When you create a Kubernetes Service, kube-proxy is responsible for ensuring that traffic sent to the Service's IP address gets forwarded to one of the backing Pods. It does this by keeping network rules on each node, using a Linux tool called iptables (or its newer replacement, nftables). When a Pod on node A makes a request to a Service, kube-proxy's rules on node A intercept the traffic and forward it to an appropriate backend Pod — which might be on the same node or a different node. In newer Kubernetes environments, eBPF-based CNI plugins like Cilium replace kube-proxy with a more efficient implementation.
 
-**Container Network Interface (CNI) Plugin** handles Pod-to-Pod networking. Every Pod in a Kubernetes cluster gets its own IP address, and Pods on different nodes need to be able to communicate with each other directly using those IP addresses. The CNI plugin (Calico, Cilium, Flannel, Weave) implements the networking overlay or underlay that makes this possible. It creates network interfaces inside each Pod, assigns IP addresses, and sets up routing so that packets between Pods on different nodes get routed correctly. The choice of CNI plugin also determines which networking features are available — Calico and Cilium support NetworkPolicy for pod-level network isolation, while Flannel doesn't.
+**Container Network Interface (CNI) Plugin** handles Pod-to-Pod networking. Every Pod in a Kubernetes cluster gets its own IP address, and Pods on different nodes need to be able to communicate with each other directly using those IP addresses. The CNI plugin (Calico, Cilium, or Flannel, for example) makes this possible. It creates network interfaces inside each Pod, assigns IP addresses, and sets up routing so that packets between Pods on different nodes get routed correctly. The choice of CNI plugin also determines which networking features are available — Calico and Cilium support NetworkPolicy for pod-level network isolation, while Flannel doesn't.
 
 **Node-level resource management** — the kubelet also manages resources on the node. It enforces the CPU and memory limits you set on containers using Linux cgroups. It manages local ephemeral storage. It coordinates with the device plugin framework to expose specialized hardware to containers — this is how GPU resources are made available to ML training and inference containers.
 
 ---
 
 ## 4. Pod Lifecycle
+
+> **In short:** a Pod is a small wrapper around your container. The STATUS column tells you where it is in its life, and usually what went wrong.
 
 A Pod is the smallest deployable unit in Kubernetes. Not a container — a Pod. A Pod is a group of one or more containers that share a network namespace (same IP address), the same storage volumes, and run on the same node. Containers within a Pod communicate with each other via localhost. In practice, most Pods have a single application container, sometimes with sidecar containers (like a service mesh proxy, a log shipper, or a metrics exporter) that provide auxiliary functionality.
 
@@ -114,7 +118,7 @@ One point that confuses beginners: a Pod has a small set of official **phases** 
 
 **Running** — all containers in the Pod have been created and at least one is running. Running doesn't necessarily mean healthy — a container can be running but unable to serve traffic.
 
-**ContainerCreating** — a sub-state of Pending/Running where the container runtime is pulling the image and setting up the container environment. This can take time for large images (ML model serving images are often several gigabytes).
+**ContainerCreating** — a reason shown while the Pod is still Pending: the container runtime is pulling the image and setting up the container environment. This can take time for large images (ML model serving images are often several gigabytes).
 
 **Succeeded** — all containers in the Pod have terminated successfully (exit code 0) and will not be restarted. This is the terminal state for batch job Pods.
 
@@ -130,7 +134,7 @@ One point that confuses beginners: a Pod has a small set of official **phases** 
 
 ## 5. Deployments & ReplicaSets
 
-In practice, you almost never create Pods directly. You create Deployments, and Deployments manage Pods through an intermediate object called a ReplicaSet. Understanding this layering is important for understanding how updates and rollbacks work.
+> **In short:** you write a **Deployment**. It creates a **ReplicaSet**, which keeps the right number of **Pods** running. You only ever edit the Deployment.
 
 **ReplicaSet** is the object responsible for ensuring that a specified number of identical Pod replicas are running at any time. A ReplicaSet has a pod template (the specification for what the Pods should look like), a replica count (how many Pods should be running), and a selector (how it identifies which Pods it manages — typically using labels). The ReplicaSet controller continuously compares the number of running Pods matching its selector against its desired replica count. Too few Pods — create more. Too many — delete some. Pod crashes — create a replacement.
 
@@ -186,7 +190,9 @@ The `strategy` section controls how updates happen. `RollingUpdate` is the defau
 
 ## 6. Services & Service Types
 
-Pods are ephemeral. They come and go — they crash and get replaced, they get rescheduled to different nodes, they're replaced during updates. Each new Pod gets a new IP address. If your frontend needs to talk to your model server, it can't rely on a fixed Pod IP because that IP changes constantly.
+> **In short:** Pods come and go, and their IP addresses change. A Service is a permanent phone number that always reaches a working Pod.
+
+Pods are temporary. They crash, move to other nodes, and get replaced during updates, and each new Pod gets a new IP address. If your frontend needs to talk to your model server, it can't rely on a fixed Pod IP because that IP changes constantly.
 
 Services solve this by providing a stable network endpoint that sits in front of a dynamic set of Pods. A Service has a fixed IP address (called a ClusterIP) and a fixed DNS name that never change, regardless of how many times the backing Pods are replaced. Traffic sent to the Service is load-balanced across the healthy Pods matching the Service's selector.
 
@@ -231,6 +237,8 @@ spec:
 ---
 
 ## 7. ConfigMaps & Secrets
+
+> **In short:** keep settings outside the image. Ordinary settings go in a **ConfigMap**, and passwords go in a **Secret**.
 
 Applications need configuration — database hostnames, feature flags, model hyperparameters, API endpoints, log levels. This configuration should not be hardcoded into container images, because then every configuration change requires rebuilding and redeploying the image. ConfigMaps and Secrets are Kubernetes's mechanisms for injecting configuration into containers without embedding it in images.
 
@@ -310,7 +318,7 @@ Important caveat: Kubernetes Secrets are base64-encoded, not encrypted. Base64 i
 
 ## 8. Resource Requests & Limits
 
-Resource management in Kubernetes is one of the most important and most often misconfigured aspects of running production workloads, especially ML workloads which are inherently resource-intensive.
+> **In short:** a **request** is what you reserve. A **limit** is the most you may use.
 
 Every container in a Pod can (and in production should) specify two things: how much CPU and memory it expects to use (requests), and the maximum CPU and memory it's allowed to use (limits).
 
@@ -358,7 +366,7 @@ A common production rule of thumb:
 - **Always set a memory limit**, often equal to the memory request. Memory can't be taken back once used, so a limit far above the request lets a node run out of memory and evict other Pods.
 - **CPU limits are debated.** CPU throttling can add latency even when the node has idle CPU, so many teams set CPU requests but no CPU limit for latency-sensitive services, while others keep limits for predictability or strict multi-tenancy. Either way, decide deliberately.
 
-When requests equal limits for every resource, the Pod gets the **Guaranteed** quality-of-service class and is the last to be evicted under pressure; that's why the Deployment example in section 5 sets the memory limit equal to the request.
+Kubernetes also uses these numbers to decide who gets evicted first when a node runs short of memory. If every container sets requests equal to limits for **both** CPU and memory, the Pod is in the **Guaranteed** class and is evicted last. The Deployment in section 5 has no CPU limit, so it's in the middle class, **Burstable**. Its memory limit still equals its request, so it never uses more memory than it reserved.
 
 **GPU resources** — for ML training and inference containers, you also request GPU resources:
 ```yaml
@@ -377,9 +385,9 @@ GPUs are requested in whole units and specified under limits (if you also set a 
 
 ## 9. Liveness & Readiness Probes
 
-Kubernetes can automatically detect that a container's process has crashed (the process exits), but it can't automatically detect more subtle failures — a web server that's running but stuck in a deadlock and not responding to requests, a model server that's loaded but still initializing and not ready to serve traffic yet, or an application that has run out of a connection pool and is returning errors. Probes are how you teach Kubernetes to detect these conditions.
+> **In short:** probes are Kubernetes asking three questions: "Have you finished starting?", "Are you stuck?", and "Can you take visitors right now?"
 
-There are three types of probes, each serving a distinct purpose.
+Kubernetes notices when a program crashes. It can't notice, on its own, that a program is running but stuck, or still loading its model. Probes teach it to check.
 
 **Liveness Probes** answer the question: is this container still alive and functional? If a liveness probe fails, Kubernetes considers the container to be broken and kills and restarts it. This handles scenarios where the process is still running but is in an unrecoverable bad state — hung, deadlocked, or stuck in an infinite error loop.
 
@@ -395,7 +403,7 @@ livenessProbe:
   timeoutSeconds: 5          # Probe times out after 5 seconds
 ```
 
-The `initialDelaySeconds` is critical — without it, Kubernetes might try to probe your container before it has finished starting up and immediately kill it, causing a crash loop before the application even has a chance to start. For ML model servers that need to load large model weights, this might need to be 60, 120, or even more seconds.
+`initialDelaySeconds` matters because probing too early makes a container that is starting normally look broken. Kubernetes would then restart it again and again before it ever gets going. For slow starters such as model servers, the startup probe below is an even better answer.
 
 **Readiness Probes** answer the question: is this container ready to receive traffic? A container that fails its readiness probe is removed from the Service's endpoint list — traffic stops being routed to it — but the container is not killed or restarted. This handles the startup phase (container is running but still loading model weights, still warming up caches, still connecting to dependencies) and temporary overload (container is too busy to handle more traffic).
 
@@ -438,6 +446,8 @@ startupProbe:
 ---
 
 ## 10. Horizontal Pod Autoscaler (HPA)
+
+> **In short:** the HPA adds Pods when it's busy and removes them when it's quiet, like a shop opening more tills at lunchtime.
 
 Manually setting replica counts for your Deployments is appropriate for stable, predictable workloads. But ML serving workloads are rarely stable and predictable. Traffic has daily patterns (low at night, high during business hours), viral moments can cause sudden 10× traffic spikes, and batch inference jobs can suddenly increase load. The Horizontal Pod Autoscaler automatically adjusts the number of Pods in a Deployment based on observed metrics.
 
@@ -510,6 +520,8 @@ For ML serving, remember that a new Pod may need minutes to download and load a 
 
 ## 11. Rolling Updates & Rollbacks
 
+> **In short:** Kubernetes swaps old Pods for new ones a few at a time, so users never notice. If the new version is bad, one command takes you back.
+
 Updates to production services are a constant reality — new model versions, bug fixes, configuration changes, dependency updates. Kubernetes provides built-in mechanisms for updating Deployments with zero downtime and quickly reverting if something goes wrong.
 
 **Rolling Updates** are the default update strategy for Deployments. When you update a Deployment (change the container image tag, modify an environment variable, update resource limits), Kubernetes doesn't kill all old Pods and start new ones simultaneously. It gradually replaces old Pods with new ones, ensuring that the service remains available throughout the update.
@@ -566,6 +578,8 @@ Note that Kubernetes does **not** roll back automatically. After `progressDeadli
 
 ## 12. Namespaces & Multi-Tenancy
 
+> **In short:** namespaces are labelled rooms in one shared building. Each team gets its own names, permissions, and budget.
+
 A Kubernetes cluster is a shared resource. Multiple teams, multiple applications, multiple environments might all share the same cluster. Without mechanisms for isolation and organization, this shared resource becomes chaotic — one team's misbehaving application affects another's, there are no resource boundaries, and permissions are a mess.
 
 Namespaces are Kubernetes's primary mechanism for organizing a cluster into virtual partitions. Each namespace is a scope for resources — Pods, Deployments, Services, ConfigMaps, Secrets — that provides naming isolation, access control boundaries, and resource quota enforcement.
@@ -576,7 +590,7 @@ The key properties of namespaces:
 
 **Access control** — RBAC permissions are scoped to namespaces. You can give Team A's engineers admin access to the `ml-team-a` namespace without giving them any access to `ml-team-b`. Service accounts in one namespace don't automatically have access to resources in another. This is how you implement multi-tenancy where different teams can use the same cluster without being able to interfere with each other.
 
-**Resource quotas** — you can set ResourceQuota objects on namespaces to limit the total CPU, memory, GPU, and number of objects that can be created in that namespace. Give the training namespace a budget of 200 CPUs and 800Gi of memory. Once that budget is consumed, new Pods won't be scheduled until existing ones are deleted. This prevents one team from monopolizing shared cluster resources.
+**Resource quotas** — you can set ResourceQuota objects on namespaces to limit the total CPU, memory, GPU, and number of objects that can be created in that namespace. Give the training namespace a budget of 200 CPUs and 800Gi of memory. Once that budget is used up, Kubernetes refuses to create new Pods there until existing ones are deleted. This prevents one team from monopolizing shared cluster resources.
 
 **Network isolation** — combined with NetworkPolicy objects, namespaces provide a unit for network segmentation. You can define policies that allow traffic within a namespace but restrict traffic between namespaces, or that allow specific cross-namespace communication for well-defined integration points.
 
@@ -679,11 +693,13 @@ Binding ClusterRoles using ClusterRoleBindings when RoleBindings would suffice �
 
 Giving service accounts of application Pods broad permissions — a model serving Pod almost certainly needs zero Kubernetes API access. If it does need some (reading its own ConfigMaps dynamically, for example), scope it precisely.
 
-Not auditing RBAC regularly — permissions accumulate. A handy check: `kubectl auth can-i delete deployments -n ml-production --as asha@company.com` tells you whether a given user (or `--as system:serviceaccount:<namespace>:<name>`) is allowed an action. That service account created for a one-time migration task six months ago still has broad permissions and nobody remembers what it does.
+Not auditing RBAC regularly — permissions pile up. A service account created for a one-time migration six months ago may still have broad permissions that nobody remembers. A handy check: `kubectl auth can-i delete deployments -n ml-production --as asha@company.com` tells you whether a user is allowed to do something. (For a service account, use `--as system:serviceaccount:<namespace>:<name>`.)
 
 ---
 
 ## 14. Persistent Volumes & Storage Classes
+
+> **In short:** a container forgets everything when it restarts. A **PersistentVolumeClaim** is your request for a disk that remembers, and a **StorageClass** creates that disk for you automatically.
 
 Containers are ephemeral by design — when a container restarts, its local filesystem is reset to the image state. Any data written inside the container during its lifetime is lost. For most stateless application containers, this is fine and even desirable. But for ML workloads — training data, model checkpoints, experiment logs, feature data — you need storage that persists independently of container lifecycle.
 
@@ -744,7 +760,7 @@ reclaimPolicy: Delete
 volumeBindingMode: WaitForFirstConsumer
 ```
 
-`WaitForFirstConsumer` means the volume is only provisioned when a Pod actually claims it, ensuring it's provisioned in the same availability zone as the Pod (critical for EBS which is AZ-local).
+`WaitForFirstConsumer` means the volume is only provisioned when a Pod actually claims it, ensuring it's provisioned in the same availability zone as the Pod (important because an EBS disk can only be used in the zone where it was created).
 
 **For ML workloads**, storage is a first-class concern. Training checkpoints need durable, high-throughput storage. Model artifacts need persistent storage accessible by serving infrastructure. Feature data might need ReadWriteMany storage accessible by multiple training jobs in parallel. Shared dataset storage for distributed training. Understanding what access modes and performance characteristics each workload needs and selecting the appropriate StorageClass is part of production ML infrastructure design.
 
@@ -752,17 +768,15 @@ volumeBindingMode: WaitForFirstConsumer
 
 ## 15. StatefulSets vs Deployments
 
-Deployments are the right abstraction for stateless applications — your model serving containers, API gateways, and most microservices. But some components of your ML infrastructure are stateful — they have identity, stable storage, and ordered startup/shutdown requirements. For these, StatefulSets are the appropriate abstraction.
-
-Understanding the difference between Deployments and StatefulSets comes down to understanding the difference between stateless and stateful workloads.
+> **In short:** in a Deployment, Pods are identical and replaceable, like paper cups. In a StatefulSet, each Pod has its own name and its own disk, like labelled mugs.
 
 In a Deployment, all Pods are interchangeable. If Pod A dies, Pod B (its replacement) is functionally identical and clients don't care which one they're talking to. Pods don't have persistent individual identities. You can scale a Deployment up and down and any Pod can handle any request.
 
-**StatefulSets** provide three things that Deployments don't:
+**StatefulSets** provide four things that Deployments don't:
 
 **Stable, predictable Pod names** — Pods in a StatefulSet are named `<statefulset-name>-0`, `<statefulset-name>-1`, `<statefulset-name>-2`, etc. These names are stable — if Pod `ml-feature-store-2` is deleted, its replacement is also named `ml-feature-store-2`, not a random generated name. This is important for systems where identity matters — like distributed databases where each node has a specific role or partition assignment.
 
-**Stable network identity** — each StatefulSet Pod gets a stable DNS hostname: `<pod-name>.<statefulset-name>.<namespace>.svc.cluster.local`. This hostname is persistent even when the Pod is rescheduled to a different node. Cluster members can address each other by predictable hostnames rather than ephemeral IPs.
+**Stable network identity** — each StatefulSet Pod gets a stable DNS hostname: `<pod-name>.<headless-service-name>.<namespace>.svc.cluster.local` (section 16 explains headless Services). This hostname is persistent even when the Pod is rescheduled to a different node. Cluster members can address each other by predictable hostnames rather than ephemeral IPs.
 
 **Ordered, controlled startup and shutdown** — StatefulSet Pods are created in order: Pod 0 must be Running and Ready before Pod 1 starts, Pod 1 before Pod 2, and so on. They're also deleted in reverse order. This ordering is essential for distributed systems that have bootstrap sequences — the first node initializes the cluster, subsequent nodes join it. Disordered startup would leave the cluster in an undefined state.
 
@@ -788,7 +802,7 @@ A common mistake is reaching for StatefulSets when Deployments would suffice, be
 
 ## 16. Kubernetes Networking Basics
 
-Networking in Kubernetes is a topic that confuses many engineers because there are multiple layers of networking happening simultaneously, each solving a different problem. Let's build up the mental model layer by layer.
+> **In short:** every Pod can reach every other Pod directly. **Services** give them stable names, and **NetworkPolicies** decide who may talk to whom.
 
 **The fundamental networking model** — Kubernetes has a flat networking model with three rules: every Pod gets a unique IP address, every Pod can communicate directly with every other Pod in the cluster without NAT (no address translation, the original source IP is preserved), and Pods and nodes can communicate directly. This is a remarkably simple model for what could be a very complex problem across many machines.
 

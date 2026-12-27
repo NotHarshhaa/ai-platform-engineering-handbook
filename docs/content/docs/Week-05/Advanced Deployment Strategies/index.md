@@ -338,7 +338,7 @@ End:     [v2] [v2] [v2] [v2]
 Three Kubernetes features make this safe (Week 1):
 
 - **Readiness probes:** no traffic goes to a pod until it reports it's ready.
-- **PodDisruptionBudgets:** guarantee a minimum number of healthy pods at all times.
+- **PodDisruptionBudgets:** keep a minimum number of pods running while nodes are being upgraded or drained.
 - **Graceful termination:** a shutdown period lets pods finish their work (connection draining).
 
 **Data level: the expand-contract pattern.** Database changes are a classic cause of downtime. If new code needs a new column that old code doesn't know about, you can't switch everything at the same instant. Instead, change the schema in safe steps:

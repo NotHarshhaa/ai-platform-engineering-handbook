@@ -2,7 +2,7 @@
 
 ## The Big Picture First
 
-This explanation completes the product story of Week 16. The previous two explanations were about designing and building a good AI product. This one is about the moment of truth: **putting that product in front of real users, reliably, at real scale, and keeping it running well over time.**
+This page completes the product story of Week 16. The previous two pages were about designing and building a good AI product. This one is about the moment of truth: **putting that product in front of real users, reliably, at real scale, and keeping it running well over time.**
 
 Here's a useful way to frame it. A product that works beautifully in a demo, in front of a handful of test users, can still fail badly once it faces real, unpredictable, large-scale traffic. It's like the difference between cooking dinner for four friends and running a restaurant kitchen on a busy Saturday night. The recipes might be the same, but you now need more cooks, a system for handling orders, a plan for when the oven breaks, and a way to avoid wasting money on ingredients.
 
@@ -11,6 +11,8 @@ Production deployment and scaling is the discipline of closing that gap, so the 
 ---
 
 ## 1. AI Deployment Strategies
+
+> **In short:** Release a new version to a few users first, so problems stay small.
 
 Deployment strategies are careful methods for releasing a new version of an application into production. They matter because a badly handled release can turn even a great new feature into a live incident affecting real users. These strategies were introduced in the Week 5 advanced deployment strategies material. Here's a quick recap, then a look at why they matter especially for AI.
 
@@ -24,6 +26,8 @@ These strategies matter even more for AI applications. **AI behavior can change 
 
 ## 2. Load Balancing
 
+> **In short:** A load balancer shares requests between servers, so none gets overloaded.
+
 Load balancing means spreading incoming requests across several servers, rather than sending everything to one.
 
 Here's the problem it solves. One server, however powerful, can only handle so many requests at once. Rather than trying to build one impossibly powerful server, it's far more practical to run several servers together, with a **load balancer** in front of them deciding which server handles each incoming request. Think of a supermarket with a staff member directing customers to whichever checkout lane is shortest. Load balancers are also one of the building blocks behind the AI gateway idea from the Week 11 enterprise platform architecture material.
@@ -36,6 +40,8 @@ AI applications add a couple of twists:
 ---
 
 ## 3. Horizontal Scaling
+
+> **In short:** Add more machines instead of buying one giant machine.
 
 There are two ways to handle more demand:
 
@@ -53,6 +59,8 @@ For AI, horizontal scaling connects directly to the **autoscaling** ideas from t
 
 ## 4. Caching
 
+> **In short:** Save an answer once and reuse it. It's faster and cheaper.
+
 Caching has come up before: at the API level in Week 6, and at the shared platform level in Week 11. In production, caching is one of the most powerful practical tools a team has for improving both **speed** and **cost** at the same time.
 
 The idea is simple. Instead of calculating the same (or a very similar) result again for every request, you store the result once and reuse it the next time a similar request arrives. In a well-built production AI system, caching often happens at several layers at once:
@@ -69,6 +77,8 @@ One caution: a cache must not serve **out-of-date** or **wrong-user** answers. C
 
 ## 5. Rate Limiting
 
+> **In short:** Limit how much one user can send, so nobody can slow it down for everyone.
+
 Rate limiting was covered at the API-consumer level in Week 6 and at the shared platform level in Week 11. In production, it's worth seeing rate limiting as **protection for the system itself**, not only as a way to control cost or share capacity fairly.
 
 Without rate limiting, a single user could overwhelm a production system on their own. That might happen by accident (for example, a bug in their code that sends the same request thousands of times in a loop) or on purpose, as an attack. Either way, service gets worse or breaks for everyone else. This defensive role connects to the security material from Week 12.
@@ -83,9 +93,11 @@ A well-designed production system usually applies rate limiting at several level
 
 ## 6. Cost Optimization
 
+> **In short:** Cutting cost is a habit, not a one-time task.
+
 Cost optimization has appeared at many levels in this course: the API level in Week 6, the platform level in Week 11, the infrastructure level in Week 13, and the product level earlier this week. In production, the key idea is that cost optimization is **an ongoing habit, not a one-time decision** made at the start of a project.
 
-A mature production team keeps watching its real-world costs, using the infrastructure monitoring from Week 13 and the AI analytics from the first Week 16 explanation, and keeps looking for improvements. For example, a team might discover that:
+A mature production team keeps watching its real-world costs, using the infrastructure monitoring from Week 13 and the AI analytics from the first Week 16 page, and keeps looking for improvements. For example, a team might discover that:
 
 - A simple feature is using a large, expensive model when a smaller one would do just as well.
 - A caching opportunity was missed.
@@ -96,6 +108,8 @@ Just like security, evaluation, and alignment work, cost optimization in product
 ---
 
 ## 7. AI Monitoring
+
+> **In short:** Watch both the answers **and** the servers, because a problem can start in either place.
 
 AI monitoring and observability were covered in depth in Week 10, and infrastructure monitoring in Week 13. In production, these two need to work **together**:
 
@@ -113,12 +127,14 @@ A good monitoring setup lets a team tell these apart quickly, instead of wasting
 
 ## 8. Incident Management
 
+> **In short:** Notice it, limit the damage, find the cause, and fix it for good.
+
 An **incident** is any unplanned event that disrupts or degrades a live service. The Week 12 security material covered incident response for security incidents. Incident management extends that same discipline to everything that can go wrong in production: outages, quality drops, and performance problems, as well as security breaches.
 
 A good incident management process usually follows four steps:
 
 1. **Detect** that something has gone wrong (using the monitoring described above).
-2. **Contain** the damage quickly. For example, roll back a recent deployment (using the deployment strategies at the start of this explanation).
+2. **Contain** the damage quickly. For example, roll back a recent deployment (using the deployment strategies at the start of this page).
 3. **Investigate** the root cause: the underlying reason the problem happened.
 4. **Fix** that root cause, so the same problem doesn't happen again in the same way.
 
@@ -127,6 +143,8 @@ A particularly important practice is the **postmortem**: an honest, **blame-free
 ---
 
 ## 9. Disaster Recovery
+
+> **In short:** Have a tested plan for the worst day, such as losing a whole data center.
 
 Disaster recovery means having a concrete plan for recovering from a **major, catastrophic failure**. That's not a small, routine incident, but something severe, like an entire data center going offline or a critical database being lost.
 
@@ -149,7 +167,9 @@ Losing any of these could cripple an AI application just as badly as losing ordi
 
 ## 10. Production Best Practices
 
-To finish, here are the recurring threads of this explanation, pulled together into one practical checklist:
+> **In short:** A short checklist of the habits that keep AI products running.
+
+To finish, here are the recurring threads of this page, pulled together into one practical checklist:
 
 - **Deploy gradually and carefully.** Prefer canary and blue-green releases over risky, all-at-once releases.
 - **Build in redundancy at every layer.** Through load balancing, horizontal scaling, and disaster recovery, make sure no single machine, region, or component can bring the whole system down.

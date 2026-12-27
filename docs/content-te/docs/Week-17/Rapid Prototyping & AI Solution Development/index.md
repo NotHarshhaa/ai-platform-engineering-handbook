@@ -18,6 +18,8 @@ Restaurant కోసం chef కొత్త వంటకం ఎలా తయా
 
 ## 1. Rapid Prototyping {#1-rapid-prototyping}
 
+> **ఒక్క మాటలో:** ఆలోచన పనిచేస్తుందా తెలుసుకోవడానికి, fast గా ఒక rough version కట్టండి.
+
 అనుకున్న solution ని సింపుల్ చేసిన, కానీ పనిచేసే version గా వీలైనంత తొందరగా కట్టడమే rapid prototyping. కాగితం మీద ఆలోచనగా మిగలకుండా, నిజమైన పరిస్థితుల్లో test చేయొచ్చు.
 
 AI engineering లో ఇది చాలా ముఖ్యం, ఎందుకంటే AI systems లో ప్రత్యేకమైన అనుమానం ఉంటుంది. Customer నిజమైన data మీద model సరిపడా బాగా పనిచేస్తుందా, వాళ్ల అసలు documents నుంచి RAG సరైన భాగాలు తెస్తుందా అని **ప్రయత్నించేదాకా** తరచుగా తెలియదు. Rapid prototyping నిజమైన ఆధారాన్ని తొందరగా ఇస్తుంది. లేకపోతే, test మొదలవగానే తప్పు అని తేలే ఊహల మీద వారాలు plan చేస్తూ కూర్చోవాలి.
@@ -29,6 +31,8 @@ AI engineering లో ఇది చాలా ముఖ్యం, ఎందుక
 ---
 
 ## 2. Proof of Concept (PoC) Development {#2-proof-of-concept-poc-development}
+
+> **ఒక్క మాటలో:** PoC ఒకే స్పష్టమైన ప్రశ్నకి జవాబు చెప్తుంది. గెలుపు అంటే ఏంటో ముందే ఒప్పుకుంటారు.
 
 **Proof of concept**, చిన్నగా **PoC**, ఒకే చిన్న పనికి కట్టే ప్రత్యేక రకం prototype: పూర్తిగా కట్టడానికి ఎవరైనా డబ్బు పెట్టే ముందే, technical దారి పనిచేస్తుందని చూపించడం.
 
@@ -46,6 +50,8 @@ AI engineering లో ఇది చాలా ముఖ్యం, ఎందుక
 ---
 
 ## 3. AI Application Development {#3-ai-application-development}
+
+> **ఒక్క మాటలో:** PoC పనిచేశాక, అసలు application ని customer తో కలిసి కట్టండి.
 
 PoC తో idea నిరూపించాక, తర్వాత step దాన్ని చాలా పూర్తిగా, వాడుకునేలా మార్చడం. అదే AI application development. Week 16 AI product development మీద కడుతుంది, కానీ ఇక్కడ నిజమైన customer తో దగ్గరగా, నేరుగా కలిసి జరుగుతుంది.
 
@@ -66,6 +72,8 @@ Forward deployed engineering లో తేడా ఏంటంటే, customer �
 
 ## 4. RAG Prototypes {#4-rag-prototypes}
 
+> **ఒక్క మాటలో:** Customer నిజమైన documents మీద సింపుల్ RAG తో మొదలుపెట్టండి, తర్వాత మెరుగుపరచండి.
+
 RAG ని Week 7 లో లోతుగా చూశాం. ఆ జ్ఞానాన్ని తొందరగా, practical గా వాడి, నిజమైన customer కి RAG solution పనిచేస్తుందని చూపించడమే RAG prototype.
 
 తొందరగా కట్టాలంటే మామూలుగా కావాలనే కొన్ని సింపుల్ చేస్తారు. Prototype సింపుల్ chunking strategy, మామూలు semantic search తో మొదలై, Advanced RAG లోని re-ranking, hybrid search, context compression ని వదిలేయొచ్చు. అవి ముఖ్యం కాదని కాదు. ఈ customer data కి **RAG అసలు పనిచేస్తుందా** అని చెప్పడమే prototype మొదటి పని, quality లో చివరి చుక్క దాకా పిండటం కాదు. దారి నిరూపించాక ఆ మెరుగులు తర్వాత చేర్చొచ్చు.
@@ -75,6 +83,8 @@ RAG prototyping లో అతి ముఖ్యమైన అలవాటు **�
 ---
 
 ## 5. Agent Prototypes {#5-agent-prototypes}
+
+> **ఒక్క మాటలో:** కొన్ని tools తో మొదలుపెట్టండి, నిర్ణయం మనిషి చేతిలో ఉంచండి, రకరకాల పరిస్థితులు test చేయండి.
 
 Agents ని Week 8 లో లోతుగా చూశాం. ఒక customer పని తీరుకి agent దారి సరిపోతుందా అని చూడటానికి, ఆ జ్ఞానాన్ని తొందరగా వాడటమే agent prototype.
 
@@ -88,6 +98,8 @@ Agents ని Week 8 లో లోతుగా చూశాం. ఒక customer 
 
 ## 6. API & System Integration {#6-api--system-integration}
 
+> **ఒక్క మాటలో:** నిజమైన systems వాటి documentation లో రాసినట్టు ఉండటం అరుదు. మొదటి రోజు నుంచే errors చూసుకోండి.
+
 API integration ఎలా చేయాలో Week 2 లో చూశాం. కానీ rapid prototyping లో ఈ పని తొందరగా, సమయం ఒత్తిడిలో, customer నిజమైన systems తో జరుగుతుంది, అందుకే దానికి ప్రత్యేక సవాళ్లు ఉంటాయి.
 
 ఒక నిజం బాగా కనిపిస్తుంది: **customer systems వాటి documentation చెప్పినట్టు సరిగ్గా ప్రవర్తించడం చాలా అరుదు**. ముందు page లోని data, integration discovery లోనే దీనికి సిద్ధపడ్డాం. నిజమైన enterprise systems లో అనుకోని API responses, authentication లో వింతలు, rate limits మామూలే, అరుదు కాదు. అందుకే మంచి forward deployed engineer, Week 2 GenAI applications లోని error handling, retry patterns తో, integration code ని మొదటి నుంచే కొంచెం గట్టిగా కడతారు.
@@ -97,6 +109,8 @@ API integration ఎలా చేయాలో Week 2 లో చూశాం. క�
 ---
 
 ## 7. Working with Customer Data {#7-working-with-customer-data}
+
+> **ఒక్క మాటలో:** Customer data ని జాగ్రత్తగా చూసుకోండి, అది గజిబిజిగా ఉంటుందని అనుకోండి.
 
 Prototype ని కట్టి, test చేయడానికి customer నిజమైన data (documents, databases, పాత records) వాడటం ఇది. Week 12 data privacy, security కి కలుస్తుంది.
 
@@ -108,6 +122,8 @@ Prototype ని కట్టి, test చేయడానికి customer న�
 ---
 
 ## 8. Connecting Enterprise Systems {#8-connecting-enterprise-systems}
+
+> **ఒక్క మాటలో:** పాత company systems తో కలపడానికి సమయం, అనుమతులు కావాలి. రెండిటికీ ముందే ప్లాన్ చేయండి.
 
 Enterprise AI platform architecture ని Week 11 లో చూశాం. ఇక్కడ connecting enterprise systems అంటే, prototype ని customer ఇప్పటికే వాడుతున్న business software తో నిజంగా కలిపే పని: వాళ్ల CRM (customer relationship management system), ticketing system, లోపలి databases లాంటివి.
 
@@ -121,6 +137,8 @@ Week 9 లో చూసిన MCP ఈ పనికి చాలా పనిక�
 ---
 
 ## 9. Workflow Automation {#9-workflow-automation}
+
+> **ఒక్క మాటలో:** ముందు అన్నిటికంటే ఇబ్బంది పెట్టే ఒక్క step ని automate చేయండి.
 
 Workflow automation ని product రకంగా Week 16 enterprise applications లో చూశాం. ఇక్కడ ఒక ప్రత్యేక customer కోసం తొందరగా, practical గా కట్టడం మీద దృష్టి.
 
@@ -137,15 +155,19 @@ Workflow automation prototypes కూడా Week 8 human-in-the-loop pattern వ
 
 ## 10. Iterative Development {#10-iterative-development}
 
+> **ఒక్క మాటలో:** చిన్న అడుగులు వేయండి, ఒక్కోటి customer తో check చేయించుకోండి.
+
 Solution ని చిన్న చిన్న steps గా కట్టి, తర్వాతదానికి వెళ్లే ముందు ఒక్కోదాన్ని test చేసి, చూసుకోవడమే iterative development. దీనికి బదులు దారి, మొత్తం solution ని ఆగకుండా ఒకే పెద్ద ప్రయత్నంలో design చేసి కట్టాలని చూడటం.
 
 AI systems ఎలా ప్రవర్తిస్తాయో ముందే తెలియదు కాబట్టి AI engineering లో ఇది ప్రత్యేకంగా ముఖ్యం. చిన్న steps తో, సరిచేయడం ఇంకా చవకగా, సులువుగా ఉన్నప్పుడే సమస్యలు దొరుకుతాయి. ఒకే పెద్ద ప్రయత్నంలో, దాని మీద బోలెడు పని కట్టేశాకే పునాదిలో సమస్య బయటపడొచ్చు. Sweater అల్లుతూ మధ్య మధ్యలో వేసుకుని చూసుకున్నట్టు.
 
-Customer తో నేరుగా చేసే పనిలో iterative development అంటే **customer ని మొత్తం దారంతా కలుపుకోవడం** కూడా. మంచి forward deployed engineer నెలల తరబడి మాయమై, పెద్ద పూర్తయిన పనితో ప్రత్యక్షం అవ్వరు. ఎప్పటికప్పుడు progress చూపిస్తారు, feedback తీసుకుంటారు, దారి సరిచేసుకుంటారు. Week 3 CI/CD, regression testing లోని అదే ఆలోచన (చిన్న మార్పులు చేయండి, ఒక్కోటి check చేయండి, పనిచేస్తూ ఉంచండి), ఇప్పుడు customer తో పని సంబంధానికి.
+Customer తో నేరుగా చేసే పనిలో iterative development అంటే **customer ని మొత్తం దారంతా కలుపుకోవడం** కూడా. మంచి forward deployed engineer నెలల తరబడి మాయమై, పెద్ద పూర్తయిన పనితో ప్రత్యక్షం అవ్వరు. ఎప్పటికప్పుడు progress చూపిస్తారు, feedback తీసుకుంటారు, దారి సరిచేసుకుంటారు. Week 3 CI/CD, Week 10 regression testing లోని అదే ఆలోచన (చిన్న మార్పులు చేయండి, ఒక్కోటి check చేయండి, పనిచేస్తూ ఉంచండి), ఇప్పుడు customer తో పని సంబంధానికి.
 
 ---
 
 ## 11. Demo-Driven Development {#11-demo-driven-development}
+
+> **ఒక్క మాటలో:** ప్రతి వారం, రెండు వారాలకి పనిచేసేది ఏదైనా చూపించండి. అందరి దృష్టి పని మీదే ఉంటుంది.
 
 Forward deployed engineering లో మామూలుగా కనిపించే పని తీరు demo-driven development. Customer కి ఎప్పటికప్పుడు demo చూపించడం, అప్పుడప్పుడు చేసే అదనపు పనిలా కాకుండా, మొత్తం పనిని నడిపే మధ్య భాగం అవుతుంది.
 
@@ -158,6 +180,8 @@ Forward deployed engineering లో మామూలుగా కనిపిం�
 ---
 
 ## 12. Customer Feedback Loops {#12-customer-feedback-loops}
+
+> **ఒక్క మాటలో:** తరచుగా feedback అడగండి. ఏ feedback తో plan మారాలో మీరు నిర్ణయించండి.
 
 User feedback loops ని Week 16 లో మామూలు product వైపు నుంచి చూశాం. Customer feedback loops అదే ఆలోచన, కానీ ఎవరో తెలియని పెద్ద users గుంపుతో కాకుండా, ఒక customer తో దగ్గరగా, నేరుగా కలిసి జరుగుతుంది.
 

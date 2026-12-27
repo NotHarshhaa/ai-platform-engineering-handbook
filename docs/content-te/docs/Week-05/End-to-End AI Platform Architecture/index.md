@@ -13,7 +13,7 @@ telugu: true
 - **Week 1:** Git, CI/CD, Docker, Kubernetes, observability.
 - **Week 2:** Python, APIs, data తో పని.
 - **Week 3:** MLOps: ML కి CI/CD, data validation, MLflow తో ML lifecycle, model packaging, serving.
-- **Week 4:** GitOps, Terraform, Internal Developer Platforms.
+- **Week 4:** Cloud platforms, Terraform, GitOps, Internal Developer Platforms.
 
 Week 5 లో **అన్నిటినీ కలుపుతాం**. Kubernetes, MLflow, Kafka, ArgoCD ఒక్కోటి ఏం చేస్తాయో తెలియడం ఒక నైపుణ్యం. అవన్నీ కలిసి ఒకే నమ్మకమైన system గా **ఎలా అమరుతాయో** తెలియడం ఇంకోటి. Platform engineer లో companies వెతికేది ఈ రెండోదాన్నే.
 
@@ -22,22 +22,22 @@ Week 5 లో **అన్నిటినీ కలుపుతాం**. Kubernet
 ML platform మొత్తం ఒక్క బొమ్మలో:
 
 ```text
-          ┌──────────────── DATA ────────────────┐
-Sources ─►│ Ingest → Validate → Transform → Feature Store │
-          └──────────────────┬───────────────────┘
-                             ▼
-          ┌──────────────── MODEL LIFECYCLE ─────┐
-          │ Train → Validate → Register (registry)│
-          └──────────────────┬───────────────────┘
-                             ▼  (GitOps: change a version in Git)
-          ┌──────────────── SERVING ─────────────┐
-Users ───►│ API Gateway → Model services (K8s)    │
-          │        ↔ service mesh ↔ feature store │
-          └──────────────────┬───────────────────┘
-                             ▼
-          ┌──────────────── OPERATIONS ──────────┐
-          │ Monitoring, drift detection → retrain │
-          └───────────────────────────────────────┘
+           ┌─────────────────────── DATA ───────────────────────┐
+Sources ──►│  Ingest → Validate → Transform → Feature Store     │
+           └─────────────────────────┬──────────────────────────┘
+                                     ▼
+           ┌────────────────── MODEL LIFECYCLE ─────────────────┐
+           │  Train → Validate → Register (model registry)      │
+           └─────────────────────────┬──────────────────────────┘
+                                     ▼  (GitOps: change a version in Git)
+           ┌────────────────────── SERVING ─────────────────────┐
+Users ────►│  API Gateway → Model services (on Kubernetes)      │
+           │        ↔ service mesh ↔ feature store              │
+           └─────────────────────────┬──────────────────────────┘
+                                     ▼
+           ┌───────────────────── OPERATIONS ───────────────────┐
+           │  Monitoring, drift detection → retrain             │
+           └────────────────────────────────────────────────────┘
      All built on: cloud infrastructure (Terraform) + CI/CD + security
 ```
 
@@ -253,7 +253,7 @@ POST /analyze-document  →  202 Accepted  {"job_id": "a81f"}
 GET  /jobs/a81f         →  {"status": "done", "result": {...}}
 ```
 
-ఇవన్నీ చాలావరకు రెడీగా ఇచ్చే serving frameworks ఉన్నాయి: **NVIDIA Triton**, **KServe**, **BentoML**, **TorchServe**, LLMs కి **vLLM** (Week 6). Week 13 లో GPU serving లోతుగా చూద్దాం.
+ఇవన్నీ చాలావరకు రెడీగా ఇచ్చే serving frameworks ఉన్నాయి: **NVIDIA Triton**, **KServe**, **BentoML**, LLMs కి **vLLM**. (పాత projects లో **TorchServe** కూడా కనిపిస్తుంది, కానీ దాన్ని ఇప్పుడు ఎవరూ పెద్దగా maintain చేయట్లేదు.) Week 13 లో GPU serving లోతుగా చూద్దాం.
 
 ---
 

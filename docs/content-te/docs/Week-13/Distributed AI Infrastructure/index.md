@@ -27,6 +27,8 @@ telugu: true
 
 ## 1. Ray Fundamentals {#1-ray-fundamentals}
 
+> **ఒక్క మాటలో:** మామూలు Python function పైన ఒక line కలిపితే, Ray దాన్ని చాలా machines మీద నడుపుతుంది.
+
 **Ray** ఒక distributed computing framework. అది తీర్చే సమస్య అర్థం చేసుకోవడం ముఖ్యం. పనిని చాలా machines మధ్య సరిగ్గా పంచే code రాయడం మామూలుగా కష్టం, దానికి distributed systems లో నిజమైన know-how కావాలి. Ray ఇచ్చే మాట: మీరు **దాదాపు మామూలు Python code** రాయండి, cluster అంతా నడిపే కష్టమైన పని Ray చూసుకుంటుంది.
 
 పైకి చూస్తే హాయిగా సింపుల్. మామూలు Python function తీసుకుని, దాని పైన **decorator** అనే చిన్న గుర్తు పెడతారు:
@@ -37,22 +39,25 @@ import ray
 ray.init()
 
 @ray.remote
-def process_document(doc):
-    # ...some heavy work...
-    return result
+def count_words(doc):
+    return len(doc.split())      # imagine something much slower here
 
-# Run 1,000 tasks in parallel across the cluster
-futures = [process_document.remote(d) for d in documents]
-results = ray.get(futures)
+documents = ["first document text", "second document", "a third one"]
+
+# Start one task per document. Ray runs them in parallel across the cluster.
+futures = [count_words.remote(d) for d in documents]
+print(ray.get(futures))          # [3, 2, 3]
 ```
 
-`@ray.remote` decorator, "ఈ function cluster లో ఎక్కడైనా నడవొచ్చు" అని Ray కి చెప్తుంది. కష్టమైన భాగాలు Ray చూసుకుంటుంది: ఏ machine ఏ పని చేయాలి, అక్కడికి పని పంపడం, results పోగుచేయడం. వంట బృందానికి order చెప్తే, ఎవరు ఏది వండాలో మేస్త్రీ చూసుకున్నట్టు. అదే code, మళ్లీ రాయకుండా, మీ laptop మీద గానీ, వందల machines cluster మీద గానీ నడుస్తుంది.
+**Future** అంటే ఇంకా రెడీ కాని result కి ఇచ్చిన మాట, token లాంటిది. `ray.get` ఆ result వచ్చేదాకా ఆగుతుంది. `@ray.remote` decorator, "ఈ function cluster లో ఎక్కడైనా నడవొచ్చు" అని Ray కి చెప్తుంది. కష్టమైన భాగాలు Ray చూసుకుంటుంది: ఏ machine ఏ పని చేయాలి, అక్కడికి పని పంపడం, results పోగుచేయడం. వంట బృందానికి order చెప్తే, ఎవరు ఏది వండాలో మేస్త్రీ చూసుకున్నట్టు. అదే code, మళ్లీ రాయకుండా, మీ laptop మీద గానీ, వందల machines cluster మీద గానీ నడుస్తుంది.
 
 Ray AI కి మాత్రమే కాదు. అన్ని పనులకీ పనికొచ్చే distributed Python framework. కానీ AI లో ప్రత్యేకంగా పేరుంది, ఎందుకంటే చాలా AI code ఇప్పటికే Python లో ఉంది, AI పనులు చాలా machines మీదకి పంచితే బాగా లాభం. తర్వాత చూడబోయే **Ray Serve**, **Ray Train** AI పనుల కోసం Ray కట్టిన సొంత libraries.
 
 ---
 
 ## 2. Ray Serve {#2-ray-serve}
+
+> **ఒక్క మాటలో:** Ray Serve production లో models నడుపుతుంది, కొన్ని models ని ఒకదాని తర్వాత ఒకటి కలపగలదు కూడా.
 
 **Ray Serve** production లో AI models ని serve చేయడానికి Ray library. Ray distributed శక్తిని తీసుకుని, ముందు page లో చూసిన serving సవాళ్లకి సరిపోయేలా ఇస్తుంది.
 
@@ -68,6 +73,8 @@ vLLM, TensorRT-LLM (ముందు page) లాంటి ఒకే పనిక
 ---
 
 ## 3. Ray Train {#3-ray-train}
+
+> **ఒక్క మాటలో:** Ray Train ఒక training job ని చాలా GPUs కి పంచుతుంది, ఒక machine పాడైనా తిరిగి కొనసాగిస్తుంది.
 
 **Ray Train** అంటే **distributed training** కి Ray library. ఒక్క machine కే పరిమితం కాకుండా, చాలా machines, GPUs మీద model ని train చేయడానికి team కి సాయపడుతుంది.
 
@@ -85,18 +92,22 @@ vLLM, TensorRT-LLM (ముందు page) లాంటి ఒకే పనిక
 
 ## 4. Distributed Inference {#4-distributed-inference}
 
+> **ఒక్క మాటలో:** చాలా GPUs ఎందుకంటే రెండే కారణాలు: users మరీ ఎక్కువ, లేదా model మరీ పెద్దది.
+
 **Distributed inference** అంటే ఇప్పటికే train అయిన model ని, ఒక్క GPU మీద కాకుండా **చాలా GPUs, machines మీద** నడిపి జవాబులు రాయించడం.
 
 ఇది కావాల్సి రావడానికి రెండు చాలా వేరైన కారణాలు:
 
 - **Users మరీ ఎక్కువ (scale).** ఒకేసారి చాలా ఎక్కువమంది users కి ఒక్క GPU శక్తి చాలదు. పరిష్కారం: model **copies చాలా** వేరు వేరు GPUs మీద నడిపి, load balancer తో requests ని వాటి మధ్య పంచడం. ఒక్కో copy తన requests ని తనే చూసుకోగలదు. రద్దీ పెరిగితే bank లో ఇంకొన్ని counters తెరిచినట్టు.
-- **Model మరీ పెద్దది (size).** కొన్ని models ఒక్క GPU memory లో అసలు పట్టవు. GPU Computing Fundamentals లో చూశాం, 70-billion-parameter model కి 16-bit precision లో దాదాపు 140 GB కావాలి. Users ఎంత తక్కువైనా, అసలు నడపాలంటేనే ఆ model ని **చాలా GPUs మధ్య ముక్కలు చేయాలి**.
+- **Model మరీ పెద్దది (size).** కొన్ని models ఒక్క GPU memory లో అసలు పట్టవు. GPU Computing Fundamentals లో చూశాం, 70-billion-parameter model కి 16-bit precision లో దాదాపు 140 GB కావాలి. అంతకంటే తక్కువ memory ఉన్న GPUs మీద, users ఎంత తక్కువైనా, అసలు నడపాలంటేనే ఆ model ని **చాలా GPUs మధ్య ముక్కలు చేయాలి**.
 
 రెండో దానిలో చిక్కు ఎక్కువ. ఒకే model GPUs మధ్య ముక్కలైతే, ఒకే లెక్క వేరు వేరు భాగాలు వేరు వేరు GPUs మీద ఉంటాయి. కాబట్టి రాసే ప్రతి token కీ ఆ GPUs **ఎప్పుడూ** మాట్లాడుకోవాలి. GPUs ఎంత fast గా మాట్లాడుకోగలవో (NCCL, NVLink లాంటి fast links తో) model జవాబు వేగాన్ని నిర్ణయించే ముఖ్య విషయం అవుతుంది. అందుకే ముక్కలైన model, అతి fast links తో కలిపిన ఒకే machine లోని GPUs మీద బాగా పనిచేస్తుంది.
 
 ---
 
 ## 5. Distributed Training {#5-distributed-training}
+
+> **ఒక్క మాటలో:** Model ని copy చేసి data ని పంచండి, లేదా model నే ముక్కలు చేయండి. పెద్ద projects రెండూ చేస్తాయి.
 
 Ray Train section లో distributed training చూశాం. ఈనాటి అతి పెద్ద models train చేయగలగడానికి కారణం ఇదే, కాబట్టి అసలు ఆలోచన చూద్దాం.
 
@@ -112,6 +123,8 @@ Ray Train section లో distributed training చూశాం. ఈనాటి �
 ---
 
 ## 6. Kubernetes for AI {#6-kubernetes-for-ai}
+
+> **ఒక్క మాటలో:** Restarts, networking, rollouts ని Kubernetes ఇప్పటికే చూసుకుంటుంది. అందుకే AI tools దాని మీద నడుస్తాయి.
 
 **Kubernetes** machines cluster మీద containerized applications నడపడానికి ఎక్కువమంది వాడే system. Containers ని పెద్ద స్థాయిలో నమ్మకంగా నడిపే standard దారిగా Week 1 (Kubernetes Production Concepts) లో చూశారు. **Kubernetes for AI** అంటే అదే tool తో AI పనులు నడపడం.
 
@@ -129,6 +142,8 @@ Ray ఒక్కటే చాలదా, Kubernetes ఎందుకు? అవి
 ---
 
 ## 7. GPU Scheduling in Kubernetes {#7-gpu-scheduling-in-kubernetes}
+
+> **ఒక్క మాటలో:** ఏ machines లో GPUs ఉన్నాయో device plugin Kubernetes కి చెప్తుంది. అప్పుడు Pod ఒక GPU అడగగలదు.
 
 GPU scheduling ని GPU Computing Fundamentals లో చూశాం: ఏ job కి ఏ GPU అని నిర్ణయించడం. Kubernetes లోపల ఇది పనిచేయాలంటే కొంచెం అదనపు setup కావాలి.
 
@@ -151,6 +166,8 @@ Kubernetes ఆ workload ని GPU లేని మామూలు machine మ�
 
 ## 8. NVIDIA GPU Operator {#8-nvidia-gpu-operator}
 
+> **ఒక్క మాటలో:** GPU Operator ప్రతి GPU node మీద drivers, GPU software ని మీ కోసం install చేస్తుంది.
+
 Kubernetes cluster ని NVIDIA GPUs తో పనిచేసేలా సిద్ధం చేయడాన్ని **NVIDIA GPU Operator** automatic చేస్తుంది. GPU Computing Fundamentals లోని driver, CUDA toolkit, సంబంధం ఉన్న software కి నేరుగా కలుస్తుంది.
 
 తీర్చే సమస్య ఇది. ఆ page లో చూసినట్టు, GPU పనిచేయాలంటే కొన్ని software పొరలు, ఒకదానితో ఒకటి సరిపోయే versions లో సరిగ్గా ఉండాలి. ఇప్పుడు cluster లోని వందల machines మీద అది **చేత్తో** చేయడం, అన్నిటినీ update చేస్తూ ఉండటం ఊహించుకోండి. విసుగు, నెమ్మది, తప్పులు ఎక్కువ.
@@ -167,6 +184,8 @@ GPU machines ని పెద్ద స్థాయిలో నడపడాన�
 
 ## 9. KServe {#9-kserve}
 
+> **ఒక్క మాటలో:** Kubernetes మీద models deploy చేయడానికి KServe ఒకే standard పద్ధతి ఇస్తుంది.
+
 **KServe** Kubernetes మీద **AI models ని serve చేయడానికి** కట్టిన tool. మొదట Kubeflow (తర్వాత section) లో భాగంగా మొదలై, తర్వాత విడి project అయింది, కానీ ఇంకా Kubeflow తో దగ్గరగా పనిచేస్తుంది.
 
 KServe అసలు ఆలోచన: కింద నిజంగా పనిచేసే serving engine ఏదైనా (vLLM, TensorRT-LLM, వేరేవి), Kubernetes మీద model-serving endpoints ని deploy చేసి, చూసుకోవడానికి teams కి **ఒకే standard దారి** ఇవ్వడం. చిన్న configuration file లో "ఇదిగో నా model, ఇక్కడ ఉంది, ఇలా scale అవ్వాలి" అని రాస్తారు. అది నమ్మకంగా జరిగేలా చేసే చిక్కులని చాలా వరకు KServe చూసుకుంటుంది.
@@ -176,6 +195,8 @@ KServe అసలు ఆలోచన: కింద నిజంగా పని�
 ---
 
 ## 10. Kubeflow {#10-kubeflow}
+
+> **ఒక్క మాటలో:** Kubeflow అంటే Kubernetes మీద పూర్తి ML platform. చాలా శక్తి ఉంది, కానీ నడపడానికి ఒక team కావాలి.
 
 **Kubeflow** Kubernetes మీద నడిచే చాలా పెద్ద **machine learning platform**. ML lifecycle లో ఒక్క ముక్క కాకుండా, మొత్తాన్నీ ఒకే package లో చూసుకోవడానికి కొన్ని ముక్కలని కలుపుతుంది:
 
@@ -190,6 +211,8 @@ Ray లాంటి తేలికైన tools తో పోలిస్తే,
 ---
 
 ## 11. Autoscaling AI Workloads {#11-autoscaling-ai-workloads}
+
+> **ఒక్క మాటలో:** Demand పెరిగితే పెంచండి, తగ్గితే తగ్గించండి. పెద్ద models slow గా start అవుతాయి, కాబట్టి ముందే ప్లాన్ చేయండి.
 
 **Autoscaling** అంటే ఇప్పుడు ఉన్న అవసరాన్ని బట్టి system తను వాడే computing శక్తిని తనంతట తనే మార్చుకోవడం: అవసరం పెరిగితే **పైకి**, తగ్గితే **కిందికి**.
 
@@ -209,6 +232,8 @@ AI ఇంకో చిక్కు కలుపుతుంది: **మొద�
 ---
 
 ## 12. AI Infrastructure Monitoring {#12-ai-infrastructure-monitoring}
+
+> **ఒక్క మాటలో:** GPUs ఎంత busy, ఎంత నిండాయి, ఆరోగ్యంగా ఉన్నాయా, requests ఎంతసేపు ఆగుతున్నాయి: ఇవి చూడండి.
 
 Week 10 లో AI observability చూశాం, అది ఎక్కువగా AI application **ప్రవర్తన, output quality** మీద. **AI infrastructure monitoring** దాని కింద పొర మీద: ఈ వారం చూసిన **GPUs, cluster, serving systems** ఎలా పనిచేస్తున్నాయి.
 

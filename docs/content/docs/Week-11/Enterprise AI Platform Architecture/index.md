@@ -151,15 +151,17 @@ Inside one app, this might just be "small model for easy tasks, big model for ha
 A routing rule might look something like this in a gateway's config:
 
 ```yaml
-routes:
+routes:                            # checked from top to bottom: the first match wins
+  - match: { data_class: "health" }
+    model: eu-hosted-model        # stays within approved region, so this rule comes first
   - match: { team: "support-bot" }
     model: small-fast-model
-  - match: { data_class: "health" }
-    model: eu-hosted-model        # stays within approved region
   - match: { default: true }
     model: general-model
     fallback: backup-provider-model
 ```
+
+The order matters. If the support-bot rule came first, a support request containing health data would match it and go to the wrong model.
 
 The key insight: one well-designed, central routing system is easier to monitor, improve, and keep consistent than dozens of separate copies spread across teams.
 
