@@ -1,11 +1,8 @@
 ---
+import type { ImageMetadata } from 'astro';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCurriculum, hasText } from '~/lib/curriculum';
 import { localeOf, prefixOf, translator } from '~/lib/i18n';
-import foundations from '~/assets/art/foundations.png';
-import genai from '~/assets/art/genai.png';
-import agents from '~/assets/art/agents.png';
-import scale from '~/assets/art/scale.png';
 
 interface Props { slug: string }
 const locale = localeOf(Astro.url);
@@ -14,7 +11,10 @@ const weeks = await getCurriculum(locale);
 const index = weeks.findIndex((w) => w.slug === Astro.props.slug);
 const week = weeks[index];
 const minutes = week.modules.reduce((sum, mod) => sum + mod.minutes, 0);
-const art = { foundations, genai, agents, scale }[week.track.id as 'foundations'];
+// One picture per week: src/assets/art/weeks/week-01.png and so on
+const pictures = import.meta.glob<{ default: ImageMetadata }>('~/assets/art/weeks/*.png', { eager: true });
+const art = Object.entries(pictures).find(([file]) => file.endsWith(`/${week.slug}.png`))?.[1].default;
+if (!art) throw new Error(`No picture for ${week.slug}`);
 const around = [
   { week: weeks[index - 1], label: t('Previous week') },
   { week: weeks[index + 1], label: t('Next week') },
@@ -38,12 +38,13 @@ const around = [
       <p class="mt-6 max-w-[38rem] text-[1.05rem] leading-[1.5] md:mx-auto">
         {week.description || t('Work through each module below to build and operate the systems introduced this week.')}
       </p>
-      <a class="btn btn-primary mt-8" href={week.modules[0].href}>{t('Start the first module')}</a>
     </header>
 
-    <div class="panel mt-14 overflow-hidden">
-      <div class="art h-[230px] bg-[length:800px_340px] md:h-[320px]" style={`background-image:url(${art.src})`}></div>
-      <div class="p-6 md:px-10 md:pb-8">
+    <div class="panel mt-10 grid overflow-hidden md:grid-cols-[1fr_1.45fr]">
+      <div class="art h-[150px] bg-[length:340px_130px] md:order-2 md:h-[260px] md:bg-[length:680px_260px]" style={`background-image:url(${art.src})`}></div>
+      <div class="flex flex-col justify-end p-6 md:p-8">
+        <p class="label">{week.track.name}</p>
+        <a class="btn btn-white mt-4 mb-8 self-start md:mb-auto" href={week.modules[0].href}>{t('Start the first module')}</a>
         <div class="label mb-3 flex justify-between gap-3"><span data-week-count>{t('%d modules', week.modules.length)}</span><span>{t('≈ %d min total', minutes)}</span></div>
         <div class="meter"><span data-week-bar></span></div>
       </div>
@@ -70,7 +71,7 @@ const around = [
     <nav class="mt-14 grid gap-3 border-t border-solid border-line pt-6 sm:grid-cols-2" aria-label={t('Weeks')}>
       {around.map(({ week: other, label }, i) => other && (
         <a href={other.href} class:list={['card p-6', i === 1 && 'sm:col-start-2 sm:text-right']}>
-          <span class="label">{label}</span>
+          <span class="label">{label} · {other.number}</span>
           <strong class="heading-sm mt-1 block">{other.title}</strong>
         </a>
       ))}

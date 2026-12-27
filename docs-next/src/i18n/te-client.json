@@ -23,5 +23,7 @@
   "Previous module (← or K)": "ముందు module (← లేదా K)",
   "Next module (→ or J)": "తర్వాత module (→ లేదా J)",
   "Switch to light theme": "Light theme కి మార్చండి",
-  "Switch to dark theme": "Dark theme కి మార్చండి"
+  "Switch to dark theme": "Dark theme కి మార్చండి",
+  "Expand all": "అన్నీ తెరవండి",
+  "Collapse all": "అన్నీ మూసేయండి"
 }

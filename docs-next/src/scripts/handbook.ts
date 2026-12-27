@@ -156,10 +156,20 @@ if (moduleKey) {
   if (slot && typeof last.href === 'string' && isModule(last.href)) {
     const link = document.createElement('a');
     link.href = prefix + keyOf(last.href);
-    link.className = 'inline-block text-[0.95rem] text-ink underline-offset-4 hover:text-brand';
+    link.className = 'card inline-flex max-w-full items-center gap-6 px-5 py-3 text-left';
+    const text = document.createElement('span');
+    const label = document.createElement('span');
+    label.className = 'label block';
+    label.textContent = t('Continue where you left off:').replace(/:$/, '');
     const title = document.createElement('strong');
+    title.className = 'heading-sm block';
     title.textContent = String(last.title || last.href);
-    link.append(`${t('Continue where you left off:')} `, title);
+    text.append(label, ' ', title);
+    const arrow = document.createElement('span');
+    arrow.className = 'arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '→';
+    link.append(text, arrow);
     slot.replaceChildren(link);
   }
 }
@@ -253,13 +263,22 @@ if (filter) {
     const query = input.value.trim().toLowerCase();
     let shown = 0;
     weeks.forEach((week) => {
-      week.hidden = (track !== 'all' && week.dataset.track !== track) || !week.textContent!.toLowerCase().includes(query);
+      // A match on the week's own title keeps all its modules; otherwise only the matching ones stay
+      const whole = $('h3', week)!.textContent!.toLowerCase().includes(query);
+      let matches = 0;
+      $$('li', week).forEach((item) => {
+        item.hidden = !whole && !$('a > span:nth-of-type(2)', item)!.textContent!.toLowerCase().includes(query);
+        if (!item.hidden) matches += 1;
+      });
+      week.hidden = (track !== 'all' && week.dataset.track !== track) || matches === 0;
       week.open = query ? !week.hidden : week === current;
       if (!week.hidden) shown += 1;
     });
+    $$('[data-track-group]').forEach((group) => (group.hidden = !$('details:not([hidden])', group)));
     buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.trackFilter === track)));
     setText('[data-filter-status]', t('{done} of {total} weeks', { done: shown, total: weeks.length }), filter);
     $('[data-filter-empty]')!.hidden = shown > 0;
+    renderExpand();
   };
   buttons.forEach((button) =>
     button.addEventListener('click', () => {
@@ -268,6 +287,19 @@ if (filter) {
     })
   );
   input.addEventListener('input', apply);
+
+  const expand = $('[data-expand-all]', filter)!;
+  const allOpen = () => weeks.every((week) => week.hidden || week.open);
+  const renderExpand = () => {
+    expand.textContent = t(allOpen() ? 'Collapse all' : 'Expand all');
+    expand.hidden = weeks.every((week) => week.hidden);
+  };
+  expand.addEventListener('click', () => {
+    const open = !allOpen();
+    weeks.forEach((week) => !week.hidden && (week.open = open));
+  });
+  // Fires after every open or close, whatever caused it
+  weeks.forEach((week) => week.addEventListener('toggle', renderExpand));
   $('[data-filter-reset]')?.addEventListener('click', () => {
     track = 'all';
     input.value = '';
@@ -339,10 +371,20 @@ if (moduleKey && content) {
 
 /* ----------------------------------------------------------------- Shortcuts */
 const openSearch = () => $('site-search button[data-open-modal]')?.click();
-$('[data-open-search]')?.addEventListener('click', (event) => {
-  event.stopPropagation();
-  openSearch();
-});
+$$('[data-open-search]').forEach((button) =>
+  button.addEventListener('click', (event) => {
+    event.stopPropagation();
+    openSearch();
+  })
+);
+
+// Once the search bar scrolls away, the pinned menu gets a line below it and a search button
+const searchBar = $('[data-search-bar]');
+if (searchBar) {
+  new IntersectionObserver(([entry]) => root.toggleAttribute('data-stuck', !entry.isIntersecting), {
+    rootMargin: '-76px 0px 0px',
+  }).observe(searchBar);
+}
 
 const previous = $<HTMLAnchorElement>('.pagination-links [rel="prev"]');
 const next = $<HTMLAnchorElement>('.pagination-links [rel="next"]');

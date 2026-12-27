@@ -133,11 +133,19 @@ body::after {
 .content-panel { border: 0 !important; }
 :root:root:not([data-has-sidebar]) { --sl-nav-height: 0rem; --sl-content-width: 100%; }
 :root:not([data-has-sidebar]) {
-  .page > header.header { position: relative; height: auto; padding: 0; }
+  /* No box of its own, so the menu inside can stay pinned for the whole page */
+  .page > header.header { display: contents; }
   .content-panel { padding: 0; }
   main { padding: 0; }
 }
-.wrap { width: 100%; max-width: 72.5rem; margin-inline: auto; padding-inline: 1.5rem; }
+html:not([data-has-sidebar]) { scroll-padding-top: 6rem; }
+.wrap { width: 100%; max-width: 76.5rem; margin-inline: auto; padding-inline: 1.5rem; }
+@media (min-width: 50rem) { .wrap { padding-inline: 3.5rem; } }
+
+/* Pinned main menu. The negative offset tucks its top padding away while scrolling. */
+.main-nav { position: sticky; z-index: 10; top: -1rem; border-bottom: 1px solid transparent; background: var(--hb-page); }
+@media (min-width: 50rem) { .main-nav { top: -1.75rem; } }
+:root[data-stuck] .main-nav { border-color: var(--hb-line); }
 
 /* ------------------------------------------------------------------ Module pages: menu on the left */
 .main-pane { --sl-content-margin-inline: auto !important; }
@@ -239,6 +247,10 @@ site-search button[data-open-modal] kbd kbd { padding: 0.05rem 0.35rem; border: 
 }
 @media (max-width: 49.99rem) {
   :root[data-has-sidebar] site-search button[data-open-modal] { width: 2.35rem; height: 2.35rem; padding: 0; justify-content: center; border: 0; background: var(--hb-fill); color: var(--hb-ink); }
+}
+/* Keyboard hints are no use on a phone */
+@media (max-width: 49.99rem), (hover: none) {
+  site-search button[data-open-modal] > kbd { display: none !important; }
 }
 site-search dialog { border: 1px solid var(--hb-brand) !important; background: var(--hb-page) !important; box-shadow: none !important; }
 site-search dialog::backdrop { background: var(--hb-cover) !important; backdrop-filter: none !important; }
@@ -344,8 +356,16 @@ pre, code { font-feature-settings: 'NWID'; }
 .panel .meter { background: rgb(255 255 255 / 0.3); }
 .panel .meter > span { background: #f2f2f2; }
 .menu-panel { position: absolute; z-index: 3; top: calc(100% + 0.3rem); left: 0; border: 1px solid var(--hb-brand); background: var(--hb-page); overflow: hidden; }
-/* One image dot is always exactly two pixels, so the pattern stays crisp */
+/* Show art at exactly two pixels per dot (one on phones), so the pattern stays crisp */
 .art { background-position: center; background-repeat: no-repeat; image-rendering: pixelated; }
+}
+
+.arrow { flex: none; font: 400 1.15rem/1 var(--font-sans); }
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .card, .main-nav { transition: background-color 0.15s, color 0.15s, border-color 0.15s; }
+  .arrow { transition: transform 0.15s; }
+  a:hover > .arrow, a:hover > .label > .arrow { transform: translateX(0.25rem); }
+  .meter > span { transition: width 0.4s ease-out; }
 }
 
 /* Previous / next module */

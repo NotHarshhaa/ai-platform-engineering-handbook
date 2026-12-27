@@ -40,9 +40,11 @@ const columns = [
     </div>
   </footer>
 ) : (
-  <footer class="panel fit relative mt-24 overflow-hidden print:hidden" data-pagefind-ignore>
-    <p class="font-display pointer-events-none absolute inset-x-0 top-6 text-center text-[17cqw] leading-none font-light whitespace-nowrap text-white/12 select-none" aria-hidden="true">AI Platform</p>
-    <div class="wrap relative grid gap-x-8 gap-y-12 pt-[clamp(6rem,14cqw,12rem)] pb-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.3fr_1fr_1fr]">
+  <footer class="panel mt-24 print:hidden" data-pagefind-ignore>
+    <div class="wrap pt-10 md:pt-14" aria-hidden="true">
+      <div class="fit"><p class="font-display text-center text-[11.1cqw] leading-[1.15] font-light whitespace-nowrap uppercase select-none">AI Platform Handbook</p></div>
+    </div>
+    <div class="wrap grid gap-x-8 gap-y-12 pt-12 pb-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.3fr_1fr_1fr]">
       <img src="/favicon.svg" alt="" width="64" height="64" class="size-16 max-lg:hidden" />
       {columns.map((column) => (
         <div>
@@ -53,6 +55,12 @@ const columns = [
           </ul>
         </div>
       ))}
+    </div>
+    <div class="wrap pb-8">
+      <div class="label flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-solid border-white/30 pt-5">
+        <a class="text-paper no-underline underline-offset-4 hover:underline" href="https://github.com/NotHarshhaa/ai-platform-engineering-handbook/blob/master/LICENSE">MIT License · 2026 Harshhaa</a>
+        <a class="text-paper no-underline underline-offset-4 hover:underline" href="#">{t('Back to top')} ↑</a>
+      </div>
     </div>
   </footer>
 )}
