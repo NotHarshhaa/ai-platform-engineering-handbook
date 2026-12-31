@@ -226,6 +226,8 @@ const renderTheme = () => {
   const label = t(root.dataset.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
   themeToggle?.setAttribute('aria-label', label);
   if (themeToggle) themeToggle.title = label;
+  // Status bar colour on phones: same as --hb-page
+  $('meta[name="theme-color"]')?.setAttribute('content', root.dataset.theme === 'dark' ? '#0d0d1f' : '#f2f2f2');
 };
 themeToggle?.addEventListener('click', () => {
   root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';

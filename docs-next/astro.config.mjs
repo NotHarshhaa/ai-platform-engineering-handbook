@@ -24,6 +24,9 @@ export default defineConfig({
       head: [
         { tag: 'meta', attrs: { property: 'og:image', content: `${site}/cover.png` } },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
+        // Lets phones install the site as an app, without the address bar
+        { tag: 'link', attrs: { rel: 'manifest', href: '/manifest.webmanifest' } },
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#0d0d1f' } },
       ],
       locales: {
         root: { label: 'English', lang: 'en' },

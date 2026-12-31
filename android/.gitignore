@@ -1,0 +1,4 @@
+build/
+# The key that signs the app. Keep a backup, never commit it.
+signing/
+*.apk
