@@ -1,6 +1,19 @@
-# 🚀 **AI Platform Engineering Handbook**
+<p align="center">
+  <img src="./docs-next/public/favicon.svg" alt="AI Platform Engineering Handbook logo" width="96" height="96">
+</p>
 
-A comprehensive **122-day AI Platform Engineering Handbook**, progressing from DevOps → Python for AI → MLOps → Platform Engineering → GenAI → RAG → Agentic AI → MCP → LLMOps → AI Security → AI Infrastructure → Fine-Tuning → Multimodal AI → AI Product Engineering → Forward Deployed Engineering → Enterprise AI System Design. This is a progression that closely matches the skills expected for modern AI platform and GenAI engineering roles.
+<h1 align="center">AI Platform Engineering Handbook</h1>
+
+<p align="center">
+  <b>A free, step-by-step course that takes you from DevOps to production AI systems.</b><br>
+  18 weeks • 77 modules • 122 days
+</p>
+
+<p align="center">
+  Start with DevOps, Python, MLOps and platform engineering.<br>
+  Then build with generative AI, RAG, AI agents and MCP.<br>
+  Finally, learn to run, secure and scale AI in real companies.
+</p>
 
 ![AI Platform Engineering Handbook: free course, 18 weeks, 77 modules, 122 days](./docs/assets/images/banner.png)
 
