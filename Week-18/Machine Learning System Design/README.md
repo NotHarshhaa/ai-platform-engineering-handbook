@@ -258,4 +258,4 @@ Take 30 minutes for each:
 
 The key idea: **most of an ML system isn't the model.** Labels, features, fallbacks, and feedback loops decide whether it works in real life.
 
-Next come two pages for specific roles. **AI DevOps Engineer Interview Guide** is first, followed by **ML & MLOps Engineer Interview Guide**. Read the one that fits your goal, or both.
+Next come three pages for specific roles: **AI DevOps Engineer Interview Guide**, **ML & MLOps Engineer Interview Guide**, and **Agentic AI Engineer Interview Guide**. Read the one that fits your goal, or all three.

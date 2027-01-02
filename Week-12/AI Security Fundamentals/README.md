@@ -13,11 +13,12 @@ In regular software, the code is fixed. If you write `if user.is_admin:`, that r
 
 A helpful analogy: imagine a very helpful new assistant who follows any note that says "Instructions" on it, whether the note came from their manager or was slipped into a pile of mail by a stranger. That single weakness is the root of many of the problems on this page.
 
-This week has three pages:
+This week has four pages:
 
 1. **AI Security Fundamentals** (this page): the threats.
 2. **AI Red Teaming & Defensive Techniques**: how to find weaknesses and defend against them.
-3. **AI Governance & Compliance**: the organizational, ethical, and legal side.
+3. **Securing AI Agents**: limiting the damage when a system can act, not just answer.
+4. **AI Governance & Compliance**: the organizational, ethical, and legal side.
 
 ---
 
@@ -253,7 +254,7 @@ A simple risk matrix makes this concrete:
 
 Note that a **low-likelihood but catastrophic** risk can still deserve serious attention.
 
-This connects to the governance ideas from Week 10, and to the next two pages. In many companies, risk assessment is a formal step that decides how much review and protection a system needs before launch:
+This connects to the governance ideas from Week 10, and to the rest of this week. In many companies, risk assessment is a formal step that decides how much review and protection a system needs before launch:
 
 - **Higher risk** (handles financial or medical data, or has powerful agent tools) → deeper review, stronger safeguards.
 - **Lower risk** (an internal tool that summarizes a small team's meeting notes) → lighter process.

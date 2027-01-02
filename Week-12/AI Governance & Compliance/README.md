@@ -2,7 +2,7 @@
 
 ## The Big Picture First
 
-The first two pages of Week 12 were about technical security: attacks, defenses, and testing. This final page of the week moves up a layer, to the **organizational, ethical, and legal rules** that sit above all that technical work.
+The first three pages of Week 12 were about technical security: attacks, defenses, and testing. This final page of the week moves up a layer, to the **organizational, ethical, and legal rules** that sit above all that technical work.
 
 Here's a helpful distinction:
 
@@ -175,7 +175,7 @@ A thorough audit checks:
 
 - Does real **performance** match what's claimed (for example, in the model card)?
 - Is there evidence of **unfair bias** (Week 10)?
-- Are the **security safeguards** from this week's first two pages actually in place?
+- Are the **security safeguards** from this week's first three pages actually in place?
 - Does it **comply** with the laws that apply?
 
 Audits should be **regular**, not a one-time check before launch. AI systems can drift over time even when nobody changes anything: user behavior shifts, data changes, providers update models.
@@ -222,7 +222,7 @@ Why write them down? **Consistency and accountability.** Everyone knows what's e
 
 ## 12. AI Security Best Practices
 
-To finish Week 12, here's a short summary of the ideas worth carrying forward from all three pages:
+To finish Week 12, here's a short summary of the ideas worth carrying forward from all four pages:
 
 - **Build security in from the start**, not at the end (secure development lifecycle).
 - **Use defense in depth:** layer input checks, output checks, guardrails, and human review.

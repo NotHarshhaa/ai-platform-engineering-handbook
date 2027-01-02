@@ -324,4 +324,4 @@ print(recommend("Ben"))   # ['stove']
 
 ముఖ్యంగా గుర్తుపెట్టుకోవాల్సింది: **Model అనేది ఒక నిర్ణయంలో ఒక భాగం మాత్రమే.** సమస్యని సరిగ్గా అర్థం చేసుకోవడం, leakage రాకుండా చూడటం, సరైన threshold ఎంచుకోవడం, ఇవి చాలాసార్లు algorithm కంటే ముఖ్యం.
 
-తర్వాత **Deep Learning with PyTorch** లో, images, మాటలు, భాష వెనక ఉన్న models చూద్దాం: neural networks. Gradients లెక్కలన్నీ PyTorch మన కోసం చేసేస్తుంది.
+తర్వాత **Unsupervised Learning & Anomaly Detection** లో జవాబులు తీసేద్దాం: ఎవరూ label పెట్టని data లో groups ని, వింత cases ని ఎలా వెతకాలో చూద్దాం.

@@ -1,7 +1,7 @@
 ---
 title: "Interview Preparation & Capstone"
 description: "GenAI, AI Engineer interviews కి సిద్ధపడదాం: స్పష్టమైన జవాబులు, system design, debugging, capstone project."
-weight: 176
+weight: 177
 toc: true
 telugu: true
 ---
@@ -27,7 +27,7 @@ telugu: true
 
 > **ఎలా ప్రాక్టీస్ చేయాలి:** జవాబుని మూసి, మీ జవాబు రెండు నిమిషాల లోపల **గట్టిగా** చెప్పి, తర్వాత పోల్చండి. మాటలని బట్టీ పట్టకండి. Interviewers గమనిస్తారు, వాళ్ల తర్వాత ప్రశ్న దాని నుంచే వస్తుంది. Interview మామూలుగా English లోనే ఉంటుంది కాబట్టి ముఖ్యమైన ప్రశ్నలని English లోనే ఉంచాం. ఇక్కడ అర్థం చేసుకుని, English లో చెప్పడం ప్రాక్టీస్ చేయండి.
 
-> **ప్రత్యేక role కి apply చేస్తున్నారా?** ఈ page GenAI, AI Engineer ప్రశ్నలకి. ఈ వారంలో **AI DevOps Engineer Interview Guide**, **ML & MLOps Engineer Interview Guide** కూడా ఉన్నాయి.
+> **ప్రత్యేక role కి apply చేస్తున్నారా?** ఈ page GenAI, AI Engineer ప్రశ్నలకి. ఈ వారంలో **AI DevOps Engineer**, **ML & MLOps Engineer**, **Agentic AI Engineer Interview Guides** కూడా ఉన్నాయి.
 
 ### Topic map {#topic-map}
 

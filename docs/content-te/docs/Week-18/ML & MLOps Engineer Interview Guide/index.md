@@ -20,7 +20,9 @@ telugu: true
 
 ఈ page రెండు సగాలూ చదవండి. Deployment అర్థమైన ML engineer, leakage అర్థమైన MLOps engineer వెంటనే ప్రత్యేకంగా కనిపిస్తారు.
 
-> **ఈ page ఎలా వాడాలి:** జవాబుని మూసి, మీ జవాబు గట్టిగా చెప్పి, తర్వాత పోల్చండి. Interview మామూలుగా English లోనే ఉంటుంది కాబట్టి ప్రశ్నలని English లోనే ఉంచాం. జవాబు ఇక్కడ అర్థం చేసుకుని, English లో చెప్పడం ప్రాక్టీస్ చేయండి. LLM విషయాలకి, తర్వాత page **Interview Preparation & Capstone** చూడండి.
+> **ఈ page ఎలా వాడాలి:** జవాబుని మూసి, మీ జవాబు గట్టిగా చెప్పి, తర్వాత పోల్చండి. Interview మామూలుగా English లోనే ఉంటుంది కాబట్టి ప్రశ్నలని English లోనే ఉంచాం. జవాబు ఇక్కడ అర్థం చేసుకుని, English లో చెప్పడం ప్రాక్టీస్ చేయండి. LLM విషయాలకి, ఈ వారం చివరి page **Interview Preparation & Capstone** చూడండి.
+
+> **"AI/ML Engineer" కి apply చేస్తున్నారా?** ఆ పేరుకి మామూలుగా అర్థం ఈ page **తో పాటు** LLMs కూడా. ML సగం ఇక్కడ, RAG, fine-tuning, evals ని **Interview Preparation & Capstone** లో సిద్ధం చేసుకోండి.
 
 ---
 
@@ -30,13 +32,16 @@ telugu: true
 |---|---|
 | Python, SQL, statistics, algorithms | Week 2 |
 | Framing, imbalance, tuning, thresholds | Week 2: Applied Machine Learning |
+| Clustering, PCA, anomaly detection | Week 2: Unsupervised Learning & Anomaly Detection |
 | Neural networks | Week 2: Deep Learning with PyTorch |
+| Text classification, NER, BERT | Week 2: Natural Language Processing (NLP) |
 | Experiment tracking, registry, versioning | Week 3: ML Lifecycle & Experiment Tracking |
 | Serving, ML కి CI/CD | Week 3 |
 | Pipelines, Airflow, Spark, Kafka | Week 3: Data Engineering & Orchestration for ML |
 | Drift, feature stores, explainability | Week 3: Data Validation & Monitoring |
 | Canary, shadow, A/B tests | Week 5 |
 | Distributed training, KServe, Kubeflow | Week 13 |
+| Fine-tuning, LoRA, distillation | Week 14 |
 | ML design ప్రశ్నలు | Week 18: Machine Learning System Design |
 
 ---
@@ -83,6 +88,18 @@ Forest చాలా trees ని **విడివిడిగా** train చే
 **"L1 vs L2 regularization?"**
 
 రెండూ పెద్ద weights కి శిక్ష వేస్తాయి. L1 కొన్నిటిని సరిగ్గా సున్నాకి తేగలదు, అప్పుడు ఆ features పోతాయి. L2 అన్నిటినీ చిన్నవి చేస్తుంది.
+
+**"How do you choose k in k-means?"**
+
+కొన్ని values ని silhouette score తో పోల్చి, వేరే random seeds తో కూడా అవే groups వస్తున్నాయా అని చూస్తాను. తర్వాత ఒక్కో group ని మనుషులు వివరించి, వాడగలరా అని అడుగుతాను. k-means దూరం కొలుస్తుంది కాబట్టి ముందు columns ని scale చేస్తాను.
+
+**"How would you detect anomalies without labels?"**
+
+మామూలుగా ఎలా ఉంటుందో నేర్చుకుంటాను: ఒక్క number కి median మీద ఆధారపడిన threshold, చాలా numbers కలిపి అయితే isolation forest. Team చూడగలిగినన్ని alarms వచ్చేలా సర్దుతాను. వాళ్లు చూసినవాటికి labels పెట్టిస్తాను, తర్వాత వాటితో అసలైన classifier train చేయొచ్చు.
+
+**"Would you use an LLM to classify two million texts a day?"**
+
+మొదలుపెట్టడానికి, labels తయారుచేయడానికి అవును. మొత్తం సంఖ్యకి బహుశా కాదు. Check చేసిన labels మీద చిన్న model train చేస్తాను, ఉదా. embeddings తో logistic regression, లేదా fine-tune చేసిన BERT లాంటి model. దానికి నమ్మకం లేనివి మాత్రమే LLM కి పంపుతాను.
 
 **"How do you know a difference between two models is real?"**
 
@@ -259,4 +276,4 @@ Inputs నెమ్మదిగా మారుతూ, prediction ఎవరి�
 
 ముఖ్యంగా గుర్తుపెట్టుకోవాల్సింది: **ఒక మధ్యాహ్నంలో ఎవరైనా model train చేయగలరు. దాన్ని పనికొచ్చేలా చేసి, పనికొస్తూ ఉండేలా ఉంచగలవాళ్లనే companies తీసుకుంటాయి.**
 
-తర్వాత **Interview Preparation & Capstone** లో, ఈ interviews దాదాపు అన్నిట్లో ఇప్పుడు వచ్చే GenAI ప్రశ్నలు చూసి, మీ చివరి project plan చేద్దాం.
+తర్వాత **Agentic AI Engineer Interview Guide** లో, ఈ roles లో అన్నిటికంటే కొత్తదానికి సిద్ధమవుదాం: ఊహించడం, జవాబు చెప్పడం మాత్రమే కాదు, పనులు చేసే AI కట్టడం.

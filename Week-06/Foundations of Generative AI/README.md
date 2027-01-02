@@ -488,6 +488,16 @@ A **foundation model** is a large, general-purpose model trained on very broad d
 
 **Emergent abilities.** As models get larger, some abilities appear that weren't explicitly trained, such as multi-step reasoning, writing code, or translating between language pairs rarely seen together. Researchers still debate exactly how sudden these jumps are, but the broad pattern, that scale unlocks new capabilities, is well established.
 
+**Mixture of experts (MoE).** Many large models don't use all of their weights for every token. Inside, they have many smaller "expert" networks, and a small router picks a few of them each time. Think of a hospital: it has a hundred doctors, but you see only two.
+
+| | Dense model | Mixture of experts |
+|---|---|---|
+| **Used for each token** | All the weights | Only a small part |
+| **Speed** | Depends on the full size | Much faster than its total size suggests |
+| **Memory** | The full size | Still the full size, because any expert may be needed |
+
+So a description such as "400 billion parameters, 20 billion active" means: as quick as a much smaller model, but you still need the memory for the large one.
+
 GPT, Claude, Gemini, Llama, Mistral, Qwen, and DeepSeek are all foundation models. Products like coding assistants, customer service bots, and document analyzers are built **on top** of them.
 
 ---

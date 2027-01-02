@@ -10,6 +10,6 @@ export const GET: APIRoute = async ({ site }) => {
       week.modules.map((mod) => `- [${mod.title}](${new URL(`${mod.href}index.md`, site)})${mod.description ? `: ${mod.description}` : ''}`).join('\n')
   );
   return new Response(
-    `# AI Platform Engineering Handbook\n\n> An 18-week, 77-module handbook from cloud-native DevOps and MLOps to RAG, agentic systems, AI security, GPU infrastructure, and enterprise delivery.\n\n${sections.join('\n\n')}\n`
+    `# AI Platform Engineering Handbook\n\n> An 18-week, 82-module handbook from cloud-native DevOps and MLOps to RAG, agentic systems, AI security, GPU infrastructure, and enterprise delivery.\n\n${sections.join('\n\n')}\n`
   );
 };

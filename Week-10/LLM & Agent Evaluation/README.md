@@ -241,6 +241,19 @@ print(check_refund_run(["lookup_order", "issue_refund"]))
 
 Use a **sandbox** with fake data that's reset before every run, so tests are safe, fair, and repeatable.
 
+**Simulate the user.** Many agents have conversations, so one fixed question isn't a real test. Let a second model play the customer, with a goal and a character: "You want a refund for order A17. You're impatient, and you only give the order number when asked." Read some of these conversations yourself, because the simulated user makes mistakes too.
+
+**Public benchmarks** help you make a shortlist of models:
+
+| Benchmark | Tests |
+|---|---|
+| **SWE-bench** | Fixing real bugs in open-source projects |
+| **τ-bench** | Customer service with tools, company rules, and a simulated user |
+| **GAIA** | General assistant questions that need several steps and tools |
+| **OSWorld** | Using a computer through its screen |
+
+They don't know your tools, rules, or customers, and popular ones may have slipped into the models' training data. So use them to choose what to try, and your own tasks to decide.
+
 ---
 
 ## 7. Is the Difference Real?

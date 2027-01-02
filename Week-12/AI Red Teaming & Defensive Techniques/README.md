@@ -283,4 +283,4 @@ To close: red teaming, defenses, and incident response work as **one continuous 
 
 The key idea: **test like an attacker, defend in layers, and plan for failure.**
 
-Next, in **AI Governance & Compliance**, we move from "*can* this system be attacked?" to "*should* this system be built and used this way?", covering responsible AI, regulations like the EU AI Act and GDPR, model cards, and auditing.
+Next, in **Securing AI Agents**, we look at the systems with the most to lose: agents that can send, delete, and pay, and how to keep them safe even when the model is fooled.

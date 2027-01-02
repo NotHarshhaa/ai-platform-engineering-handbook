@@ -502,6 +502,16 @@ Training కి inference కంటే **చాలా ఎక్కువ memory*
 
 **Emergent abilities.** Models పెద్దవయ్యేకొద్దీ, ఎవరూ ప్రత్యేకంగా నేర్పని సామర్థ్యాలు కనిపిస్తాయి: కొన్ని steps ఆలోచించడం, code రాయడం, అరుదైన భాషల జంటల మధ్య translation. ఇవి ఎంత హఠాత్తుగా వస్తాయో researchers ఇంకా వాదించుకుంటున్నారు, కానీ పెద్దదైతే కొత్త సామర్థ్యాలు వస్తాయనేది బాగా తెలిసిన విషయం.
 
+**Mixture of experts (MoE).** చాలా పెద్ద models ప్రతి token కి తమ weights అన్నీ వాడవు. లోపల చాలా చిన్న "expert" networks ఉంటాయి, ప్రతిసారీ ఒక చిన్న router వాటిలో కొన్నిటినే ఎంచుకుంటుంది. Hospital లో వంద మంది doctors ఉన్నా, మీరు ఇద్దరినే కలుస్తారు కదా.
+
+| | Dense model | Mixture of experts |
+|---|---|---|
+| **ఒక్కో token కి వాడేది** | Weights అన్నీ | చిన్న భాగం మాత్రమే |
+| **వేగం** | పూర్తి size బట్టి | మొత్తం size చూసి అనుకున్నదానికంటే చాలా వేగం |
+| **Memory** | పూర్తి size | అయినా పూర్తి size యే, ఎందుకంటే ఏ expert అయినా కావాల్సి రావొచ్చు |
+
+కాబట్టి "400 billion parameters, 20 billion active" అంటే: వేగం చాలా చిన్న model లా ఉంటుంది, కానీ memory మాత్రం పెద్దదానికి సరిపడా కావాలి.
+
 GPT, Claude, Gemini, Llama, Mistral, Qwen, DeepSeek అన్నీ foundation models. Coding assistants, customer service bots, document analyzers లాంటి products వీటి **మీద** కట్టినవే.
 
 ---

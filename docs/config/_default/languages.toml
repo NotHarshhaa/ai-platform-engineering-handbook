@@ -16,7 +16,7 @@
   [te.params]
     languageISO = "TE"
     languageTag = "te-IN"
-    description = "DevOps, MLOps నుంచి RAG, AI agents, AI security, GPU infrastructure వరకు: 18 weeks, 77 modules ఉన్న practical handbook, సింపుల్ తెలుగులో."
+    description = "DevOps, MLOps నుంచి RAG, AI agents, AI security, GPU infrastructure వరకు: 18 weeks, 82 modules ఉన్న practical handbook, సింపుల్ తెలుగులో."
     footer = 'AI Platform Engineering Handbook &bull; Built by <a class="text-muted" href="https://github.com/NotHarshhaa" target="_blank" rel="noopener noreferrer">H A R S H H A A</a>'
 
 [de]

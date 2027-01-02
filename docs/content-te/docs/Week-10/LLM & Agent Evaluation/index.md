@@ -247,6 +247,19 @@ print(check_refund_run(["lookup_order", "issue_refund"]))
 
 దొంగ data ఉన్న, ప్రతి run ముందు మొదటికి తెచ్చే **sandbox** వాడండి. అప్పుడు tests safe గా, న్యాయంగా, మళ్లీ మళ్లీ ఒకేలా ఉంటాయి.
 
+**User ని కూడా నకిలీగా తయారుచేయండి.** చాలా agents సంభాషణలు చేస్తాయి, కాబట్టి ఒకే ప్రశ్నతో నిజమైన test అవ్వదు. ఇంకో model కి ఒక లక్ష్యం, ఒక స్వభావం ఇచ్చి customer లా నటించనివ్వండి: "నీకు order A17 కి refund కావాలి. ఓపిక లేదు, అడిగితేనే order number చెప్తావు." ఆ సంభాషణల్లో కొన్ని మీరే చదవండి, ఎందుకంటే నకిలీ user కూడా తప్పులు చేస్తుంది.
+
+**Public benchmarks** models ని వడపోయడానికి సాయపడతాయి:
+
+| Benchmark | ఏం test చేస్తుంది? |
+|---|---|
+| **SWE-bench** | Open-source projects లో నిజమైన bugs సరిచేయడం |
+| **τ-bench** | Tools, company rules, నకిలీ user తో customer service |
+| **GAIA** | కొన్ని steps, tools కావాల్సిన general assistant ప్రశ్నలు |
+| **OSWorld** | Screen చూస్తూ computer వాడటం |
+
+వాటికి మీ tools, rules, customers తెలియవు. బాగా పేరున్నవి models training data లోకి కూడా చేరి ఉండొచ్చు. కాబట్టి ఏది ప్రయత్నించాలో ఎంచుకోవడానికి అవి, నిర్ణయించడానికి మీ సొంత పనులు.
+
 ---
 
 ## 7. Is the Difference Real? {#7-is-the-difference-real}

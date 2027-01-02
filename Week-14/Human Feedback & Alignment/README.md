@@ -75,7 +75,15 @@ Both answers are technically correct, but the first is clearly better **for this
 
 Beyond RLHF and DPO, this family includes several newer variations, such as **IPO**, **KTO**, and **ORPO**. Each uses preference data in a slightly different way. For example, KTO can learn from simple thumbs-up or thumbs-down ratings on single responses, rather than needing pairs. Another related idea is **RLAIF** (Reinforcement Learning from **AI** Feedback), where a capable AI model, guided by a written set of principles, provides some of the preference judgments, supplementing human reviewers and making feedback cheaper to collect at scale.
 
-They all share the same goal: using judgments about which responses are better to steer a model's behavior, at scale.
+**When a program can judge.** For maths and code, you don't need anyone's opinion: run the tests, or compare the final number. Training with such **verifiable rewards** is how many reasoning models (Week 6) are made, often with a method called **GRPO** (Group Relative Policy Optimization):
+
+1. The model writes several answers to the same question, for example eight.
+2. A checker scores each one: right or wrong.
+3. Answers that beat the **group's average** are reinforced, and the others are discouraged.
+
+No separate reward model is needed, which makes it simpler than classic RLHF. DeepSeek made it widely known with its R1 model. The weak point is the checker. If a test can be passed by cheating, the model will find out how. That's called **reward hacking**.
+
+The preference methods above all share the same goal: using judgments about which responses are better to steer a model's behavior, at scale.
 
 ---
 

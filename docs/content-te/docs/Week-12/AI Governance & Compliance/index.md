@@ -1,14 +1,14 @@
 ---
 title: "AI Governance & Compliance"
 description: "AI ని బాధ్యతగా, చట్టం లోపల ఉంచుదాం: responsible AI, EU AI Act, GDPR, model cards, explainability, audits, policies."
-weight: 113
+weight: 114
 toc: true
 telugu: true
 ---
 
 ## ముందు అసలు విషయం ఏంటో చూద్దాం {#the-big-picture-first}
 
-Week 12 మొదటి రెండు pages technical security గురించి: attacks, రక్షణలు, testing. ఈ వారం చివరి page ఒక పొర పైకి వెళ్తుంది, ఆ technical పని అంతటి మీద ఉండే **company rules, మంచి చెడు, చట్టం** దగ్గరికి.
+Week 12 మొదటి మూడు pages technical security గురించి: attacks, రక్షణలు, testing. ఈ వారం చివరి page ఒక పొర పైకి వెళ్తుంది, ఆ technical పని అంతటి మీద ఉండే **company rules, మంచి చెడు, చట్టం** దగ్గరికి.
 
 తేడా ఇలా చూడండి:
 
@@ -34,7 +34,7 @@ Week 12 మొదటి రెండు pages technical security గురిం
 | **Fairness** | ఏ గుంపు మనుషులకీ ఎప్పుడూ నష్టం చేయకపోవడం (Week 10 bias detection) | అదే అర్హత ఉన్నవాళ్లకి, ఆడ మగ తేడా లేకుండా loan model దాదాపు ఒకే శాతంలో ఒప్పుకుంటుంది |
 | **Transparency** | AI ఎలా, ఎందుకు నిర్ణయించిందో జనం తగినంత అర్థం చేసుకోగలగడం | Loan కాదన్నవాళ్లకి ముఖ్యమైన కారణాలు చెప్తారు |
 | **Accountability** | "తప్పైతే ఎవరు బాధ్యులు?" అనేదానికి స్పష్టమైన జవాబు | ప్రతి AI system కి పేరున్న ఓనర్ సంతకం చేస్తారు |
-| **Safety** | తప్పుగా వాడటం నుంచి, పొరపాటున హాని చేయడం నుంచి రక్షణ | ఈ వారం ముందు రెండు pages లోనిదంతా |
+| **Safety** | తప్పుగా వాడటం నుంచి, పొరపాటున హాని చేయడం నుంచి రక్షణ | ఈ వారం ముందు మూడు pages లోనిదంతా |
 
 నిజాయితీగా చెప్పాలంటే, company గోడ మీద మాటలుగా మిగిలిపోతే "responsible AI" ఖాళీగా, వినడానికి బాగుండే మాటే. ఈ page లోని మిగతా భాగం అందుకే: frameworks, చట్టాలు, model cards, audits, ఆ ఆలోచనని నిజమైన పనిగా మార్చే **పనికొచ్చే tools**.
 
@@ -181,7 +181,7 @@ GDPR, EU AI Act **కలిసి పనిచేసేలా** design చేశ
 
 - నిజమైన **performance**, చెప్పినదానితో (ఉదా. model card లో) సరిపోతుందా?
 - **అన్యాయమైన bias** కి (Week 10) ఆధారాలు ఉన్నాయా?
-- ఈ వారం మొదటి రెండు pages లోని **security రక్షణలు** నిజంగా ఉన్నాయా?
+- ఈ వారం మొదటి మూడు pages లోని **security రక్షణలు** నిజంగా ఉన్నాయా?
 - వర్తించే చట్టాలని **పాటిస్తోందా**?
 
 Audits release ముందు ఒక్కసారి కాదు, **తరచుగా** జరగాలి. ఎవరూ ఏమీ మార్చకపోయినా AI systems కాలంతో జారిపోవచ్చు: users తీరు మారుతుంది, data మారుతుంది, providers models update చేస్తారు.
@@ -228,7 +228,7 @@ Audits release ముందు ఒక్కసారి కాదు, **తర�
 
 ## 12. AI Security Best Practices {#12-ai-security-best-practices}
 
-Week 12 ముగించే ముందు, మూడు pages నుంచి వెంట తీసుకెళ్లాల్సిన ఆలోచనలు చిన్నగా:
+Week 12 ముగించే ముందు, నాలుగు pages నుంచి వెంట తీసుకెళ్లాల్సిన ఆలోచనలు చిన్నగా:
 
 - **Security ని మొదటి నుంచే కట్టండి**, చివర్లో కాదు (secure development lifecycle).
 - **Defense in depth వాడండి:** input checks, output checks, guardrails, మనుషుల review పొరలుగా.

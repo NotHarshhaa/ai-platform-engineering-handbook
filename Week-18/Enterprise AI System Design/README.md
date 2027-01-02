@@ -10,14 +10,15 @@ This page gives you one repeatable method and applies it to a single running exa
 
 > **Our example:** a company with 20,000 employees wants an internal assistant. It should answer questions from 50,000 documents, and later perform simple tasks such as booking leave.
 
-Week 18 has six pages:
+Week 18 has seven pages:
 
 1. **Enterprise AI System Design** (this page): the method, the sizing maths, and the main designs.
 2. **Enterprise AI Case Studies**: ten realistic situations, with decisions and mistakes.
 3. **Machine Learning System Design**: the same thinking for recommendations, fraud, and forecasting.
-4. **AI DevOps Engineer Interview Guide** and
-5. **ML & MLOps Engineer Interview Guide**: questions and projects for those roles.
-6. **Interview Preparation & Capstone**: explaining all of this clearly, and proving it with a project.
+4. **AI DevOps Engineer Interview Guide**,
+5. **ML & MLOps Engineer Interview Guide**, and
+6. **Agentic AI Engineer Interview Guide**: questions and projects for those roles.
+7. **Interview Preparation & Capstone**: explaining all of this clearly, and proving it with a project.
 
 > **How to practice:** before reading each section, take a blank page and sketch your own answer. Then compare.
 

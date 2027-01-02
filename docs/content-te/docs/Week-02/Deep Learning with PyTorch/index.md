@@ -35,7 +35,7 @@ pip install torch        # see pytorch.org for the right command for your GPU
 
 ఒక **neuron** రెండు చిన్న పనులు చేస్తుంది:
 
-1. Inputs ని weights తో గుణించి కూడుతుంది, దానికి ఒక **bias** (మొదట్లోనే ఉండే చిన్న number) కలుపుతుంది. ముందు page లో చూసిన dot product ఇదే.
+1. Inputs ని weights తో గుణించి కూడుతుంది, దానికి ఒక **bias** (మొదట్లోనే ఉండే చిన్న number) కలుపుతుంది. **Math & Machine Learning Foundations** page లో చూసిన dot product ఇదే.
 2. Result ని ఒక **activation function** గుండా పంపుతుంది.
 
 ```text
@@ -102,7 +102,7 @@ x = x.to(device)
 
 ## 3. Backpropagation & Autograd {#3-backpropagation--autograd}
 
-ముందు page లో రెండు weights కి gradient formulas మనమే రాసుకున్నాం. వందల కోట్ల weights కి ఎవరూ రాయలేరు.
+**Math & Machine Learning Foundations** page లో రెండు weights కి gradient formulas మనమే రాసుకున్నాం. వందల కోట్ల weights కి ఎవరూ రాయలేరు.
 
 **Backpropagation** దీనికి పరిష్కారం. Loss దగ్గర మొదలై, network లో **వెనక్కి** నడుస్తూ, ప్రతి weight వల్ల ఎంత తప్పు జరిగిందో లెక్కిస్తుంది (calculus లో chain rule వాడి). ఇదంతా PyTorch తనే చేస్తుంది. ఆ feature పేరు **autograd**:
 
@@ -272,4 +272,4 @@ LLM లో ఉండే ప్రతి ముక్కా ఇప్పుడు
 
 ముఖ్యంగా గుర్తుపెట్టుకోవాల్సింది: **Neural network అంటే సింపుల్ లెక్కలే, చాలా చాలా ఎక్కువసార్లు. Training అంటే ఒక loop: ఊహించు, కొలువు, తప్పు ఎక్కడో కనిపెట్టు, సరిచెయ్యి.**
 
-తర్వాత **Python for GenAI Applications** లో, models ని కట్టడం నుంచి models **తో** కట్టడానికి వెళ్దాం: APIs, LLM calls, structured outputs, embeddings, tests.
+తర్వాత **Natural Language Processing (NLP)** లో text తో పనిచేద్దాం: పదాలు లెక్కపెట్టడం నుంచి చిన్న transformer models దాకా, ఏది ఎప్పుడు చాలో చూద్దాం.

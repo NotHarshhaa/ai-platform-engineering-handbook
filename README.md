@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A free, step-by-step course that takes you from DevOps to production AI systems.</b><br>
-  18 weeks • 77 modules • 122 days
+  18 weeks • 82 modules • 127 days
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
   Finally, learn to run, secure and scale AI in real companies.
 </p>
 
-![AI Platform Engineering Handbook: free course, 18 weeks, 77 modules, 122 days](./docs/assets/images/banner.png)
+![AI Platform Engineering Handbook: free course, 18 weeks, 82 modules, 127 days](./docs/assets/images/banner.png)
 
 ---
 
@@ -54,7 +54,7 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 | 4 | Context windows & reasoning | [Context Engineering & Reasoning Models](./Week-06/Context%20Engineering%20%26%20Reasoning%20Models/README.md) |
 | 5 | Open models | [Open-Source Models with Hugging Face](./Week-06/Open-Source%20Models%20with%20Hugging%20Face/README.md) |
 | 6 | RAG | Week 7, including [Document Processing & Data Ingestion](./Week-07/Document%20Processing%20%26%20Data%20Ingestion/README.md) |
-| 7 | Agents, tools & MCP | Weeks 8–9, including [Agent Interoperability & Computer Use](./Week-09/Agent%20Interoperability%20%26%20Computer%20Use/README.md) |
+| 7 | Agents, tools & MCP | Weeks 8–9, including [Building an AI Agent Step by Step](./Week-08/Building%20an%20AI%20Agent%20Step%20by%20Step/README.md) and [Agent Interoperability & Computer Use](./Week-09/Agent%20Interoperability%20%26%20Computer%20Use/README.md) |
 | 8 | Evals, guardrails & LLMOps | Week 10, including [LLM & Agent Evaluation](./Week-10/LLM%20%26%20Agent%20Evaluation/README.md) |
 | 9 | Fine-tuning & distillation | Week 14, including [RAG vs Fine-Tuning & Knowledge Distillation](./Week-14/RAG%20vs%20Fine-Tuning%20%26%20Knowledge%20Distillation/README.md) |
 | 10 | Security, products & projects | Weeks 12 and 16 |
@@ -62,6 +62,55 @@ Is your goal to become an **AI Engineer** rather than a platform engineer? You d
 | 12 | Interviews & capstone | [Interview Preparation & Capstone](./Week-18/Interview%20Preparation%20%26%20Capstone/README.md) |
 
 💡 Add **Docker, Git and CI/CD** from Week 1 before you deploy your first project.
+
+---
+
+## 🤖 **Agentic AI Engineer Learning Path**
+
+Do you want to build AI that **does** things: uses tools, follows several steps, and finishes real tasks safely? Follow this order:
+
+| Step | Skill | Where to learn it |
+|---|---|---|
+| 1 | Python, async & APIs | Week 2, mainly [Advanced Python for AI](./Week-02/Advanced%20Python%20for%20AI/README.md) and [Python for GenAI Applications](./Week-02/Python%20for%20GenAI%20Applications/README.md) |
+| 2 | LLMs, prompting & context | Week 6, including [Context Engineering & Reasoning Models](./Week-06/Context%20Engineering%20%26%20Reasoning%20Models/README.md) |
+| 3 | RAG & agentic RAG | [RAG Foundations](./Week-07/RAG%20Foundations/README.md) and [Advanced RAG](./Week-07/Advanced%20RAG/README.md) |
+| 4 | How agents work | [AI Agent Fundamentals](./Week-08/AI%20Agent%20Fundamentals/README.md), [Agent Patterns](./Week-08/Agent%20Patterns/README.md) and [Agent Frameworks](./Week-08/Agent%20Frameworks/README.md) |
+| 5 | Build one yourself | [Building an AI Agent Step by Step](./Week-08/Building%20an%20AI%20Agent%20Step%20by%20Step/README.md) |
+| 6 | Tools, memory & MCP | [Tool Calling](./Week-09/Tool%20Calling/README.md), [Memory Systems](./Week-09/Memory%20Systems/README.md) and [Model Context Protocol (MCP)](./Week-09/Model%20Context%20Protocol%20%28MCP%29/README.md) |
+| 7 | A2A, computer use & harness | [Agent Interoperability & Computer Use](./Week-09/Agent%20Interoperability%20%26%20Computer%20Use/README.md) |
+| 8 | Evals, tracing & guardrails | Week 10, including [LLM & Agent Evaluation](./Week-10/LLM%20%26%20Agent%20Evaluation/README.md) |
+| 9 | Multi-agent & production systems | [Enterprise AI Agents & Multi-Agent Systems](./Week-11/Enterprise%20AI%20Agents%20%26%20Multi-Agent%20Systems/README.md) and [Production-Ready Agentic System Design](./Week-11/Production-Ready%20Agentic%20System%20Design/README.md) |
+| 10 | Agent security | [AI Security Fundamentals](./Week-12/AI%20Security%20Fundamentals/README.md) and [Securing AI Agents](./Week-12/Securing%20AI%20Agents/README.md) |
+| 11 | System design & case studies | [Enterprise AI System Design](./Week-18/Enterprise%20AI%20System%20Design/README.md) and [Enterprise AI Case Studies](./Week-18/Enterprise%20AI%20Case%20Studies/README.md) |
+| 12 | Interviews | [Agentic AI Engineer Interview Guide](./Week-18/Agentic%20AI%20Engineer%20Interview%20Guide/README.md) |
+
+💡 Build the agent from step 5 early, then improve it after every step: add memory, evals, and a security check.
+
+---
+
+## 🧪 **AI/ML Engineer Learning Path**
+
+Do you want to do **both**: train your own models and build with LLMs? Many companies call this role **AI/ML Engineer**. Follow this order:
+
+| Step | Skill | Where to learn it |
+|---|---|---|
+| 1 | Python, SQL & data | Week 2, including [SQL & Databases for AI](./Week-02/SQL%20%26%20Databases%20for%20AI/README.md) and [Python for Data & ML](./Week-02/Python%20for%20Data%20%26%20ML/README.md) |
+| 2 | Maths & ML foundations | [Math & Machine Learning Foundations](./Week-02/Math%20%26%20Machine%20Learning%20Foundations/README.md) |
+| 3 | Predicting from tables | [Applied Machine Learning](./Week-02/Applied%20Machine%20Learning/README.md) |
+| 4 | Clustering, PCA & anomalies | [Unsupervised Learning & Anomaly Detection](./Week-02/Unsupervised%20Learning%20%26%20Anomaly%20Detection/README.md) |
+| 5 | Deep learning | [Deep Learning with PyTorch](./Week-02/Deep%20Learning%20with%20PyTorch/README.md) |
+| 6 | Working with text | [Natural Language Processing (NLP)](./Week-02/Natural%20Language%20Processing%20%28NLP%29/README.md) |
+| 7 | Experiments, serving & monitoring | Week 3, mainly [ML Lifecycle & Experiment Tracking](./Week-03/ML%20Lifecycle%20%26%20Experiment%20Tracking/README.md) and [Model Packaging & Serving](./Week-03/Model%20Packaging%20%26%20Serving/README.md) |
+| 8 | LLMs, prompting & open models | Week 6, including [Open-Source Models with Hugging Face](./Week-06/Open-Source%20Models%20with%20Hugging%20Face/README.md) |
+| 9 | RAG & embeddings | Week 7 |
+| 10 | Evaluating LLMs | [LLM & Agent Evaluation](./Week-10/LLM%20%26%20Agent%20Evaluation/README.md) |
+| 11 | Fine-tuning, LoRA & distillation | Week 14, including [Parameter-Efficient Fine-Tuning (PEFT)](./Week-14/Parameter-Efficient%20Fine-Tuning%20%28PEFT%29/README.md) |
+| 12 | Images & audio | [Computer Vision & Image Models](./Week-15/Computer%20Vision%20%26%20Image%20Models/README.md) and [Audio & Video AI](./Week-15/Audio%20%26%20Video%20AI/README.md) |
+| 13 | GPUs & efficient serving | [GPU Computing Fundamentals](./Week-13/GPU%20Computing%20Fundamentals/README.md) and [Production AI Serving](./Week-13/Production%20AI%20Serving/README.md) |
+| 14 | System design | [Machine Learning System Design](./Week-18/Machine%20Learning%20System%20Design/README.md) and [Enterprise AI System Design](./Week-18/Enterprise%20AI%20System%20Design/README.md) |
+| 15 | Interviews | [ML & MLOps Engineer Interview Guide](./Week-18/ML%20%26%20MLOps%20Engineer%20Interview%20Guide/README.md) and [Interview Preparation & Capstone](./Week-18/Interview%20Preparation%20%26%20Capstone/README.md) |
+
+💡 Add **Git and Docker** from Week 1 before step 7. Short on time? Do steps 1–6, 8–11, and 15 first.
 
 ---
 
@@ -95,8 +144,8 @@ Do you want to **train models** and keep them working in production? Follow this
 |---|---|---|
 | 1 | Python, SQL & data | Week 2, including [SQL & Databases for AI](./Week-02/SQL%20%26%20Databases%20for%20AI/README.md) and [Python for Data & ML](./Week-02/Python%20for%20Data%20%26%20ML/README.md) |
 | 2 | Maths & ML foundations | [Math & Machine Learning Foundations](./Week-02/Math%20%26%20Machine%20Learning%20Foundations/README.md) |
-| 3 | Solving real ML problems | [Applied Machine Learning](./Week-02/Applied%20Machine%20Learning/README.md) |
-| 4 | Deep learning | [Deep Learning with PyTorch](./Week-02/Deep%20Learning%20with%20PyTorch/README.md) |
+| 3 | Solving real ML problems | [Applied Machine Learning](./Week-02/Applied%20Machine%20Learning/README.md) and [Unsupervised Learning & Anomaly Detection](./Week-02/Unsupervised%20Learning%20%26%20Anomaly%20Detection/README.md) |
+| 4 | Deep learning & text | [Deep Learning with PyTorch](./Week-02/Deep%20Learning%20with%20PyTorch/README.md) and [Natural Language Processing (NLP)](./Week-02/Natural%20Language%20Processing%20%28NLP%29/README.md) |
 | 5 | Git, Docker & Kubernetes | Week 1 |
 | 6 | Experiment tracking & model registry | [ML Lifecycle & Experiment Tracking](./Week-03/ML%20Lifecycle%20%26%20Experiment%20Tracking/README.md) |
 | 7 | Serving & CI/CD for ML | [Model Packaging & Serving](./Week-03/Model%20Packaging%20%26%20Serving/README.md) and [CI/CD for Machine Learning](./Week-03/CICD%20for%20Machine%20Learning/README.md) |
@@ -138,7 +187,7 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 2 – Python for AI & AI Engineering**
 
-![Week 2: Python for AI & AI Engineering, days 9–19, 8 modules](./docs/assets/images/weeks/week-02.png)
+![Week 2: Python for AI & AI Engineering, days 9–21, 10 modules](./docs/assets/images/weeks/week-02.png)
 
 <details>
 <summary><b>Open the Week 2 modules</b> (links and text version)</summary>
@@ -151,8 +200,10 @@ Do you want to **train models** and keep them working in production? Follow this
 | **14&#8209;15** | [Python for Data & ML](./Week-02/Python%20for%20Data%20%26%20ML/README.md) | NumPy Fundamentals • Arrays & Vectorization • Pandas DataFrames • Data Cleaning & Transformation • Scikit-learn Fundamentals • ML Data Pipelines • Model Training & Evaluation |
 | **16** | [Math & Machine Learning Foundations](./Week-02/Math%20%26%20Machine%20Learning%20Foundations/README.md) | Vectors, Matrices & the Dot Product • Probability & Softmax • Statistics & Confidence Intervals • Loss Functions • Gradient Descent • Supervised, Unsupervised & Reinforcement Learning • Core ML Algorithms • When Not to Use an LLM • Overfitting & the Bias–Variance Trade-off |
 | **17** | [Applied Machine Learning](./Week-02/Applied%20Machine%20Learning/README.md) | Problem Framing & Baselines • Gradient Boosting (XGBoost, LightGBM) • Feature Preparation & Pipelines • Imbalanced Data • Hyperparameter Tuning • Cost-Based Decision Thresholds • Probability Calibration • Time-Series Forecasting • Recommendation Systems • Data Leakage |
-| **18** | [Deep Learning with PyTorch](./Week-02/Deep%20Learning%20with%20PyTorch/README.md) | Neurons, Layers & Activation Functions • Tensors & GPU Devices • Backpropagation & Autograd • Building & Training a Neural Network • Optimizers & Training Tricks • Debugging Training Problems • CNNs, RNNs, Transformers & Diffusion • From Neural Networks to LLMs |
-| **19** | [Python for GenAI Applications](./Week-02/Python%20for%20GenAI%20Applications/README.md) | FastAPI • REST API Integration • JSON & API Handling • LLM API Integration • Structured Outputs • Embeddings & Vector Database Integration • Async LLM Applications • Testing with pytest |
+| **18** | [Unsupervised Learning & Anomaly Detection](./Week-02/Unsupervised%20Learning%20%26%20Anomaly%20Detection/README.md) | Clustering with k-means • Choosing the Number of Groups • DBSCAN & HDBSCAN • Clustering Text with Embeddings • PCA & Dimensionality Reduction • t-SNE & UMAP • Isolation Forests • Judging Results Without Labels |
+| **19** | [Deep Learning with PyTorch](./Week-02/Deep%20Learning%20with%20PyTorch/README.md) | Neurons, Layers & Activation Functions • Tensors & GPU Devices • Backpropagation & Autograd • Building & Training a Neural Network • Optimizers & Training Tricks • Debugging Training Problems • CNNs, RNNs, Transformers & Diffusion • From Neural Networks to LLMs |
+| **20** | [Natural Language Processing (NLP)](./Week-02/Natural%20Language%20Processing%20%28NLP%29/README.md) | NLP Tasks • TF-IDF & Word Vectors • Text Classification • Encoder vs Decoder Models • BERT Family • Named Entity Recognition • Confusion Matrix & Macro F1 • Small Model vs LLM |
+| **21** | [Python for GenAI Applications](./Week-02/Python%20for%20GenAI%20Applications/README.md) | FastAPI • REST API Integration • JSON & API Handling • LLM API Integration • Structured Outputs • Embeddings & Vector Database Integration • Async LLM Applications • Testing with pytest |
 
 </details>
 
@@ -161,18 +212,18 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 3 – MLOps Engineering**
 
-![Week 3: MLOps Engineering, days 20–27, 5 modules](./docs/assets/images/weeks/week-03.png)
+![Week 3: MLOps Engineering, days 22–29, 5 modules](./docs/assets/images/weeks/week-03.png)
 
 <details>
 <summary><b>Open the Week 3 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **20&#8209;21** | [ML Lifecycle & Experiment Tracking](./Week-03/ML%20Lifecycle%20%26%20Experiment%20Tracking/README.md) | Machine Learning Lifecycle Overview • Problem Framing & Business Understanding • Data Collection & Data Versioning • Data Preprocessing Pipelines • Feature Engineering Fundamentals • Training & Validation Strategies • Model Evaluation Metrics • Overfitting & Underfitting Concepts • Experiment Tracking Concepts • Reproducibility in ML • Model Artifact Management • ML Metadata Management • MLflow Tracking & Registry • DVC for Data Version Control • Model Versioning Strategies |
-| **22&#8209;23** | [Model Packaging & Serving](./Week-03/Model%20Packaging%20%26%20Serving/README.md) | Model Serialization Techniques • Model Packaging Strategies • REST API for ML Inference • Batch vs Real-Time Inference • Synchronous vs Asynchronous Serving • FastAPI for Model Serving • BentoML Fundamentals • Model Registry Concepts • Containerizing ML Models • Health & Readiness Endpoints for Models • Versioned Model Deployment • API Performance Optimization • GPU vs CPU Serving Considerations • Scaling ML Inference Services |
-| **24&#8209;25** | [CI/CD for Machine Learning](./Week-03/CICD%20for%20Machine%20Learning/README.md) | ML Pipeline Architecture • Training Pipeline Automation • Continuous Training (CT) • Continuous Integration for ML • Continuous Deployment for ML Models • Model Testing Strategies • Data Validation in Pipelines • Automated Model Evaluation • Model Promotion Strategies (Staging → Production) • Feature Pipeline Automation • Trigger-Based Retraining • Model Drift Detection Concepts • Automated Model Rollbacks • GitOps for ML Deployments |
-| **26** | [Data Engineering & Orchestration for ML](./Week-03/Data%20Engineering%20%26%20Orchestration%20for%20ML/README.md) | Warehouses, Lakes & Lakehouses • Parquet, Iceberg & Delta Lake • Bronze, Silver & Gold Layers • Data Contracts & Lineage • Spark & dbt • Streaming with Kafka • Workflow Orchestration with Airflow • Idempotent Pipelines & Backfills • Point-in-Time Correct Features |
-| **27** | [Data Validation & Monitoring](./Week-03/Data%20Validation%20%26%20Monitoring/README.md) | Data Quality Validation Concepts • Schema Validation • Data Drift Detection • Concept Drift Fundamentals • Great Expectations Framework • Feature Store Fundamentals • Online vs Offline Feature Stores • Monitoring Model Performance in Production • Logging ML Predictions • Model Explainability Basics • Responsible AI Concepts • Alerting on ML Degradation • Feedback Loops in ML Systems |
+| **22&#8209;23** | [ML Lifecycle & Experiment Tracking](./Week-03/ML%20Lifecycle%20%26%20Experiment%20Tracking/README.md) | Machine Learning Lifecycle Overview • Problem Framing & Business Understanding • Data Collection & Data Versioning • Data Preprocessing Pipelines • Feature Engineering Fundamentals • Training & Validation Strategies • Model Evaluation Metrics • Overfitting & Underfitting Concepts • Experiment Tracking Concepts • Reproducibility in ML • Model Artifact Management • ML Metadata Management • MLflow Tracking & Registry • DVC for Data Version Control • Model Versioning Strategies |
+| **24&#8209;25** | [Model Packaging & Serving](./Week-03/Model%20Packaging%20%26%20Serving/README.md) | Model Serialization Techniques • Model Packaging Strategies • REST API for ML Inference • Batch vs Real-Time Inference • Synchronous vs Asynchronous Serving • FastAPI for Model Serving • BentoML Fundamentals • Model Registry Concepts • Containerizing ML Models • Health & Readiness Endpoints for Models • Versioned Model Deployment • API Performance Optimization • GPU vs CPU Serving Considerations • Scaling ML Inference Services |
+| **26&#8209;27** | [CI/CD for Machine Learning](./Week-03/CICD%20for%20Machine%20Learning/README.md) | ML Pipeline Architecture • Training Pipeline Automation • Continuous Training (CT) • Continuous Integration for ML • Continuous Deployment for ML Models • Model Testing Strategies • Data Validation in Pipelines • Automated Model Evaluation • Model Promotion Strategies (Staging → Production) • Feature Pipeline Automation • Trigger-Based Retraining • Model Drift Detection Concepts • Automated Model Rollbacks • GitOps for ML Deployments |
+| **28** | [Data Engineering & Orchestration for ML](./Week-03/Data%20Engineering%20%26%20Orchestration%20for%20ML/README.md) | Warehouses, Lakes & Lakehouses • Parquet, Iceberg & Delta Lake • Bronze, Silver & Gold Layers • Data Contracts & Lineage • Spark & dbt • Streaming with Kafka • Workflow Orchestration with Airflow • Idempotent Pipelines & Backfills • Point-in-Time Correct Features |
+| **29** | [Data Validation & Monitoring](./Week-03/Data%20Validation%20%26%20Monitoring/README.md) | Data Quality Validation Concepts • Schema Validation • Data Drift Detection • Concept Drift Fundamentals • Great Expectations Framework • Feature Store Fundamentals • Online vs Offline Feature Stores • Monitoring Model Performance in Production • Logging ML Predictions • Model Explainability Basics • Responsible AI Concepts • Alerting on ML Degradation • Feedback Loops in ML Systems |
 
 </details>
 
@@ -181,17 +232,17 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 4 – Platform Engineering**
 
-![Week 4: Platform Engineering, days 28–34, 4 modules](./docs/assets/images/weeks/week-04.png)
+![Week 4: Platform Engineering, days 30–36, 4 modules](./docs/assets/images/weeks/week-04.png)
 
 <details>
 <summary><b>Open the Week 4 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **28** | [Cloud Platforms for AI](./Week-04/Cloud%20Platforms%20for%20AI/README.md) | AWS, Azure & Google Cloud Compared • Regions, Zones & GPU Quotas • IAM & Workload Identity • VPCs & Private Endpoints • Storage for AI • Compute Options & Spot • Managed AI Services (Bedrock, Microsoft Foundry, Google Agent Platform) • Managed vs Self-Hosted • Cloud Reference Architecture |
-| **29&#8209;30** | [Infrastructure as Code (Terraform Advanced)](./Week-04/Infrastructure%20as%20Code%20%28Terraform%20Advanced%29/README.md) | Infrastructure as Code Principles • Declarative vs Imperative Infrastructure • Terraform Architecture Overview • Providers & Resources • Terraform State Management • Remote Backends & State Locking • Terraform Modules & Reusability • Variable & Output Management • Workspaces for Environment Isolation • Dependency Management in Terraform • DRY Infrastructure Patterns • Provisioners & When to Avoid Them • Terraform Plan & Apply Workflow • Infrastructure Versioning Strategy • Managing Multi-Environment Infrastructure • Terraform Security Best Practices |
-| **31&#8209;32** | [GitOps & Continuous Delivery](./Week-04/GitOps%20%26%20Continuous%20Delivery/README.md) | GitOps Principles • Declarative Infrastructure & Deployments • ArgoCD Architecture • Helm Chart Fundamentals • Helm Templating & Values Management • Kustomize Basics • Application Deployment via GitOps • Automated Sync & Self-Healing • GitOps Repository Structure Design • Environment Promotion Strategy • Drift Detection & Reconciliation • Secret Management in GitOps • Rollback Strategies in GitOps • Multi-Cluster Deployment Patterns • Observability in GitOps Workflows |
-| **33&#8209;34** | [Internal Developer Platform (IDP)](./Week-04/Internal%20Developer%20Platform%20%28IDP%29/README.md) | Platform Engineering Fundamentals • DevOps vs Platform Engineering • Internal Developer Platform (IDP) Concepts • Golden Path Strategy • Self-Service Infrastructure • Developer Experience (DevEx) Principles • Backstage Architecture Overview • Service Templates & Scaffolding • CI/CD Template Automation • Infrastructure Template Automation • Kubernetes Resource Templates • Policy as Code Concepts • Standardization & Governance • Platform API Design Concepts • Scaling Engineering Teams with IDP • Measuring Platform Success Metrics |
+| **30** | [Cloud Platforms for AI](./Week-04/Cloud%20Platforms%20for%20AI/README.md) | AWS, Azure & Google Cloud Compared • Regions, Zones & GPU Quotas • IAM & Workload Identity • VPCs & Private Endpoints • Storage for AI • Compute Options & Spot • Managed AI Services (Bedrock, Microsoft Foundry, Google Agent Platform) • Managed vs Self-Hosted • Cloud Reference Architecture |
+| **31&#8209;32** | [Infrastructure as Code (Terraform Advanced)](./Week-04/Infrastructure%20as%20Code%20%28Terraform%20Advanced%29/README.md) | Infrastructure as Code Principles • Declarative vs Imperative Infrastructure • Terraform Architecture Overview • Providers & Resources • Terraform State Management • Remote Backends & State Locking • Terraform Modules & Reusability • Variable & Output Management • Workspaces for Environment Isolation • Dependency Management in Terraform • DRY Infrastructure Patterns • Provisioners & When to Avoid Them • Terraform Plan & Apply Workflow • Infrastructure Versioning Strategy • Managing Multi-Environment Infrastructure • Terraform Security Best Practices |
+| **33&#8209;34** | [GitOps & Continuous Delivery](./Week-04/GitOps%20%26%20Continuous%20Delivery/README.md) | GitOps Principles • Declarative Infrastructure & Deployments • ArgoCD Architecture • Helm Chart Fundamentals • Helm Templating & Values Management • Kustomize Basics • Application Deployment via GitOps • Automated Sync & Self-Healing • GitOps Repository Structure Design • Environment Promotion Strategy • Drift Detection & Reconciliation • Secret Management in GitOps • Rollback Strategies in GitOps • Multi-Cluster Deployment Patterns • Observability in GitOps Workflows |
+| **35&#8209;36** | [Internal Developer Platform (IDP)](./Week-04/Internal%20Developer%20Platform%20%28IDP%29/README.md) | Platform Engineering Fundamentals • DevOps vs Platform Engineering • Internal Developer Platform (IDP) Concepts • Golden Path Strategy • Self-Service Infrastructure • Developer Experience (DevEx) Principles • Backstage Architecture Overview • Service Templates & Scaffolding • CI/CD Template Automation • Infrastructure Template Automation • Kubernetes Resource Templates • Policy as Code Concepts • Standardization & Governance • Platform API Design Concepts • Scaling Engineering Teams with IDP • Measuring Platform Success Metrics |
 
 </details>
 
@@ -200,19 +251,19 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 5 – AI Platform Integration & Production Architecture**
 
-![Week 5: AI Platform Integration & Production Architecture, days 35–44, 4 modules](./docs/assets/images/weeks/week-05.png)
+![Week 5: AI Platform Integration & Production Architecture, days 37–46, 4 modules](./docs/assets/images/weeks/week-05.png)
 
 <details>
 <summary><b>Open the Week 5 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **35&#8209;37** | [End-to-End AI Platform Architecture](./Week-05/End-to-End%20AI%20Platform%20Architecture/README.md) | Cloud-Native AI System Architecture • Microservices Architecture for ML Systems • ML Training → Validation → Deployment Flow • Event-Driven Architecture for ML Pipelines • API Gateway & Traffic Management • Service Mesh Fundamentals • Scalable Inference Architecture • Batch vs Real-Time ML Architecture • Model Registry Integration Patterns • Data Pipeline Integration • CI/CD + MLOps Integration Architecture • GitOps-Driven ML Deployments • Infrastructure + Application Layer Integration • Multi-Environment Architecture Design • High Availability & Fault Tolerance Design • Performance Optimization Strategies |
-| **38&#8209;39** | [Advanced Deployment Strategies](./Week-05/Advanced%20Deployment%20Strategies/README.md) | Blue-Green Deployment Strategy • Canary Deployment Strategy • Progressive Delivery Concepts • Traffic Splitting Techniques • Feature Flags for ML Systems • Model A/B Testing Strategy • Shadow Deployment • Automated Rollback Mechanisms • Zero-Downtime Deployment Design • Scaling Strategies (Horizontal & Vertical) • Load Testing Concepts • Chaos Engineering Basics • Deployment Observability |
-| **40&#8209;41** | [Security & Governance](./Week-05/Security%20%26%20Governance/README.md) | DevSecOps Principles • Secure CI/CD Pipelines • Container Security Hardening • Kubernetes Security Best Practices • RBAC Design Patterns • Network Policies • Secret Management Strategies • Vault Concepts • Policy as Code (OPA Concepts) • Image Scanning & Vulnerability Management • Supply Chain Security • SBOM in Production Systems • Compliance & Audit Logging • Access Control & Identity Management • Zero Trust Architecture Concepts |
-| **42** | Documentation & Architecture Design | Technical Documentation Standards • Architecture Decision Records (ADR) • System Design Diagrams • CI/CD Flow Documentation • ML Pipeline Documentation • Infrastructure Architecture Diagrams • Deployment Flow Diagrams • Security Architecture Documentation • Monitoring & Alerting Documentation • API Documentation Standards • README Structure for Engineering Projects • Operational Runbooks |
-| **43** | [Career Positioning & Branding](./Week-05/Career%20Positioning%20%26%20Branding/README.md) | Resume Structuring for AI Infrastructure Roles • Highlighting DevOps + MLOps Experience • Positioning as Platform Engineer • Showcasing Architecture Projects • Writing Technical Project Summaries • Building a Strong GitHub Portfolio • LinkedIn Optimization Strategy • Preparing Impact-Based Project Descriptions • Salary Negotiation Preparation |
-| **44** | Interview Preparation & System Design | DevOps Scenario-Based Questions • MLOps Architecture Interview Questions • Platform Engineering Case Studies • Kubernetes Deep-Dive Questions • CI/CD Troubleshooting Scenarios • ML Production Failure Scenarios • System Design for Scalable ML Platform • Designing Multi-Tenant Platform Systems • Incident Response Scenarios • Trade-Off Analysis in Architecture • Performance Bottleneck Debugging • Mock Interview Simulation Topics |
+| **37&#8209;39** | [End-to-End AI Platform Architecture](./Week-05/End-to-End%20AI%20Platform%20Architecture/README.md) | Cloud-Native AI System Architecture • Microservices Architecture for ML Systems • ML Training → Validation → Deployment Flow • Event-Driven Architecture for ML Pipelines • API Gateway & Traffic Management • Service Mesh Fundamentals • Scalable Inference Architecture • Batch vs Real-Time ML Architecture • Model Registry Integration Patterns • Data Pipeline Integration • CI/CD + MLOps Integration Architecture • GitOps-Driven ML Deployments • Infrastructure + Application Layer Integration • Multi-Environment Architecture Design • High Availability & Fault Tolerance Design • Performance Optimization Strategies |
+| **40&#8209;41** | [Advanced Deployment Strategies](./Week-05/Advanced%20Deployment%20Strategies/README.md) | Blue-Green Deployment Strategy • Canary Deployment Strategy • Progressive Delivery Concepts • Traffic Splitting Techniques • Feature Flags for ML Systems • Model A/B Testing Strategy • Shadow Deployment • Automated Rollback Mechanisms • Zero-Downtime Deployment Design • Scaling Strategies (Horizontal & Vertical) • Load Testing Concepts • Chaos Engineering Basics • Deployment Observability |
+| **42&#8209;43** | [Security & Governance](./Week-05/Security%20%26%20Governance/README.md) | DevSecOps Principles • Secure CI/CD Pipelines • Container Security Hardening • Kubernetes Security Best Practices • RBAC Design Patterns • Network Policies • Secret Management Strategies • Vault Concepts • Policy as Code (OPA Concepts) • Image Scanning & Vulnerability Management • Supply Chain Security • SBOM in Production Systems • Compliance & Audit Logging • Access Control & Identity Management • Zero Trust Architecture Concepts |
+| **44** | Documentation & Architecture Design | Technical Documentation Standards • Architecture Decision Records (ADR) • System Design Diagrams • CI/CD Flow Documentation • ML Pipeline Documentation • Infrastructure Architecture Diagrams • Deployment Flow Diagrams • Security Architecture Documentation • Monitoring & Alerting Documentation • API Documentation Standards • README Structure for Engineering Projects • Operational Runbooks |
+| **45** | [Career Positioning & Branding](./Week-05/Career%20Positioning%20%26%20Branding/README.md) | Resume Structuring for AI Infrastructure Roles • Highlighting DevOps + MLOps Experience • Positioning as Platform Engineer • Showcasing Architecture Projects • Writing Technical Project Summaries • Building a Strong GitHub Portfolio • LinkedIn Optimization Strategy • Preparing Impact-Based Project Descriptions • Salary Negotiation Preparation |
+| **46** | Interview Preparation & System Design | DevOps Scenario-Based Questions • MLOps Architecture Interview Questions • Platform Engineering Case Studies • Kubernetes Deep-Dive Questions • CI/CD Troubleshooting Scenarios • ML Production Failure Scenarios • System Design for Scalable ML Platform • Designing Multi-Tenant Platform Systems • Incident Response Scenarios • Trade-Off Analysis in Architecture • Performance Bottleneck Debugging • Mock Interview Simulation Topics |
 
 </details>
 
@@ -221,18 +272,18 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 6 – Generative AI Fundamentals**
 
-![Week 6: Generative AI Fundamentals, days 45–51, 5 modules](./docs/assets/images/weeks/week-06.png)
+![Week 6: Generative AI Fundamentals, days 47–53, 5 modules](./docs/assets/images/weeks/week-06.png)
 
 <details>
 <summary><b>Open the Week 6 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **45&#8209;46** | [Foundations of Generative AI](./Week-06/Foundations%20of%20Generative%20AI/README.md) | Evolution of AI → ML → Deep Learning → Generative AI • Transformer Architecture • Attention Mechanism • Tokens & Tokenization • Embeddings • Positional Encoding • Context Windows • Prompt Completion • Text Generation Process • Temperature • Top-k Sampling • Top-p Sampling • Hallucinations • Inference vs Training • Foundation Models • Open-source vs Closed-source Models |
-| **47&#8209;48** | [Prompt Engineering](./Week-06/Prompt%20Engineering/README.md) | Prompt Engineering Fundamentals • Zero-shot Prompting • One-shot Prompting • Few-shot Prompting • Chain of Thought • Self Consistency • Tree of Thoughts • ReAct Prompting • Structured Outputs • JSON Mode • Function Calling • Prompt Templates • Prompt Chaining • Prompt Evaluation • Prompt Security • Prompt Injection • Jailbreak Prevention |
-| **49** | [LLM APIs](./Week-06/LLM%20APIs/README.md) | OpenAI APIs • Anthropic APIs • Gemini APIs • Azure OpenAI • Ollama • vLLM • OpenRouter • Token Usage • Streaming Responses • Rate Limits • API Cost Optimization • Model Selection Strategies |
-| **50** | [Context Engineering & Reasoning Models](./Week-06/Context%20Engineering%20%26%20Reasoning%20Models/README.md) | Prompt vs Context Engineering • Context Rot & Lost in the Middle • Context Window Optimization • Token Budgets • Compaction & Summarization • Context Ordering & Prompt Caching • Reasoning Models • Reasoning Effort & Cost Control • Routing by Difficulty |
-| **51** | [Open-Source Models with Hugging Face](./Week-06/Open-Source%20Models%20with%20Hugging%20Face/README.md) | Hugging Face Hub • Model Cards & Licenses • Transformers Pipelines • Tokenizers & Chat Templates • Memory Estimation & Quantization • Open Embedding Models • Datasets • Choosing a Model with Benchmarks • Demos with Gradio & Spaces |
+| **47&#8209;48** | [Foundations of Generative AI](./Week-06/Foundations%20of%20Generative%20AI/README.md) | Evolution of AI → ML → Deep Learning → Generative AI • Transformer Architecture • Attention Mechanism • Tokens & Tokenization • Embeddings • Positional Encoding • Context Windows • Prompt Completion • Text Generation Process • Temperature • Top-k Sampling • Top-p Sampling • Hallucinations • Inference vs Training • Foundation Models • Open-source vs Closed-source Models |
+| **49&#8209;50** | [Prompt Engineering](./Week-06/Prompt%20Engineering/README.md) | Prompt Engineering Fundamentals • Zero-shot Prompting • One-shot Prompting • Few-shot Prompting • Chain of Thought • Self Consistency • Tree of Thoughts • ReAct Prompting • Structured Outputs • JSON Mode • Function Calling • Prompt Templates • Prompt Chaining • Prompt Evaluation • Prompt Security • Prompt Injection • Jailbreak Prevention |
+| **51** | [LLM APIs](./Week-06/LLM%20APIs/README.md) | OpenAI APIs • Anthropic APIs • Gemini APIs • Azure OpenAI • Ollama • vLLM • OpenRouter • Token Usage • Streaming Responses • Rate Limits • API Cost Optimization • Model Selection Strategies |
+| **52** | [Context Engineering & Reasoning Models](./Week-06/Context%20Engineering%20%26%20Reasoning%20Models/README.md) | Prompt vs Context Engineering • Context Rot & Lost in the Middle • Context Window Optimization • Token Budgets • Compaction & Summarization • Context Ordering & Prompt Caching • Reasoning Models • Reasoning Effort & Cost Control • Routing by Difficulty |
+| **53** | [Open-Source Models with Hugging Face](./Week-06/Open-Source%20Models%20with%20Hugging%20Face/README.md) | Hugging Face Hub • Model Cards & Licenses • Transformers Pipelines • Tokenizers & Chat Templates • Memory Estimation & Quantization • Open Embedding Models • Datasets • Choosing a Model with Benchmarks • Demos with Gradio & Spaces |
 
 </details>
 
@@ -241,17 +292,17 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 7 – Retrieval Augmented Generation (RAG)**
 
-![Week 7: Retrieval Augmented Generation (RAG), days 52–57, 4 modules](./docs/assets/images/weeks/week-07.png)
+![Week 7: Retrieval Augmented Generation (RAG), days 54–59, 4 modules](./docs/assets/images/weeks/week-07.png)
 
 <details>
 <summary><b>Open the Week 7 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **52&#8209;53** | [RAG Foundations](./Week-07/RAG%20Foundations/README.md) | What is RAG • Why RAG Exists • Vector Embeddings • Embedding Models • Semantic Search • Similarity Search • Chunking Strategies • Metadata Filtering • Hybrid Search • Sparse vs Dense Retrieval • Context Assembly • Grounding AI Responses |
-| **54&#8209;55** | [Vector Databases](./Week-07/Vector%20Databases/README.md) | Vector Database Architecture • Pinecone • Qdrant • ChromaDB • Weaviate • Milvus • FAISS • Index Types • ANN Search • Collection Design • Vector Storage Optimization |
-| **56** | [Advanced RAG](./Week-07/Advanced%20RAG/README.md) | Multi-document RAG • Parent-Child Retrieval • Recursive Retrieval • Query Transformation • Re-ranking • Context Compression • Citation Generation • Multi-modal RAG • Graph RAG • Agentic RAG • RAG Evaluation • Types of RAG Compared (Naive, Advanced, Corrective, Self-RAG) |
-| **57** | [Document Processing & Data Ingestion](./Week-07/Document%20Processing%20%26%20Data%20Ingestion/README.md) | PDF & Document Parsing • OCR & Layout-Aware Extraction • Text Cleaning & Deduplication • Structure-Aware Chunking • Contextual Retrieval • Metadata & Document Permissions • When to Use SQL Instead of RAG • Incremental Sync & Deletion • Ingestion Quality Checks |
+| **54&#8209;55** | [RAG Foundations](./Week-07/RAG%20Foundations/README.md) | What is RAG • Why RAG Exists • Vector Embeddings • Embedding Models • Semantic Search • Similarity Search • Chunking Strategies • Metadata Filtering • Hybrid Search • Sparse vs Dense Retrieval • Context Assembly • Grounding AI Responses |
+| **56&#8209;57** | [Vector Databases](./Week-07/Vector%20Databases/README.md) | Vector Database Architecture • Pinecone • Qdrant • ChromaDB • Weaviate • Milvus • FAISS • Index Types • ANN Search • Collection Design • Vector Storage Optimization |
+| **58** | [Advanced RAG](./Week-07/Advanced%20RAG/README.md) | Multi-document RAG • Parent-Child Retrieval • Recursive Retrieval • Query Transformation • Re-ranking • Context Compression • Citation Generation • Multi-modal RAG • Graph RAG • Agentic RAG • RAG Evaluation • Types of RAG Compared (Naive, Advanced, Corrective, Self-RAG) |
+| **59** | [Document Processing & Data Ingestion](./Week-07/Document%20Processing%20%26%20Data%20Ingestion/README.md) | PDF & Document Parsing • OCR & Layout-Aware Extraction • Text Cleaning & Deduplication • Structure-Aware Chunking • Contextual Retrieval • Metadata & Document Permissions • When to Use SQL Instead of RAG • Incremental Sync & Deletion • Ingestion Quality Checks |
 
 </details>
 
@@ -260,16 +311,17 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 8 – AI Agents & Agentic AI**
 
-![Week 8: AI Agents & Agentic AI, days 58–62, 3 modules](./docs/assets/images/weeks/week-08.png)
+![Week 8: AI Agents & Agentic AI, days 60–65, 4 modules](./docs/assets/images/weeks/week-08.png)
 
 <details>
 <summary><b>Open the Week 8 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **58&#8209;59** | [AI Agent Fundamentals](./Week-08/AI%20Agent%20Fundamentals/README.md) | What is an AI Agent • AI Agent Architecture • Agent Loop • Perception • Reasoning • Planning • Acting • Reflection • Memory • Environment • Agent Lifecycle • Single Agent Systems • Multi-Agent Systems |
-| **60&#8209;61** | [Agent Frameworks](./Week-08/Agent%20Frameworks/README.md) | LangChain • LangGraph • AutoGen • CrewAI • OpenAI Agents SDK • Google ADK • Semantic Kernel • PydanticAI • SmolAgents • Agno • DSPy • Mastra • Atomic Agents |
-| **62** | [Agent Patterns](./Week-08/Agent%20Patterns/README.md) | ReAct Pattern • Planner Pattern • Executor Pattern • Router Pattern • Supervisor Pattern • Reflection Pattern • Debate Pattern • Human-in-the-Loop • Swarm Agents • Hierarchical Agents • Event-driven Agents • Agentic Workflows vs Agents |
+| **60&#8209;61** | [AI Agent Fundamentals](./Week-08/AI%20Agent%20Fundamentals/README.md) | What is an AI Agent • AI Agent Architecture • Agent Loop • Perception • Reasoning • Planning • Acting • Reflection • Memory • Environment • Agent Lifecycle • Single Agent Systems • Multi-Agent Systems |
+| **62&#8209;63** | [Agent Frameworks](./Week-08/Agent%20Frameworks/README.md) | LangChain • LangGraph • AutoGen • CrewAI • OpenAI Agents SDK • Google ADK • Semantic Kernel • PydanticAI • SmolAgents • Agno • DSPy • Mastra • Atomic Agents |
+| **64** | [Agent Patterns](./Week-08/Agent%20Patterns/README.md) | ReAct Pattern • Planner Pattern • Executor Pattern • Router Pattern • Supervisor Pattern • Reflection Pattern • Debate Pattern • Human-in-the-Loop • Swarm Agents • Hierarchical Agents • Event-driven Agents • Agentic Workflows vs Agents |
+| **65** | [Building an AI Agent Step by Step](./Week-08/Building%20an%20AI%20Agent%20Step%20by%20Step/README.md) | Writing Tools • Tool Descriptions • The Agent Loop in Plain Python • Testing with a Scripted Model • Connecting a Real Model • LangGraph State, Nodes & Edges • Checkpoints • Human Approval with Interrupts |
 
 </details>
 
@@ -278,17 +330,17 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 9 – Agent Memory, Tools & MCP**
 
-![Week 9: Agent Memory, Tools & MCP, days 63–68, 4 modules](./docs/assets/images/weeks/week-09.png)
+![Week 9: Agent Memory, Tools & MCP, days 66–71, 4 modules](./docs/assets/images/weeks/week-09.png)
 
 <details>
 <summary><b>Open the Week 9 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **63&#8209;64** | [Memory Systems](./Week-09/Memory%20Systems/README.md) | Short-term Memory • Long-term Memory • Episodic Memory • Semantic Memory • Conversation Memory • Knowledge Memory • Vector Memory • Memory Compression • Memory Retrieval • Memory Persistence |
-| **65&#8209;66** | [Tool Calling](./Week-09/Tool%20Calling/README.md) | Function Calling • Tool Selection • Structured Outputs • API Integration • REST Tools • Database Tools • Search Tools • Browser Tools • File System Tools • Code Execution • Error Recovery • Retry Strategies |
-| **67** | [Model Context Protocol (MCP)](./Week-09/Model%20Context%20Protocol%20%28MCP%29/README.md) | MCP Fundamentals • MCP Architecture • MCP Client • MCP Server • MCP Resources • MCP Prompts • MCP Tools • Transport Layer • stdio Transport • SSE Transport • Authentication • Security • Enterprise MCP Design |
-| **68** | [Agent Interoperability & Computer Use](./Week-09/Agent%20Interoperability%20%26%20Computer%20Use/README.md) | API vs Function Calling vs MCP vs Agents • Agent2Agent Protocol (A2A) • Trust Between Agents • Computer Use & Browser Agents • Agent Skills • Agent Harness Engineering • Durable Execution & Verification |
+| **66&#8209;67** | [Memory Systems](./Week-09/Memory%20Systems/README.md) | Short-term Memory • Long-term Memory • Episodic Memory • Semantic Memory • Conversation Memory • Knowledge Memory • Vector Memory • Memory Compression • Memory Retrieval • Memory Persistence |
+| **68&#8209;69** | [Tool Calling](./Week-09/Tool%20Calling/README.md) | Function Calling • Tool Selection • Structured Outputs • API Integration • REST Tools • Database Tools • Search Tools • Browser Tools • File System Tools • Code Execution • Error Recovery • Retry Strategies |
+| **70** | [Model Context Protocol (MCP)](./Week-09/Model%20Context%20Protocol%20%28MCP%29/README.md) | MCP Fundamentals • MCP Architecture • MCP Client • MCP Server • MCP Resources • MCP Prompts • MCP Tools • Transport Layer • stdio Transport • SSE Transport • Authentication • Security • Enterprise MCP Design |
+| **71** | [Agent Interoperability & Computer Use](./Week-09/Agent%20Interoperability%20%26%20Computer%20Use/README.md) | API vs Function Calling vs MCP vs Agents • Agent2Agent Protocol (A2A) • Trust Between Agents • Computer Use & Browser Agents • Agent Skills • Agent Harness Engineering • Durable Execution & Verification |
 
 </details>
 
@@ -297,17 +349,17 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 10 – AI Engineering & LLMOps**
 
-![Week 10: AI Engineering & LLMOps, days 69–74, 4 modules](./docs/assets/images/weeks/week-10.png)
+![Week 10: AI Engineering & LLMOps, days 72–77, 4 modules](./docs/assets/images/weeks/week-10.png)
 
 <details>
 <summary><b>Open the Week 10 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **69&#8209;70** | [LLMOps Foundations & AI Delivery](./Week-10/LLMOps%20Foundations%20%26%20AI%20Delivery/README.md) | LLMOps Fundamentals • Prompt Versioning • Model Registry • AI CI/CD • Prompt Testing • Regression Testing • AI Evaluation • Prompt Optimization • Cost Optimization • Latency Optimization |
-| **71&#8209;72** | [AI Observability & Production Monitoring](./Week-10/AI%20Observability%20%26%20Production%20Monitoring/README.md) | AI Observability • LangSmith • LangFuse • Phoenix • Weights & Biases • MLflow for LLMs • OpenTelemetry for AI • AI Tracing • AI Metrics • Failure Analysis • Production Monitoring |
-| **73** | [AI Safety, Guardrails & Governance](./Week-10/AI%20Safety%2C%20Guardrails%20%26%20Governance/README.md) | AI Guardrails • Toxicity Detection • PII Detection • Content Moderation • Hallucination Detection • Groundedness Evaluation • Bias Detection • AI Governance • AI Compliance |
-| **74** | [LLM & Agent Evaluation](./Week-10/LLM%20%26%20Agent%20Evaluation/README.md) | Error Analysis • Golden Datasets & Synthetic Data • Code-Based Graders • LLM-as-a-Judge & Judge Bias • RAG Evaluation • Agent & Trajectory Evaluation • Comparing Versions Fairly • Evals in CI/CD • Offline vs Online Evaluation |
+| **72&#8209;73** | [LLMOps Foundations & AI Delivery](./Week-10/LLMOps%20Foundations%20%26%20AI%20Delivery/README.md) | LLMOps Fundamentals • Prompt Versioning • Model Registry • AI CI/CD • Prompt Testing • Regression Testing • AI Evaluation • Prompt Optimization • Cost Optimization • Latency Optimization |
+| **74&#8209;75** | [AI Observability & Production Monitoring](./Week-10/AI%20Observability%20%26%20Production%20Monitoring/README.md) | AI Observability • LangSmith • LangFuse • Phoenix • Weights & Biases • MLflow for LLMs • OpenTelemetry for AI • AI Tracing • AI Metrics • Failure Analysis • Production Monitoring |
+| **76** | [AI Safety, Guardrails & Governance](./Week-10/AI%20Safety%2C%20Guardrails%20%26%20Governance/README.md) | AI Guardrails • Toxicity Detection • PII Detection • Content Moderation • Hallucination Detection • Groundedness Evaluation • Bias Detection • AI Governance • AI Compliance |
+| **77** | [LLM & Agent Evaluation](./Week-10/LLM%20%26%20Agent%20Evaluation/README.md) | Error Analysis • Golden Datasets & Synthetic Data • Code-Based Graders • LLM-as-a-Judge & Judge Bias • RAG Evaluation • Agent & Trajectory Evaluation • Comparing Versions Fairly • Evals in CI/CD • Offline vs Online Evaluation |
 
 </details>
 
@@ -316,17 +368,17 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 11 – Enterprise Agentic Systems**
 
-![Week 11: Enterprise Agentic Systems, days 75–80, 4 modules](./docs/assets/images/weeks/week-11.png)
+![Week 11: Enterprise Agentic Systems, days 78–83, 4 modules](./docs/assets/images/weeks/week-11.png)
 
 <details>
 <summary><b>Open the Week 11 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **75&#8209;76** | [Enterprise AI Platform Architecture](./Week-11/Enterprise%20AI%20Platform%20Architecture/README.md) | Enterprise AI Architecture • AI Gateway • Multi-model Routing • AI Service Mesh • AI API Gateway • Model Routing • Caching Strategies • Session Management • Rate Limiting • Cost Allocation |
-| **77&#8209;78** | [Enterprise AI Agents & Multi-Agent Systems](./Week-11/Enterprise%20AI%20Agents%20%26%20Multi-Agent%20Systems/README.md) | Enterprise Agent Design • DevOps Agents • SRE Agents • Security Agents • Platform Engineering Agents • Coding Agents • Documentation Agents • Incident Response Agents • Multi-Agent Collaboration • Workflow Orchestration |
-| **79** | [Production-Ready Agentic System Design](./Week-11/Production-Ready%20Agentic%20System%20Design/README.md) | End-to-End Agentic System Design • Production Deployment • Scalability • Reliability • Fault Tolerance • AI Disaster Recovery • High Availability • AI Architecture Reviews • Capstone Project • Portfolio Preparation |
-| **80** | [AIOps & AI-Assisted DevOps](./Week-11/AIOps%20%26%20AI-Assisted%20DevOps/README.md) | AIOps Fundamentals • Anomaly Detection • Alert Grouping & Noise Reduction • AI Root Cause Analysis • Safe Automatic Fixes • AI Coding Assistants for Infrastructure • AI in CI/CD Pipelines • SRE, Toil & Postmortems • Measuring AIOps |
+| **78&#8209;79** | [Enterprise AI Platform Architecture](./Week-11/Enterprise%20AI%20Platform%20Architecture/README.md) | Enterprise AI Architecture • AI Gateway • Multi-model Routing • AI Service Mesh • AI API Gateway • Model Routing • Caching Strategies • Session Management • Rate Limiting • Cost Allocation |
+| **80&#8209;81** | [Enterprise AI Agents & Multi-Agent Systems](./Week-11/Enterprise%20AI%20Agents%20%26%20Multi-Agent%20Systems/README.md) | Enterprise Agent Design • DevOps Agents • SRE Agents • Security Agents • Platform Engineering Agents • Coding Agents • Documentation Agents • Incident Response Agents • Multi-Agent Collaboration • Workflow Orchestration |
+| **82** | [Production-Ready Agentic System Design](./Week-11/Production-Ready%20Agentic%20System%20Design/README.md) | End-to-End Agentic System Design • Production Deployment • Scalability • Reliability • Fault Tolerance • AI Disaster Recovery • High Availability • AI Architecture Reviews • Capstone Project • Portfolio Preparation |
+| **83** | [AIOps & AI-Assisted DevOps](./Week-11/AIOps%20%26%20AI-Assisted%20DevOps/README.md) | AIOps Fundamentals • Anomaly Detection • Alert Grouping & Noise Reduction • AI Root Cause Analysis • Safe Automatic Fixes • AI Coding Assistants for Infrastructure • AI in CI/CD Pipelines • SRE, Toil & Postmortems • Measuring AIOps |
 
 </details>
 
@@ -335,16 +387,17 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 12 – AI Security & AI Red Teaming**
 
-![Week 12: AI Security & AI Red Teaming, days 81–85, 3 modules](./docs/assets/images/weeks/week-12.png)
+![Week 12: AI Security & AI Red Teaming, days 84–89, 4 modules](./docs/assets/images/weeks/week-12.png)
 
 <details>
 <summary><b>Open the Week 12 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **81&#8209;82** | [AI Security Fundamentals](./Week-12/AI%20Security%20Fundamentals/README.md) | AI Security Principles • AI Threat Landscape • OWASP Top 10 for LLM Applications • AI Attack Surface • Prompt Injection Attacks • Jailbreak Attacks • Data Poisoning • Model Poisoning • Training Data Security • Supply Chain Security • Secure AI Development Lifecycle • AI Risk Assessment |
-| **83&#8209;84** | [AI Red Teaming & Defensive Techniques](./Week-12/AI%20Red%20Teaming%20%26%20Defensive%20Techniques/README.md) | AI Red Teaming Fundamentals • Adversarial Prompt Testing • Prompt Injection Testing • Jailbreak Detection • Output Validation • Input Validation • AI Firewall Concepts • Prompt Shielding • Response Filtering • Human-in-the-Loop Validation • Security Testing Automation • AI Incident Response |
-| **85** | [AI Governance & Compliance](./Week-12/AI%20Governance%20%26%20Compliance/README.md) | Responsible AI • AI Governance Frameworks • AI Compliance • AI Ethics • Model Cards • Data Privacy • GDPR for AI • Explainable AI (XAI) • AI Auditing • AI Risk Management • Enterprise AI Policies • AI Security Best Practices |
+| **84&#8209;85** | [AI Security Fundamentals](./Week-12/AI%20Security%20Fundamentals/README.md) | AI Security Principles • AI Threat Landscape • OWASP Top 10 for LLM Applications • AI Attack Surface • Prompt Injection Attacks • Jailbreak Attacks • Data Poisoning • Model Poisoning • Training Data Security • Supply Chain Security • Secure AI Development Lifecycle • AI Risk Assessment |
+| **86&#8209;87** | [AI Red Teaming & Defensive Techniques](./Week-12/AI%20Red%20Teaming%20%26%20Defensive%20Techniques/README.md) | AI Red Teaming Fundamentals • Adversarial Prompt Testing • Prompt Injection Testing • Jailbreak Detection • Output Validation • Input Validation • AI Firewall Concepts • Prompt Shielding • Response Filtering • Human-in-the-Loop Validation • Security Testing Automation • AI Incident Response |
+| **88** | [Securing AI Agents](./Week-12/Securing%20AI%20Agents/README.md) | Indirect Prompt Injection • The Lethal Trifecta • Agent Identity & Permissions • Tool Gates & Taint Tracking • Sandboxing • Memory Poisoning • MCP & Multi-Agent Trust • Agent Attack Tests • Kill Switch |
+| **89** | [AI Governance & Compliance](./Week-12/AI%20Governance%20%26%20Compliance/README.md) | Responsible AI • AI Governance Frameworks • AI Compliance • AI Ethics • Model Cards • Data Privacy • GDPR for AI • Explainable AI (XAI) • AI Auditing • AI Risk Management • Enterprise AI Policies • AI Security Best Practices |
 
 </details>
 
@@ -353,17 +406,17 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 13 – AI Infrastructure Engineering**
 
-![Week 13: AI Infrastructure Engineering, days 86–91, 4 modules](./docs/assets/images/weeks/week-13.png)
+![Week 13: AI Infrastructure Engineering, days 90–95, 4 modules](./docs/assets/images/weeks/week-13.png)
 
 <details>
 <summary><b>Open the Week 13 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **86&#8209;87** | [GPU Computing Fundamentals](./Week-13/GPU%20Computing%20Fundamentals/README.md) | AI Infrastructure Overview • GPU Architecture • CPU vs GPU • CUDA Fundamentals • CUDA Cores • GPU Memory • Tensor Cores • NVIDIA Driver Stack • CUDA Toolkit • cuDNN • NCCL • GPU Scheduling |
-| **88&#8209;89** | [Production AI Serving](./Week-13/Production%20AI%20Serving/README.md) | vLLM • TensorRT • TensorRT-LLM • Ollama • Hugging Face TGI • SGLang • LMDeploy • Continuous Batching • KV Cache • Speculative Decoding • Model Quantization • AI Serving Optimization |
-| **90** | [Distributed AI Infrastructure](./Week-13/Distributed%20AI%20Infrastructure/README.md) | Ray Fundamentals • Ray Serve • Ray Train • Distributed Inference • Distributed Training • Kubernetes for AI • GPU Scheduling in Kubernetes • NVIDIA GPU Operator • KServe • Kubeflow • Autoscaling AI Workloads • AI Infrastructure Monitoring |
-| **91** | [GPU Cluster Operations & AI FinOps](./Week-13/GPU%20Cluster%20Operations%20%26%20AI%20FinOps/README.md) | GPU Utilization Metrics • MIG, Time-Slicing & MPS • Job Queues with Kueue • GPU Autoscaling with Karpenter • Spot GPUs & Checkpoints • GPU Node Health & Upgrades • Cost Allocation & Unit Costs • Cost Optimization Priorities |
+| **90&#8209;91** | [GPU Computing Fundamentals](./Week-13/GPU%20Computing%20Fundamentals/README.md) | AI Infrastructure Overview • GPU Architecture • CPU vs GPU • CUDA Fundamentals • CUDA Cores • GPU Memory • Tensor Cores • NVIDIA Driver Stack • CUDA Toolkit • cuDNN • NCCL • GPU Scheduling |
+| **92&#8209;93** | [Production AI Serving](./Week-13/Production%20AI%20Serving/README.md) | vLLM • TensorRT • TensorRT-LLM • Ollama • Hugging Face TGI • SGLang • LMDeploy • Continuous Batching • KV Cache • Speculative Decoding • Model Quantization • AI Serving Optimization |
+| **94** | [Distributed AI Infrastructure](./Week-13/Distributed%20AI%20Infrastructure/README.md) | Ray Fundamentals • Ray Serve • Ray Train • Distributed Inference • Distributed Training • Kubernetes for AI • GPU Scheduling in Kubernetes • NVIDIA GPU Operator • KServe • Kubeflow • Autoscaling AI Workloads • AI Infrastructure Monitoring |
+| **95** | [GPU Cluster Operations & AI FinOps](./Week-13/GPU%20Cluster%20Operations%20%26%20AI%20FinOps/README.md) | GPU Utilization Metrics • MIG, Time-Slicing & MPS • Job Queues with Kueue • GPU Autoscaling with Karpenter • Spot GPUs & Checkpoints • GPU Node Health & Upgrades • Cost Allocation & Unit Costs • Cost Optimization Priorities |
 
 </details>
 
@@ -372,17 +425,17 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 14 – Fine-Tuning & LLM Customization**
 
-![Week 14: Fine-Tuning & LLM Customization, days 92–97, 4 modules](./docs/assets/images/weeks/week-14.png)
+![Week 14: Fine-Tuning & LLM Customization, days 96–101, 4 modules](./docs/assets/images/weeks/week-14.png)
 
 <details>
 <summary><b>Open the Week 14 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **92&#8209;93** | [Fine-Tuning Fundamentals](./Week-14/Fine-Tuning%20Fundamentals/README.md) | Transfer Learning • Fine-Tuning Fundamentals • Instruction Tuning • Domain Adaptation • Dataset Preparation • Dataset Cleaning • Tokenization for Training • Hyperparameter Tuning • Training Pipelines • Model Checkpoints • Evaluation Metrics • Training Optimization |
-| **94&#8209;95** | [Parameter-Efficient Fine-Tuning (PEFT)](./Week-14/Parameter-Efficient%20Fine-Tuning%20%28PEFT%29/README.md) | PEFT Fundamentals • LoRA • QLoRA • Adapters • Prefix Tuning • Prompt Tuning • IA3 • Quantization • 4-bit Training • 8-bit Training • Efficient GPU Utilization • Fine-Tuning Best Practices |
-| **96** | [Human Feedback & Alignment](./Week-14/Human%20Feedback%20%26%20Alignment/README.md) | RLHF • DPO • Preference Optimization • Reward Models • Human Feedback Collection • Safety Alignment • Model Alignment • Evaluation Pipelines • Benchmarking • Fine-Tuned Model Deployment • Continuous Improvement |
-| **97** | [RAG vs Fine-Tuning & Knowledge Distillation](./Week-14/RAG%20vs%20Fine-Tuning%20%26%20Knowledge%20Distillation/README.md) | Knowledge vs Behavior Problems • RAG vs Fine-Tuning • Choosing the Right Approach • Knowledge Distillation • Teacher & Student Models • Soft Labels & Temperature • Distilling an LLM Step by Step • Distillation vs Quantization vs Pruning |
+| **96&#8209;97** | [Fine-Tuning Fundamentals](./Week-14/Fine-Tuning%20Fundamentals/README.md) | Transfer Learning • Fine-Tuning Fundamentals • Instruction Tuning • Domain Adaptation • Dataset Preparation • Dataset Cleaning • Tokenization for Training • Hyperparameter Tuning • Training Pipelines • Model Checkpoints • Evaluation Metrics • Training Optimization |
+| **98&#8209;99** | [Parameter-Efficient Fine-Tuning (PEFT)](./Week-14/Parameter-Efficient%20Fine-Tuning%20%28PEFT%29/README.md) | PEFT Fundamentals • LoRA • QLoRA • Adapters • Prefix Tuning • Prompt Tuning • IA3 • Quantization • 4-bit Training • 8-bit Training • Efficient GPU Utilization • Fine-Tuning Best Practices |
+| **100** | [Human Feedback & Alignment](./Week-14/Human%20Feedback%20%26%20Alignment/README.md) | RLHF • DPO • Preference Optimization • Reward Models • Human Feedback Collection • Safety Alignment • Model Alignment • Evaluation Pipelines • Benchmarking • Fine-Tuned Model Deployment • Continuous Improvement |
+| **101** | [RAG vs Fine-Tuning & Knowledge Distillation](./Week-14/RAG%20vs%20Fine-Tuning%20%26%20Knowledge%20Distillation/README.md) | Knowledge vs Behavior Problems • RAG vs Fine-Tuning • Choosing the Right Approach • Knowledge Distillation • Teacher & Student Models • Soft Labels & Temperature • Distilling an LLM Step by Step • Distillation vs Quantization vs Pruning |
 
 </details>
 
@@ -391,16 +444,16 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 15 – Multimodal AI Engineering**
 
-![Week 15: Multimodal AI Engineering, days 98–102, 3 modules](./docs/assets/images/weeks/week-15.png)
+![Week 15: Multimodal AI Engineering, days 102–106, 3 modules](./docs/assets/images/weeks/week-15.png)
 
 <details>
 <summary><b>Open the Week 15 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **98&#8209;99** | [Computer Vision & Image Models](./Week-15/Computer%20Vision%20%26%20Image%20Models/README.md) | Multimodal AI Fundamentals • Vision Transformers (ViT) • CLIP • OCR Fundamentals • Image Captioning • Object Detection • Image Classification • Image Embeddings • Document Understanding • Image Generation • Diffusion Models • Vision APIs |
-| **100&#8209;101** | [Audio & Video AI](./Week-15/Audio%20%26%20Video%20AI/README.md) | Speech-to-Text • Text-to-Speech • Speaker Recognition • Voice Cloning • Audio Embeddings • Video Understanding • Video Captioning • Video Generation • Real-Time Streaming AI • Multimodal APIs • Audio Processing Pipelines • Video Processing Pipelines |
-| **102** | [Production Multimodal Systems](./Week-15/Production%20Multimodal%20Systems/README.md) | Vision-Language Models • Retrieval-Augmented Vision • Multimodal RAG • AI Assistants • Document AI • Intelligent Search • AI Workflow Automation • Performance Optimization • Multimodal Evaluation • Production Deployment |
+| **102&#8209;103** | [Computer Vision & Image Models](./Week-15/Computer%20Vision%20%26%20Image%20Models/README.md) | Multimodal AI Fundamentals • Vision Transformers (ViT) • CLIP • OCR Fundamentals • Image Captioning • Object Detection • Image Classification • Image Embeddings • Document Understanding • Image Generation • Diffusion Models • Vision APIs |
+| **104&#8209;105** | [Audio & Video AI](./Week-15/Audio%20%26%20Video%20AI/README.md) | Speech-to-Text • Text-to-Speech • Speaker Recognition • Voice Cloning • Audio Embeddings • Video Understanding • Video Captioning • Video Generation • Real-Time Streaming AI • Multimodal APIs • Audio Processing Pipelines • Video Processing Pipelines |
+| **106** | [Production Multimodal Systems](./Week-15/Production%20Multimodal%20Systems/README.md) | Vision-Language Models • Retrieval-Augmented Vision • Multimodal RAG • AI Assistants • Document AI • Intelligent Search • AI Workflow Automation • Performance Optimization • Multimodal Evaluation • Production Deployment |
 
 </details>
 
@@ -409,16 +462,16 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 16 – AI Product Engineering & Real-World Projects**
 
-![Week 16: AI Product Engineering & Real-World Projects, days 103–107, 3 modules](./docs/assets/images/weeks/week-16.png)
+![Week 16: AI Product Engineering & Real-World Projects, days 107–111, 3 modules](./docs/assets/images/weeks/week-16.png)
 
 <details>
 <summary><b>Open the Week 16 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **103&#8209;104** | [AI Product Development](./Week-16/AI%20Product%20Development/README.md) | AI Product Lifecycle • Product Requirements • AI UX Principles • AI APIs • Backend Architecture • Frontend Integration • Authentication • Session Management • Cost Management • Billing Strategies • AI Analytics • User Feedback Loops |
-| **105&#8209;106** | [Building Enterprise AI Applications](./Week-16/Building%20Enterprise%20AI%20Applications/README.md) | AI Chatbots • AI Copilots • RAG Applications • Coding Assistants • DevOps Agents • Documentation Agents • Security Agents • Customer Support Agents • Workflow Automation • Multi-Agent Applications • AI SaaS Architecture • AI Microservices |
-| **107** | [Production Deployment & Scaling](./Week-16/Production%20Deployment%20%26%20Scaling/README.md) | AI Deployment Strategies • Load Balancing • Horizontal Scaling • Caching • Rate Limiting • Cost Optimization • AI Monitoring • Incident Management • Disaster Recovery • Production Best Practices |
+| **107&#8209;108** | [AI Product Development](./Week-16/AI%20Product%20Development/README.md) | AI Product Lifecycle • Product Requirements • AI UX Principles • AI APIs • Backend Architecture • Frontend Integration • Authentication • Session Management • Cost Management • Billing Strategies • AI Analytics • User Feedback Loops |
+| **109&#8209;110** | [Building Enterprise AI Applications](./Week-16/Building%20Enterprise%20AI%20Applications/README.md) | AI Chatbots • AI Copilots • RAG Applications • Coding Assistants • DevOps Agents • Documentation Agents • Security Agents • Customer Support Agents • Workflow Automation • Multi-Agent Applications • AI SaaS Architecture • AI Microservices |
+| **111** | [Production Deployment & Scaling](./Week-16/Production%20Deployment%20%26%20Scaling/README.md) | AI Deployment Strategies • Load Balancing • Horizontal Scaling • Caching • Rate Limiting • Cost Optimization • AI Monitoring • Incident Management • Disaster Recovery • Production Best Practices |
 
 </details>
 
@@ -427,17 +480,17 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 17 – Forward Deployed Engineering**
 
-![Week 17: Forward Deployed Engineering, days 108–114, 4 modules](./docs/assets/images/weeks/week-17.png)
+![Week 17: Forward Deployed Engineering, days 112–118, 4 modules](./docs/assets/images/weeks/week-17.png)
 
 <details>
 <summary><b>Open the Week 17 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **108&#8209;109** | [Customer Problem Discovery & Technical Scoping](./Week-17/Customer%20Problem%20Discovery%20%26%20Technical%20Scoping/README.md) | Forward Deployed Engineering Fundamentals • Customer Discovery • Understanding Business Problems • Requirements Gathering • Technical Scoping • Translating Business Requirements into Technical Solutions • System Constraints & Trade-offs • Data & Integration Discovery • Solution Architecture • Technical Feasibility Analysis |
-| **110&#8209;111** | [Rapid Prototyping & AI Solution Development](./Week-17/Rapid%20Prototyping%20%26%20AI%20Solution%20Development/README.md) | Rapid Prototyping • Proof of Concept (PoC) Development • AI Application Development • RAG Prototypes • Agent Prototypes • API & System Integration • Working with Customer Data • Connecting Enterprise Systems • Workflow Automation • Iterative Development • Demo-Driven Development • Customer Feedback Loops |
-| **112&#8209;113** | [Production Deployment & Customer Integration](./Week-17/Production%20Deployment%20%26%20Customer%20Integration/README.md) | Production Readiness • Cloud Deployment • Enterprise API Integration • Authentication & Authorization • Data Security • Observability • Performance Optimization • Reliability & Fault Tolerance • Troubleshooting Customer Environments • Incident Resolution • Deployment & Rollback Strategies • Production Support |
-| **114** | [Customer Engineering & Communication](./Week-17/Customer%20Engineering%20%26%20Communication/README.md) | Technical Communication • Explaining AI Systems to Customers • Architecture Presentations • Technical Documentation • Architecture Decision Records • Writing Implementation Guides • Managing Technical Trade-offs • Stakeholder Communication • Customer Feedback • Iterative Solution Improvement • Measuring Solution Impact • Building Long-Term Customer Trust |
+| **112&#8209;113** | [Customer Problem Discovery & Technical Scoping](./Week-17/Customer%20Problem%20Discovery%20%26%20Technical%20Scoping/README.md) | Forward Deployed Engineering Fundamentals • Customer Discovery • Understanding Business Problems • Requirements Gathering • Technical Scoping • Translating Business Requirements into Technical Solutions • System Constraints & Trade-offs • Data & Integration Discovery • Solution Architecture • Technical Feasibility Analysis |
+| **114&#8209;115** | [Rapid Prototyping & AI Solution Development](./Week-17/Rapid%20Prototyping%20%26%20AI%20Solution%20Development/README.md) | Rapid Prototyping • Proof of Concept (PoC) Development • AI Application Development • RAG Prototypes • Agent Prototypes • API & System Integration • Working with Customer Data • Connecting Enterprise Systems • Workflow Automation • Iterative Development • Demo-Driven Development • Customer Feedback Loops |
+| **116&#8209;117** | [Production Deployment & Customer Integration](./Week-17/Production%20Deployment%20%26%20Customer%20Integration/README.md) | Production Readiness • Cloud Deployment • Enterprise API Integration • Authentication & Authorization • Data Security • Observability • Performance Optimization • Reliability & Fault Tolerance • Troubleshooting Customer Environments • Incident Resolution • Deployment & Rollback Strategies • Production Support |
+| **118** | [Customer Engineering & Communication](./Week-17/Customer%20Engineering%20%26%20Communication/README.md) | Technical Communication • Explaining AI Systems to Customers • Architecture Presentations • Technical Documentation • Architecture Decision Records • Writing Implementation Guides • Managing Technical Trade-offs • Stakeholder Communication • Customer Feedback • Iterative Solution Improvement • Measuring Solution Impact • Building Long-Term Customer Trust |
 
 </details>
 
@@ -446,19 +499,20 @@ Do you want to **train models** and keep them working in production? Follow this
 
 # 📅 **Week 18 – Enterprise AI Case Studies & System Design**
 
-![Week 18: Enterprise AI Case Studies & System Design, days 115–122, 6 modules](./docs/assets/images/weeks/week-18.png)
+![Week 18: Enterprise AI Case Studies & System Design, days 119–127, 7 modules](./docs/assets/images/weeks/week-18.png)
 
 <details>
 <summary><b>Open the Week 18 modules</b> (links and text version)</summary>
 
 | Day | Module | Topics |
 |---|---|---|
-| **115&#8209;116** | [Enterprise AI System Design](./Week-18/Enterprise%20AI%20System%20Design/README.md) | AI System Design Fundamentals • Enterprise AI Architecture • AI Platform Design • Multi-Agent Architecture • RAG System Design • AI Gateway Design • AI Infrastructure Design • Scalability • Reliability • High Availability • Disaster Recovery • Performance Engineering • Capacity & Cost Estimation |
-| **117&#8209;118** | [Enterprise AI Case Studies](./Week-18/Enterprise%20AI%20Case%20Studies/README.md) | AI Platform Case Study • AI Copilot Case Study • Enterprise RAG Case Study • AI Search Platform • AI Customer Support Platform • AI DevOps Platform • AI Security Platform • AI Observability Platform • Cost Optimization Case Study • Multi-Agent Enterprise Workflow |
-| **119** | [Machine Learning System Design](./Week-18/Machine%20Learning%20System%20Design/README.md) | ML System Design Method • Offline vs Online Metrics • Batch vs Live Predictions • Recommendation System Design • Fraud Detection Design • Demand Forecasting Design • MLOps Maturity Levels • Combining ML & LLMs |
-| **120** | [AI DevOps Engineer Interview Guide](./Week-18/AI%20DevOps%20Engineer%20Interview%20Guide/README.md) | Linux, Networking & Kubernetes Questions • CI/CD for Prompts & Models • GPU & Model Serving Questions • Incident Scenarios • LLM Platform Design • Hands-On Tests • Portfolio Project & Study Plan |
-| **121** | [ML & MLOps Engineer Interview Guide](./Week-18/ML%20%26%20MLOps%20Engineer%20Interview%20Guide/README.md) | Machine Learning Basics Questions • Coding & SQL Questions • MLOps Questions • Production ML Scenarios • ML System Design Interviews • Portfolio Project & Study Plan |
-| **122** | [Interview Preparation & Capstone](./Week-18/Interview%20Preparation%20%26%20Capstone/README.md) | GenAI Interview Questions & Answers • Transformers, Embeddings & Chunking Questions • RAG vs Fine-Tuning & Distillation Questions • MCP, Agents & Agentic Workflow Questions • Evals, Guardrails, Latency & Cost Questions • Context Window Optimization Questions • AI System Design Interviews • Architecture Trade-Offs • Debugging Production AI Systems • AI Project Portfolio Review • Resume Optimization • Mock Interview Scenarios • Career Roadmap Planning |
+| **119&#8209;120** | [Enterprise AI System Design](./Week-18/Enterprise%20AI%20System%20Design/README.md) | AI System Design Fundamentals • Enterprise AI Architecture • AI Platform Design • Multi-Agent Architecture • RAG System Design • AI Gateway Design • AI Infrastructure Design • Scalability • Reliability • High Availability • Disaster Recovery • Performance Engineering • Capacity & Cost Estimation |
+| **121&#8209;122** | [Enterprise AI Case Studies](./Week-18/Enterprise%20AI%20Case%20Studies/README.md) | AI Platform Case Study • AI Copilot Case Study • Enterprise RAG Case Study • AI Search Platform • AI Customer Support Platform • AI DevOps Platform • AI Security Platform • AI Observability Platform • Cost Optimization Case Study • Multi-Agent Enterprise Workflow |
+| **123** | [Machine Learning System Design](./Week-18/Machine%20Learning%20System%20Design/README.md) | ML System Design Method • Offline vs Online Metrics • Batch vs Live Predictions • Recommendation System Design • Fraud Detection Design • Demand Forecasting Design • MLOps Maturity Levels • Combining ML & LLMs |
+| **124** | [AI DevOps Engineer Interview Guide](./Week-18/AI%20DevOps%20Engineer%20Interview%20Guide/README.md) | Linux, Networking & Kubernetes Questions • CI/CD for Prompts & Models • GPU & Model Serving Questions • Incident Scenarios • LLM Platform Design • Hands-On Tests • Portfolio Project & Study Plan |
+| **125** | [ML & MLOps Engineer Interview Guide](./Week-18/ML%20%26%20MLOps%20Engineer%20Interview%20Guide/README.md) | Machine Learning Basics Questions • Coding & SQL Questions • MLOps Questions • Production ML Scenarios • ML System Design Interviews • Portfolio Project & Study Plan |
+| **126** | [Agentic AI Engineer Interview Guide](./Week-18/Agentic%20AI%20Engineer%20Interview%20Guide/README.md) | Core Agent Questions • Tools, MCP & State • Agent Evaluation & Reliability • Agent Security Questions • Production Scenarios • Agent System Design • Practical Tests • Portfolio Project & Study Plan |
+| **127** | [Interview Preparation & Capstone](./Week-18/Interview%20Preparation%20%26%20Capstone/README.md) | GenAI Interview Questions & Answers • Transformers, Embeddings & Chunking Questions • RAG vs Fine-Tuning & Distillation Questions • MCP, Agents & Agentic Workflow Questions • Evals, Guardrails, Latency & Cost Questions • Context Window Optimization Questions • AI System Design Interviews • Architecture Trade-Offs • Debugging Production AI Systems • AI Project Portfolio Review • Resume Optimization • Mock Interview Scenarios • Career Roadmap Planning |
 
 </details>
 

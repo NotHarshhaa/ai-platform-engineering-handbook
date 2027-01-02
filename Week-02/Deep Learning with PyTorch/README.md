@@ -29,7 +29,7 @@ Everything on this page runs fine on a normal laptop without a GPU.
 
 An artificial **neuron** does two small things:
 
-1. Computes a weighted sum of its inputs, plus a **bias** (a starting offset). That's the dot product from the previous page.
+1. Computes a weighted sum of its inputs, plus a **bias** (a starting offset). That's the dot product from the **Math & Machine Learning Foundations** page.
 2. Passes the result through an **activation function**.
 
 ```text
@@ -96,7 +96,7 @@ The two errors every beginner meets:
 
 ## 3. Backpropagation & Autograd
 
-On the previous page we worked out the gradient formulas by hand, for two weights. Nobody can do that for billions.
+On the **Math & Machine Learning Foundations** page we worked out the gradient formulas by hand, for two weights. Nobody can do that for billions.
 
 **Backpropagation** solves it. It starts at the loss and walks **backwards** through the network, using the chain rule from calculus to work out how much each weight contributed to the error. PyTorch does this for you, and the feature is called **autograd**:
 
@@ -266,4 +266,4 @@ You'll rarely train a large model from scratch, because it costs millions. The u
 
 The key idea: **a neural network is simple arithmetic repeated at enormous scale, and training is a loop of guess, measure, blame, adjust.**
 
-Next, in **Python for GenAI Applications**, we'll move from building models to building **with** them: APIs, LLM calls, structured outputs, embeddings, and tests.
+Next, in **Natural Language Processing (NLP)**, we'll work with text: from simply counting words to small transformer models, and when each one is enough.

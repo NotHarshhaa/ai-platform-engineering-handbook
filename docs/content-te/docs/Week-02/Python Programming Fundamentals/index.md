@@ -18,7 +18,7 @@ AI కి అందరూ Python ఎందుకు వాడతారు?
 
 Hotel పెట్టే ముందు వంట నేర్చుకోవాలి కదా? ఈ page లో కూరగాయలు తరగడం, తాలింపు వేయడం లాంటి basics నేర్చుకుంటాం. తర్వాత pages లో వాటితో పూర్తి వంటలు చేస్తాం.
 
-Week 2 లో ఎనిమిది pages ఉన్నాయి. ఒక్కోటి ముందు దాని మీద ఆధారపడుతుంది:
+Week 2 లో పది pages ఉన్నాయి. ఒక్కోటి ముందు దాని మీద ఆధారపడుతుంది:
 
 | Page | ఏం నేర్చుకుంటారు? |
 |---|---|
@@ -28,7 +28,9 @@ Week 2 లో ఎనిమిది pages ఉన్నాయి. ఒక్కో
 | **Python for Data & ML** | NumPy, Pandas, scikit-learn, మీ మొదటి ML model |
 | **Math & Machine Learning Foundations** | Vectors, probability, loss, gradient descent, ముఖ్యమైన algorithms |
 | **Applied Machine Learning** | Boosting, అరుదుగా జరిగేవి, thresholds, forecasting, recommendations |
+| **Unsupervised Learning & Anomaly Detection** | Clustering, PCA, మామూలుగా లేనివాటిని పట్టుకోవడం |
 | **Deep Learning with PyTorch** | Neural networks, backpropagation, పూర్తి training loop |
+| **Natural Language Processing (NLP)** | TF-IDF, BERT, text లో పేర్లు వెతకడం, చిన్న model ఆ, LLM ఆ |
 | **Python for GenAI Applications** | FastAPI, APIs, LLMs ని పిలవడం, structured outputs, embeddings, pytest |
 
 > **ఎలా practice చేయాలి?** Python 3.12 లేదా కొత్తది install చేయండి. Examples ని ఒక file లో (ఉదా. `practice.py`) type చేసి `python practice.py` కొట్టండి. లేదా `python` అని మాత్రమే కొట్టి, ఒక్కో line try చేయండి. చదవడం కంటే మీ చేత్తో type చేస్తేనే బాగా వస్తుంది.

@@ -264,4 +264,4 @@ Table data మీద second కి 2,000 predictions కి, boosted tree కి
 
 ముఖ్యంగా గుర్తుపెట్టుకోవాల్సింది: **ML system లో ఎక్కువ భాగం model కాదు.** Labels, features, fallbacks, feedback loops, అది నిజ జీవితంలో పనిచేస్తుందా లేదా అని నిర్ణయిస్తాయి.
 
-తర్వాత ప్రత్యేక roles కి రెండు pages. ముందు **AI DevOps Engineer Interview Guide**, తర్వాత **ML & MLOps Engineer Interview Guide**. మీ లక్ష్యానికి సరిపోయేది చదవండి, లేదా రెండూ.
+తర్వాత ప్రత్యేక roles కి మూడు pages: **AI DevOps Engineer Interview Guide**, **ML & MLOps Engineer Interview Guide**, **Agentic AI Engineer Interview Guide**. మీ లక్ష్యానికి సరిపోయేది చదవండి, లేదా మూడూ.

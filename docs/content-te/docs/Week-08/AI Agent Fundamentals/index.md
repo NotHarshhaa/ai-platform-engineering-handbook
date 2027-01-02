@@ -17,11 +17,12 @@ Week 8 లో **agents** చూద్దాం: జవాబు చెప్ప�
 - **Chatbot** అంటే బాగా తెలిసిన స్నేహితుడికి phone చేసి ప్రశ్న అడగడం. తెలిసింది చెప్తారు, అంతే.
 - **Agent** అంటే పని తెలిసిన assistant కి **ఒక పని పూర్తి చేయమని** చెప్పడం. వాళ్లు వివరాలు వెతుకుతారు, కొన్ని calls చేస్తారు, calendar చూస్తారు, ఏదో తప్పుందని గమనిస్తారు, ఇంకో దారి ప్రయత్నిస్తారు, పని అయ్యాక తిరిగి వస్తారు.
 
-Week 8 లో మూడు pages:
+Week 8 లో నాలుగు pages:
 
 1. **AI Agent Fundamentals** (ఈ page): agent అంటే ఏంటి, లోపల ఎలా పనిచేస్తుంది.
 2. **Agent Patterns**: agents ని సర్దడానికి పనిచేస్తాయని తేలిన designs (ReAct, planner/executor, router, supervisor, ఇంకా).
 3. **Agent Frameworks**: agents కట్టడానికి వాడే libraries (LangGraph, CrewAI, OpenAI Agents SDK, ఇంకా).
+4. **Building an AI Agent Step by Step**: మీరే ఒకటి రాస్తారు, ముందు మామూలు Python తో, తర్వాత LangGraph తో.
 
 ---
 

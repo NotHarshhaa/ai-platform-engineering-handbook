@@ -316,4 +316,4 @@ Beware of the **feedback loop**: people can only click what you show them. So th
 
 The key idea: **the model is one part of a decision.** Framing the problem, avoiding leakage, and choosing the right threshold often matter more than the algorithm.
 
-Next, in **Deep Learning with PyTorch**, we'll move to the models behind images, speech, and language: neural networks, with PyTorch working out all the gradients for us.
+Next, in **Unsupervised Learning & Anomaly Detection**, we'll take away the answers: how to find groups and strange cases in data that nobody has labelled.

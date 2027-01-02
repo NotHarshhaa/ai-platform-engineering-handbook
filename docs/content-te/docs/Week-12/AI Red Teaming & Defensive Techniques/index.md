@@ -289,4 +289,4 @@ Prompt change ──► quality evals ──► security test suite ──► de
 
 ముఖ్యంగా గుర్తుపెట్టుకోవాల్సింది: **attacker లా test చేయండి, పొరలుగా కాపాడుకోండి, fail అవ్వొచ్చని ముందే plan చేయండి.**
 
-తర్వాత **AI Governance & Compliance** లో "ఈ system మీద attack *చేయగలరా*?" నుంచి "ఈ system ని ఇలా కట్టి, వాడ*వచ్చా*?" కి వెళ్దాం: responsible AI, EU AI Act, GDPR లాంటి చట్టాలు, model cards, auditing.
+తర్వాత **Securing AI Agents** లో అన్నిటికంటే ఎక్కువ నష్టం చేయగల systems చూద్దాం: పంపగల, delete చేయగల, డబ్బు కట్టగల agents. Model మోసపోయినా వాటిని safe గా ఎలా ఉంచాలో నేర్చుకుందాం.

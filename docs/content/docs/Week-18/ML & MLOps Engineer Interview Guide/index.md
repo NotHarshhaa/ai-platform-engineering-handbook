@@ -19,7 +19,9 @@ A helpful analogy is a **car company**. The ML engineer designs the engine. The 
 
 Read both halves of this page. An ML engineer who understands deployment, or an MLOps engineer who understands leakage, stands out immediately.
 
-> **How to use this page:** cover the answer, say yours aloud, then compare. For LLM topics, use **Interview Preparation & Capstone**, which is the next page.
+> **How to use this page:** cover the answer, say yours aloud, then compare. For LLM topics, use **Interview Preparation & Capstone**, the last page this week.
+
+> **Applying as an "AI/ML Engineer"?** That title usually means this page **plus** LLMs. Prepare the ML half here, then RAG, fine-tuning, and evals in **Interview Preparation & Capstone**.
 
 ---
 
@@ -29,13 +31,16 @@ Read both halves of this page. An ML engineer who understands deployment, or an 
 |---|---|
 | Python, SQL, statistics, algorithms | Week 2 |
 | Framing, imbalance, tuning, thresholds | Week 2: Applied Machine Learning |
+| Clustering, PCA, anomaly detection | Week 2: Unsupervised Learning & Anomaly Detection |
 | Neural networks | Week 2: Deep Learning with PyTorch |
+| Text classification, NER, BERT | Week 2: Natural Language Processing (NLP) |
 | Experiment tracking, registry, versioning | Week 3: ML Lifecycle & Experiment Tracking |
 | Serving and CI/CD for ML | Week 3 |
 | Pipelines, Airflow, Spark, Kafka | Week 3: Data Engineering & Orchestration for ML |
 | Drift, feature stores, explainability | Week 3: Data Validation & Monitoring |
 | Canary, shadow, A/B tests | Week 5 |
 | Distributed training, KServe, Kubeflow | Week 13 |
+| Fine-tuning, LoRA, distillation | Week 14 |
 | ML design questions | Week 18: Machine Learning System Design |
 
 ---
@@ -75,6 +80,15 @@ A forest trains many trees **independently** and averages them: robust, with lit
 
 **"L1 vs L2 regularization?"**
 Both punish large weights. L1 can push some to exactly zero, which removes features. L2 makes them all smaller.
+
+**"How do you choose k in k-means?"**
+I compare a few values with the silhouette score, and check that the groups stay the same with other random seeds. Then I ask whether people can describe and use each group. And I scale the columns first, because k-means measures distance.
+
+**"How would you detect anomalies without labels?"**
+I learn what normal looks like: a robust threshold based on the median for one number, or an isolation forest for several together. I set the alarm rate to what the team can check, and label those checks, so that later I can train a proper classifier.
+
+**"Would you use an LLM to classify two million texts a day?"**
+To start and to create labels, yes. For the full volume, probably not. I'd train a small model on checked labels, such as embeddings with logistic regression or a fine-tuned BERT-style model, and send only the unsure cases to the LLM.
 
 **"How do you know a difference between two models is real?"**
 Compare them on the same test examples, and calculate a confidence interval, for example by bootstrapping. A 0.5% gain on 200 examples is probably luck (Week 2).
@@ -237,4 +251,4 @@ Something small and complete is worth more than a huge notebook with a high scor
 
 The key idea: **anyone can train a model in an afternoon. Companies hire people who can make it useful, and keep it useful.**
 
-Next, in **Interview Preparation & Capstone**, we'll cover the GenAI questions that now appear in nearly every one of these interviews, and plan your final project.
+Next, in **Agentic AI Engineer Interview Guide**, we'll prepare for the newest of these roles: building AI that doesn't only predict or answer, but acts.

@@ -16,14 +16,15 @@ telugu: true
 
 > **మన ఉదాహరణ:** 20,000 మంది ఉద్యోగులు ఉన్న company కి లోపల వాడుకునే assistant కావాలి. 50,000 documents నుంచి ప్రశ్నలకి జవాబు చెప్పాలి, తర్వాత leave book చేయడం లాంటి చిన్న పనులు కూడా చేయాలి.
 
-Week 18 లో ఆరు pages ఉన్నాయి:
+Week 18 లో ఏడు pages ఉన్నాయి:
 
 1. **Enterprise AI System Design** (ఈ page): పద్ధతి, size లెక్కలు, ముఖ్యమైన designs.
 2. **Enterprise AI Case Studies**: నిజంలా ఉండే పది పరిస్థితులు, నిర్ణయాలు, తప్పులు.
 3. **Machine Learning System Design**: అదే ఆలోచన recommendations, fraud, forecasting కి.
 4. **AI DevOps Engineer Interview Guide**,
-5. **ML & MLOps Engineer Interview Guide**: ఆ roles కి ప్రశ్నలు, projects.
-6. **Interview Preparation & Capstone**: ఇదంతా స్పష్టంగా చెప్పడం, ఒక project తో నిరూపించడం.
+5. **ML & MLOps Engineer Interview Guide**,
+6. **Agentic AI Engineer Interview Guide**: ఆ roles కి ప్రశ్నలు, projects.
+7. **Interview Preparation & Capstone**: ఇదంతా స్పష్టంగా చెప్పడం, ఒక project తో నిరూపించడం.
 
 > **ఎలా ప్రాక్టీస్ చేయాలి:** ఒక్కో section చదివే ముందు, ఖాళీ కాగితం తీసుకుని మీ సొంత జవాబు గీయండి. తర్వాత పోల్చుకోండి.
 

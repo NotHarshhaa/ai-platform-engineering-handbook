@@ -16,11 +16,12 @@ Here's an everyday analogy:
 - A **chatbot** is like asking a knowledgeable friend a question over the phone. They answer from what they know, and that's it.
 - An **agent** is like asking a capable assistant to **get something done**. They might look things up, make a few calls, check a calendar, notice something's wrong, try another way, and come back when the job is finished.
 
-Week 8 has three pages:
+Week 8 has four pages:
 
 1. **AI Agent Fundamentals** (this page): what an agent is and how it works inside.
 2. **Agent Patterns**: proven designs for organizing agents (ReAct, planner/executor, router, supervisor, and more).
 3. **Agent Frameworks**: the libraries people use to build agents (LangGraph, CrewAI, OpenAI Agents SDK, and others).
+4. **Building an AI Agent Step by Step**: you write one yourself, in plain Python and then with LangGraph.
 
 ---
 
