@@ -8,8 +8,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const VERSION_NAME = '1.0.0';
-const VERSION_CODE = '1'; // Raise this for every release, or phones refuse the update
+// Phones refuse an update whose code is lower than the installed one. The GitHub workflow sets both.
+const VERSION_NAME = process.env.VERSION_NAME || '1.0.0';
+const VERSION_CODE = process.env.VERSION_CODE || '1';
 
 const here = import.meta.dirname;
 const web = path.join(here, '..', 'docs-next');

@@ -1,0 +1,110 @@
+# Builds the Android app from the current website. Run it from the Actions tab.
+# Needs two repository secrets, made from the files in android/signing/:
+#   ANDROID_KEYSTORE_BASE64    handbook.keystore, base64 encoded
+#   ANDROID_KEYSTORE_PASSWORD  the text in password.txt
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version name shown on the phone, such as 1.1.0
+        required: true
+        default: 1.1.0
+      release:
+        description: Also publish it as a public GitHub release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check version and signing secrets
+        env:
+          VERSION: ${{ inputs.version }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must look like 1.1.0"; exit 1
+          fi
+          # Without them the build would make a new key, and phones would refuse the update
+          if [[ -z "$KEYSTORE" || -z "$PASSWORD" ]]; then
+            echo "::error::Add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets first"; exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs-next/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Android SDK parts
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+
+      - name: Install website packages
+        run: npm ci
+        working-directory: docs-next
+
+      - name: Restore signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p android/signing
+          printf '%s' "$KEYSTORE" | base64 --decode > android/signing/handbook.keystore
+          printf '%s' "$PASSWORD" > android/signing/password.txt
+
+      - name: Build APK
+        env:
+          VERSION_NAME: ${{ inputs.version }}
+        run: |
+          # Goes up by itself on every run. The first APK, built by hand, was 1.
+          export VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))
+          node android/build.mjs
+          mv android/build/AI-Platform-Handbook.apk "AI-Platform-Handbook-$VERSION_NAME.apk"
+
+      - name: Remove signing key
+        if: always()
+        run: rm -rf android/signing
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AI-Platform-Handbook-${{ inputs.version }}
+          path: AI-Platform-Handbook-*.apk
+          if-no-files-found: error
+
+  release:
+    if: inputs.release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: AI-Platform-Handbook-${{ inputs.version }}
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh release create "android-v$VERSION" "AI-Platform-Handbook-$VERSION.apk" \
+            --target "$GITHUB_SHA" --title "Android app $VERSION" \
+            --notes "Download the APK on your phone and open it to install or update. Android 8 or newer."
