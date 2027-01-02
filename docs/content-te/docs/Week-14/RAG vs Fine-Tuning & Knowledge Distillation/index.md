@@ -42,6 +42,17 @@ Model మీ కోసం ఇంకా బాగా పనిచేసేలా 
 
 > **RAG, model చూసేదాన్ని మారుస్తుంది. Fine-tuning, model ప్రవర్తించే తీరుని మారుస్తుంది.**
 
+### A test that takes two minutes {#a-test-that-takes-two-minutes}
+
+Knowledge problem ఆ, behavior problem ఆ తెలియట్లేదా? **లేని సమాచారాన్ని** చేతితో prompt లో paste చేసి మళ్లీ అడగండి.
+
+- **ఇప్పుడు జవాబు సరైనది.** Model కి చేతనవుతుంది, విషయం తెలియలేదు అంతే. Knowledge problem. RAG కట్టండి.
+- **ఇంకా తప్పు, format సరిగ్గా లేదు, లేదా మాట తీరు తేడా.** ఎక్కువ facts ఇచ్చినా లాభం లేదు. Behavior problem.
+
+ఉదాహరణ చూడండి. Returns కి 30 రోజులు అని bot అంటోంది, అసలు rule 14. Policy ని prompt లో paste చేస్తే "14 రోజులు" అంది. బాగుంది: knowledge. తర్వాత గమనించారు: policy ఎదురుగా ఉన్నా, ఒక్క line JSON కావాల్సిన చోట నాలుగు paragraphs ప్రేమగా రాస్తోంది. అది behavior, ఏ document దాన్ని మార్చదు.
+
+నిజమైన systems లో చాలాసార్లు **రెండు** problems, వేరే వేరే చోట్ల ఉంటాయి. ఏదైనా ఎంచుకునే ముందు 30 తప్పుల్ని రెండు కుప్పలుగా పెట్టండి. ఈ step వదిలేసిన teams, చాలాసార్లు ఆరు వారాలు fine-tuning చేసి, సరిగ్గా కావాల్సిన style లో తప్పు జవాబులు ఇచ్చే model తెచ్చుకుంటాయి.
+
 ---
 
 ## 2. RAG vs Fine-Tuning {#2-rag-vs-fine-tuning}
@@ -69,6 +80,26 @@ Model మీ కోసం ఇంకా బాగా పనిచేసేలా 
 ### రెండూ కలిపి వాడటం {#using-both}
 
 రెండూ బాగా కలుస్తాయి. Support assistant ని company style లో రాసేలా, దాని పద్ధతి పాటించేలా **fine-tune** చేసి, ఇప్పటి policies ని **RAG** తో ఇవ్వొచ్చు. తెచ్చిన documents ని ఇంకా బాగా వాడేలా కూడా fine-tune చేయొచ్చు, ఉదా. వాటిలో జవాబు లేకపోతే "నాకు తెలియదు" అనేలా.
+
+### What each one costs, with numbers {#what-each-one-costs-with-numbers}
+
+నెలకి 100,000 requests, RAG ఒక్కోదానికి దాదాపు 3,000 tokens documents కలుపుతుంది అనుకుందాం. పది లక్షల input tokens కి $0.25:
+
+```python
+requests, extra_tokens, price = 100_000, 3_000, 0.25
+print(f"RAG adds ${requests * extra_tokens / 1e6 * price:.0f} a month")
+# RAG adds $75 a month
+```
+
+"ఒక్కో request కి ఎక్కువ ఖర్చు" అని అందరూ చెప్పేది ఇదే. ఈ size లో అది ఒక మంచి dinner ఖర్చు. 10 కోట్ల requests అయితే $75,000, అప్పుడు అది నిజమైన వాదన.
+
+ఇక రెండో వైపు. చిన్న model fine-tune చేయడానికి GPU ఖర్చు $20 నుంచి $200 మాత్రమే కావచ్చు. కానీ ఎవరూ slide మీద పెట్టనివి కలపండి: examples తయారుచేయడానికి రెండు వారాలు, evaluation set, మీ **సొంత** model ని రోజంతా నడపడం, base model మారినా మీ product మారినా ఇదంతా **మళ్లీ** చేయడం.
+
+అందుకే ఏడాది మొత్తం ఖర్చులు పోల్చండి, మనుషుల సమయం కూడా కలిపి. చాలా teams కి, చాలాసార్లు, document search ఏ గెలుస్తుంది.
+
+### A change on Friday afternoon {#a-change-on-friday-afternoon}
+
+అదే పోలిక కథ రూపంలో. సాయంత్రం 4 కి legal team refund గడువుని 14 నుంచి 30 రోజులకి మార్చింది. RAG అయితే ఎవరో document మారుస్తారు, sync job నిమిషాల్లో index update చేస్తుంది. Fine-tune చేసిన fact అయితే, కొత్త examples తయారుచేసి, train చేసి, test చేసి, release చేసేదాకా model "14" అంటూనే ఉంటుంది. అన్నీ బాగా జరిగితే సోమవారానికి.
 
 ---
 
@@ -102,6 +133,22 @@ Model మీ కోసం ఇంకా బాగా పనిచేసేలా 
 - **Continued pre-training:** legal, medical documents లాంటి, ఒక రంగం మామూలు text బోలెడంత తీసుకుని ఇంకా train చేయడం. శక్తివంతం, కానీ ఖరీదు.
 - **Model merging:** కొన్ని fine-tuned models weights ని కలపడం. ప్రయత్నించడం చవక, ఫలితం ఎలా ఉంటుందో చెప్పలేం.
 
+### One team walks the path {#one-team-walks-the-path}
+
+ఒక travel company, customers emails ని JSON booking requests గా మార్చాలనుకుంది. ఒక్కో step లో ఏం జరిగిందో, అవే 200 emails మీద కొలిచి:
+
+| Step | ఏం చేశారు | సరైనవి |
+|---|---|---|
+| 1 | సింపుల్ prompt | 71% |
+| 1b | ఐదు examples తో మంచి prompt | 84% |
+| 2 | Facts లేవా? అవును: సరైన airport codes list. Lookup కలిపారు | 90% |
+| 3 | Structured outputs, JSON ఎప్పుడూ సరిగ్గా ఉండేలా | 94% |
+| 4 | చాలా? వ్యాపారానికి కావాల్సింది 93% | **ఆగండి** |
+
+Fine-tuning దాకా వెళ్లనే లేదు. రెండు వారాల పని, GPU లేదు, మళ్లీ train చేయాల్సింది ఏమీ లేదు. ఏడాది తర్వాత traffic 50 రెట్లు పెరిగింది, అప్పుడు **ధర** problem అయింది. అప్పుడు step 6 కి వెళ్లి distill చేశారు. ఆ 200 emails ఏ పరీక్ష, ఏడాది నిజమైన emails ఏ training material.
+
+ఇది ఎలా కుదిరిందో చూడండి: ప్రతి step లో **అవే 200 emails**. అవి లేకపోతే ప్రతి meeting అభిప్రాయాల గురించే ఉండేది.
+
 ---
 
 ## 4. What Is Knowledge Distillation? {#4-what-is-knowledge-distillation}
@@ -123,6 +170,26 @@ Teacher కి 1,000 requests కి $10, student కి $0.50 అనుకో�
 | **Skills** | చాలా రకాలు | ఒకే పనిలో మంచి |
 | **వేగం, ఖర్చు** | Slow, ఖరీదు | Fast, చవక |
 | **Phone, laptop మీద నడుస్తుందా?** | ❌ | ✅ తరచుగా |
+
+### When does distillation pay off? {#when-does-distillation-pay-off}
+
+ముందే ఖర్చు ఉంటుంది, అందుకే **break-even point** లెక్కేయండి. పైన numbers వాడదాం (1,000 requests కి $10 vs $0.50). Project కి మనుషుల సమయం, teacher calls, training కలిపి $15,000, student ని నడపడానికి నెలకి $1,000 అనుకుందాం:
+
+```python
+def months_to_pay_back(requests_per_month, project=15_000, hosting=1_000, teacher=10.0, student=0.5):
+    saved = requests_per_month / 1000 * (teacher - student) - hosting
+    return None if saved <= 0 else round(project / saved, 1)
+
+for volume in (50_000, 200_000, 1_000_000):
+    print(f"{volume:>9,} requests: {months_to_pay_back(volume)} months")
+#    50,000 requests: None months
+#   200,000 requests: 16.7 months
+# 1,000,000 requests: 1.8 months
+```
+
+`None` అంటే ఎప్పటికీ రాదు: 50,000 requests దగ్గర మిగిలేదానికంటే hosting ఏ ఎక్కువ. 200,000 దగ్గర ఏడాది దాటుతుంది, అప్పటికి ఇంకా చవకైన model market లోకి వచ్చేస్తుంది బహుశా. పది లక్షల దగ్గర రెండు నెలల్లోపే డబ్బు తిరిగి వస్తుంది.
+
+అంటే distillation **పెద్ద, నిలకడైన, ఇరుకైన** పనికి. ఈ మూడు పదాల్లో ఒకటి సరిపోకపోయినా ఆగండి.
 
 ---
 
@@ -212,6 +279,22 @@ print(len(keep_good_examples(raw, {"billing", "technical"})))   # 1
 ```
 
 > **ముందు license చూడండి.** తమ model outputs తో వేరే models ని, ముఖ్యంగా పోటీ models ని train చేయడాన్ని చాలా AI providers terms కట్టడి చేస్తాయి. Open-weight licenses కూడా ఒక్కోటి ఒక్కోలా ఉంటాయి. Terms చదవండి, మీ examples నుంచి సొంత data తీసేయండి.
+
+### Where distillation projects go wrong {#where-distillation-projects-go-wrong}
+
+| తప్పు | తర్వాత కనిపించేది | మెరుగైన దారి |
+|---|---|---|
+| Training inputs మరీ శుభ్రంగా ఉన్నాయి | Demo లో పనిచేస్తుంది, "wheres my stuff??" దగ్గర fail | నిజమైన inputs వాడండి, spelling తప్పులు, slang తో సహా |
+| 90% examples ఒకే category | Student దాదాపు అన్నిటికీ "billing" అంటుంది | Examples సమానం చేయండి, లేదా అరుదైనవి ఎక్కువ కలపండి |
+| Teacher తప్పులు అలాగే ఉన్నాయి | Student అవే తప్పులు, చాలా నమ్మకంగా చేస్తుంది | కొన్ని చేతితో check చేసి, అనుమానం ఉన్నవి తీసేయండి |
+| Test emails training data లో కూడా ఉన్నాయి | అద్భుతమైన score, నిజంలో నిరాశ | Test set ని **ముందే** పక్కన పెట్టండి |
+| కొత్త topics కి plan లేదు | కొత్త product వస్తే student దాన్ని పాత category లో ఇరికిస్తుంది | "Other" label, teacher కి పంపే fallback |
+
+Filter చేయడానికి సింపుల్ కిటుకు: teacher ని **రెండుసార్లు**, ప్రశ్నని వేరేలా రాసి అడగండి. రెండు జవాబులూ కలిసిన examples మాత్రమే ఉంచండి. తనతో తనకే కుదరనివి చాలాసార్లు నిజంగానే అస్పష్టంగా ఉంటాయి. సరిగ్గా వాటినే మనిషి నిర్ణయించాలి.
+
+### How good is good enough? {#how-good-is-good-enough}
+
+Student, teacher తో సమానం అవ్వాల్సిన అవసరం లేదు. Teacher 95%, student 92% సరిగ్గా చెప్పి, అనుమానం ఉన్నవి teacher కి తిరిగి వెళ్తే, users కి తేడాయే తెలియకపోవచ్చు. రెండు models ని కాదు, **మొత్తం system** ని పోల్చండి.
 
 ---
 

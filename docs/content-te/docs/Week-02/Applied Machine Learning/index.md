@@ -41,6 +41,18 @@ Business అడిగేదాన్ని, model చెప్పగలిగే
 
 చివరి row మీ **baseline**. ఇప్పుడున్న rules కంటే బాగా చేయని model ని నడపడం దండగ.
 
+### Why this table saves projects {#why-this-table-saves-projects}
+
+ఈ table లేకపోతే ఎలా తప్పుతుందో చూడండి. ఏ customers వెళ్లిపోతారో చెప్పే model ని ఒక team కట్టింది. రెండు నెలల తర్వాత 85% accuracy వచ్చింది, గర్వంగా customer team కి చూపించారు. "బాగుంది, దీనితో మేం ఏం చేయాలి?" అన్నారు వాళ్లు. Discount ఇవ్వాలంటే manager ఒప్పుకోవాలి. పైగా customer వెళ్లిపోయే రోజే prediction వస్తోంది, ఫోన్ చేసినా లాభం లేదు.
+
+Algorithm బాగానే ఉంది. **Framing** తప్పు: ఏ నిర్ణయం లేదు, సమయం కూడా తప్పు. ఈ table తో పది నిమిషాలు గడిపితే రెండూ ముందే తెలిసేవి.
+
+Problem సరిగ్గా పెట్టుకున్నామా అని చూడటానికి మూడు చిన్న పరీక్షలు:
+
+1. **ఈ sentence పూర్తి చేయండి:** "Score ఎక్కువ ఉంటే, *[ఎవరు]* *[ఎంత సమయంలో]* *[ఏం చేస్తారు]*."
+2. **అదే సమాచారంతో మనిషి చేయగలడా?** అవే columns చూసి expert కూడా ఊహించాల్సి వస్తే, model కూడా అంతే.
+3. **Perfect model ఉంటే ఎంత లాభం?** ప్రతి fraud పట్టుకున్నా ఏడాదికి $2,000 మాత్రమే మిగిలితే, ఒక సింపుల్ rule చాలు.
+
 ---
 
 ## 2. Start Simple, Then Use Boosting {#2-start-simple-then-use-boosting}
@@ -85,6 +97,21 @@ for name, model in models.items():
 
 ఇక్కడ accuracy కాదు, **average precision** వాడాం. ఎందుకంటే "ఎప్పుడూ fraud కాదు" అని చెప్పినా దాదాపు 98% accuracy వస్తుంది, ఒక్కటి కూడా పట్టుకోదు. Average precision అరుదైనవాటిని పట్టుకుంటేనే మార్కులు ఇస్తుంది. గుడ్డిగా ఊహిస్తే దాదాపు 0.02 మాత్రమే వస్తుంది.
 
+### Boosting, one step at a time {#boosting-one-step-at-a-time}
+
+"ప్రతి tree మిగిలిన తప్పుని సరిచేస్తుంది" అనేది numbers తో చూస్తే తేలిక. Delivery సమయం చెప్పాలి, ఒక order కి నిజంగా **50 నిమిషాలు** పట్టింది అనుకుందాం:
+
+| Step | ఇప్పటిదాకా prediction | ఇంకా ఎంత తక్కువ | తర్వాతి చిన్న tree కలిపేది |
+|---|---|---|---|
+| Average తో మొదలు | 30 | 20 | +6 |
+| Tree 1 తర్వాత | 36 | 14 | +4 |
+| Tree 2 తర్వాత | 40 | 10 | +3 |
+| Tree 3 తర్వాత | 43 | 7 | … |
+
+ప్రతి tree **ఇంకా మిగిలినదాన్ని** మాత్రమే చూసి, అందులో కొంత భాగమే సరిచేస్తుంది. ఆ భాగమే learning rate. చిన్న చిన్న సవరణలు కాబట్టి ఏ ఒక్క tree కూడా పెద్ద నష్టం చేయలేదు, వందల trees కలిస్తే చాలా ఖచ్చితంగా వస్తుంది. ఒక వ్యాసాన్ని పది మంది editors చూసినట్టు: ఎవరూ మొత్తం తిరిగి రాయరు, ఒక్కొక్కరూ కొన్ని తప్పులు దిద్దుతారు, చివరికి బాగా తయారవుతుంది.
+
+Tables మీద ఇది neural networks ని ఎందుకు దాటేస్తుంది? Columns రకరకాలుగా ఉంటాయి (dollars, దేశాలు, రోజులు). పనికొచ్చే patterns కూడా "$900 పైన **ఇంకా** కొత్త account" లాగా ఒక్కసారిగా మారేవి. Trees అడిగేది సరిగ్గా ఇలాంటి yes/no ప్రశ్నలే.
+
 ---
 
 ## 3. Preparing Columns Properly {#3-preparing-columns-properly}
@@ -124,6 +151,30 @@ pipeline = make_pipeline(prepare, LogisticRegression(max_iter=1000))
 
 `handle_unknown="ignore"` ఉంది కాబట్టి, production లో కొత్త country వచ్చినా service పడిపోదు.
 
+### One row, before and after {#one-row-before-and-after}
+
+ఒక్క payment pipeline లోంచి ఎలా వెళ్తుందో చూద్దాం:
+
+| Column | ముందు | తర్వాత |
+|---|---|---|
+| `amount` | 250 | 1.8 (సగటు payment కంటే 1.8 standard deviations పైన) |
+| `account_age_days` | లేదు | 0 (median, scale అయ్యాక), **దాంతో పాటు** కొత్త column: "లేదు" = 1 |
+| `country` | "IN" | "country = IN" column లో 1, మిగతా దేశాలన్నిటిలో 0 |
+| `device` | "smart fridge" (ఎప్పుడూ చూడలేదు) | అన్ని device columns లో 0 |
+
+దేశాలకి 1, 2, 3 అని numbers ఎందుకు ఇవ్వం అనేది మూడో row చెప్తుంది. అలా ఇస్తే linear model, country 3 అంటే country 1 కి "మూడు రెట్లు" అనుకుంటుంది. అర్థం లేని మాట. One-hot encoding అన్నిటినీ సమానంగా, విడిగా ఉంచుతుంది.
+
+### Where good features come from {#where-good-features-come-from}
+
+కొత్త algorithm కంటే కొత్త columns ఎక్కువ సాయపడతాయి. అనుభవం ఉన్న మనిషి ఏం చూస్తాడో అడగండి. Fraud పట్టుకునే ఆయన ఇలా అంటాడు: "మామూలుగా $20 ఖర్చుపెట్టే మనిషి ఒక్కసారిగా $900 పెడితే వింతే." అదే column చేయండి:
+
+- `amount ÷ ఈ customer సగటు amount`
+- గత గంటలో ఎన్ని payments
+- Delivery దేశం, card దేశం వేరా?
+- Password మార్చి ఎన్ని నిమిషాలైంది
+
+ఒక్కోటి మనిషి అనుభవాన్ని number గా మారుస్తుంది. ఒక్కోదానికి సమయం మాత్రం చూసుకోండి: "గత గంటలో payments" అంటే ఈ payment కంటే **ముందు** జరిగినవి మాత్రమే లెక్కపెట్టాలి.
+
 ---
 
 ## 4. Rare Events (Class Imbalance) {#4-rare-events-class-imbalance}
@@ -136,6 +187,33 @@ Fraud 2% మాత్రమే ఉంటే, దాన్ని పట్టి�
 4. **Resample చేయండి:** మామూలువి తగ్గించండి, లేదా అరుదైనవి పెంచండి. SMOTE ఉన్న examples ని కలిపి కొత్త అరుదైన examples తయారుచేస్తుంది.
 
 3, 4 **probabilities ని పాడుచేస్తాయి**. ఆ తర్వాత "30%" అంటే నిజంగా 30% కాదు. ఇంకోటి, **training data ని మాత్రమే** resample చేయండి. ఒకే example copies training లో, test లో రెండిట్లో ఉంటే మీ score కట్టుకథ.
+
+### See the distortion yourself {#see-the-distortion-yourself}
+
+Rare class కి ఎక్కువ weight ఇచ్చినప్పుడు, ఇవ్వనప్పుడు అదే model ని చూద్దాం:
+
+```python
+for weight in (None, "balanced"):
+    m = HistGradientBoostingClassifier(class_weight=weight, random_state=42).fit(X_train, y_train)
+    p = m.predict_proba(X_val)[:, 1]
+    print(f"{str(weight):9} average probability {p.mean():.3f}   average precision {average_precision_score(y_val, p):.2f}")
+print("real fraud rate", round(y_val.mean(), 3))
+# None      average probability 0.019   average precision 0.42
+# balanced  average probability 0.186   average precision 0.35
+# real fraud rate 0.024
+```
+
+సగటు probability ని నిజమైన fraud శాతంతో పోల్చండి. మామూలు model దానికి దగ్గరగా ఉంది. Weight ఇచ్చిన model మాత్రం fraud నిజం కంటే దాదాపు పది రెట్లు ఎక్కువ అనుకుంటోంది, మనమే అలా చెప్పాం కాబట్టి. Payments ని వరుసలో పెట్టడం (average precision) కూడా మెరుగవ్వలేదు. ఇక్కడ ఇంకా తగ్గింది.
+
+అంటే ఇక్కడ weight ఇస్తే model తెలివైనది అవ్వలేదు. Probabilities ని పైకి జరిపింది, అంతే. Threshold తగ్గించినా ఎక్కువ fraud దొరుకుతుంది, అది వివరించడం కూడా తేలిక. అందుకే list లో weights కంటే ముందు threshold ఉంది.
+
+### When you have almost no rare cases {#when-you-have-almost-no-rare-cases}
+
+మొత్తం 40 frauds ఏ ఉంటే ఏ పద్ధతీ కాపాడదు. మెరుగైన దారులు:
+
+- **ఇంకా పోగుచేయండి:** ఇంకా వెనక్కి వెళ్లి చూడండి, లేదా investigation team ని పాత cases అడగండి.
+- కొన్ని వందల cases వచ్చేదాకా experts చెప్పిన **rules** వాడండి.
+- **Anomalies** వెతకండి (తర్వాతి page), దానికి fraud labels ఏ అక్కర్లేదు.
 
 ---
 
@@ -170,6 +248,21 @@ print(search.best_params_)
 
 Tuning మీద మరీ ఎక్కువ టైమ్ పెట్టకండి. Perfect setting కంటే మంచి **features**, శుభ్రమైన labels ఎక్కువ సహాయం చేస్తాయి. ఇంకోటి, validation data చూసి మీరు చేసే ప్రతి choice వల్ల, దాని score నిజం కంటే కొంచెం బాగా కనిపిస్తుంది. అందుకే test set ని **ఒక్కసారే**, చివర్లో వాడతాం.
 
+### A sensible two-day plan {#a-sensible-two-day-plan}
+
+Model ని బాగుచేయడానికి రెండు రోజులు ఉంటే, సమయం ఇలా పెట్టాలి:
+
+| ఎప్పుడు | ఏం చేయాలి | మామూలుగా వచ్చే లాభం |
+|---|---|---|
+| మొదటి రోజు పొద్దున | Model చేసిన ఘోరమైన 50 తప్పులు చదవండి | చాలాసార్లు అన్నిటికంటే ఎక్కువ: తప్పు labels, లేని columns దొరుకుతాయి |
+| మొదటి రోజు మధ్యాహ్నం | మూడు నుంచి ఐదు కొత్త features | ఎక్కువ |
+| రెండో రోజు పొద్దున | Random search, 30 నుంచి 50 సార్లు | కొద్దిగా నుంచి మధ్యస్థం |
+| రెండో రోజు మధ్యాహ్నం | ఒక్కో group కి results చూసి, నేర్చుకున్నది రాయండి | నమ్మకం |
+
+**Early stopping** గురించి రెండు మాటలు, ఎందుకంటే మీరు ఊహించాల్సిన ఒక setting ని ఇది తీసేస్తుంది. Training లో library కొంచెం data పక్కన పెట్టి, ప్రతి కొత్త tree తర్వాత score చూస్తుంది. వరుసగా 10 trees దాకా score పెరగకపోతే ఆపేస్తుంది. Trees తక్కువైతే సరిగ్గా నేర్చుకోలేదు, ఎక్కువైతే బట్టీ పడుతోంది. ఆ మధ్యలో సరైన చోటు ఇదే కనిపెడుతుంది. Scikit-learn లో `early_stopping=True` పెట్టి, `max_iter=1000` తో చాలా trees కి అవకాశం ఇవ్వండి.
+
+Average score ఒక్కటే కాదు, folds మధ్య **తేడా** కూడా చూడండి. Setting A 0.42, setting B 0.43 ఇచ్చి, ఒక్కోటి fold కి fold కి 0.03 మారుతుంటే, మీకు దొరికింది మంచి setting కాదు, noise. సింపుల్ గా ఉన్నదే ఉంచండి.
+
 ---
 
 ## 6. From Scores to Decisions {#6-from-scores-to-decisions}
@@ -199,6 +292,31 @@ Threshold అంత తక్కువ ఎందుకు? Fraud miss అయి�
 
 నిజమైన teams కి హద్దులు కూడా ఉంటాయి. Check చేసేవాళ్లు రోజుకి 100 payments మాత్రమే చూడగలిగితే, **ఎక్కువ score ఉన్న 100** పంపండి.
 
+### A shortcut for the threshold {#a-shortcut-for-the-threshold}
+
+మంచి threshold ని ఒక్క line లెక్కతో అంచనా వేయొచ్చు. వదిలేస్తే వచ్చే నష్టం, check చేసే ఖర్చు కంటే ఎక్కువైతేనే flag చేయడంలో అర్థం ఉంది:
+
+```text
+probability × $500  >  (1 − probability) × $10
+probability  >  10 ÷ (10 + 500)  =  about 0.02
+```
+
+Probabilities పూర్తిగా సరైనవైతే 2% పైన ఉన్నవన్నీ flag చేయాలి. మన search 0.04 ఇచ్చింది, ఎందుకంటే నిజమైన model probabilities ఎప్పుడూ perfect కాదు. రెండూ చెప్పేది మాత్రం ఒక్కటే: ఇక్కడ 0.5 పూర్తిగా తప్పు.
+
+Meetings లో ఈ లెక్కని చిన్న పరీక్ష లాగా వాడండి. ఒక case మిస్ అయితే false alarm కంటే 50 రెట్లు నష్టం అంటే, threshold 1/50 దగ్గర ఉండాలి. రెండు తప్పులకీ ఒకే నష్టం అయితే, 0.5 ఏ సరైనది.
+
+### Three zones instead of one line {#three-zones-instead-of-one-line}
+
+నిజమైన systems లో ఒక్క గీత ఉండటం అరుదు:
+
+| Score | ఏం చేయాలి |
+|---|---|
+| 0.04 కంటే తక్కువ | తనంతట అదే approve |
+| 0.04 నుంచి 0.60 | ఫోన్ కి code పంపడం లాంటి రెండో check |
+| 0.60 పైన | ఆపేసి, మనిషికి పంపడం |
+
+మధ్యలో ఉన్న zone చాలా విలువైనది. నిజాయితీ ఉన్న customer ని code అడగడం చవక, మోసగాడు మామూలుగా చెప్పలేడు.
+
 ---
 
 ## 7. Can You Trust the Probability? {#7-can-you-trust-the-probability}
@@ -214,6 +332,39 @@ Model చెప్పే probability నిజంతో సరిపోతే, �
 Scikit-learn లో `CalibrationDisplay` తో చూడండి, `CalibratedClassifierCV` తో సరిచేయండి.
 
 **ఎందుకు అలా చెప్పిందో వివరించడం.** **SHAP** (Week 3) ప్రతి feature score ని ఎంత పైకి, కిందకి నెట్టిందో చూపిస్తుంది. కానీ అది **model** గురించి చెప్తుంది, ప్రపంచం గురించి కాదు. "గొడుగు ఉంది" అనే feature వాన ని బాగా చెప్తుంది. అలా అని గొడుగులు నిషేధిస్తే వాన ఆగదు కదా.
+
+### Checking calibration by hand {#checking-calibration-by-hand}
+
+Predictions ని buckets లో వేసి, model **చెప్పింది**, నిజంగా **జరిగింది** పోల్చండి:
+
+```python
+edges = [0, 0.02, 0.05, 0.2, 0.5, 1.0]
+for low, high in zip(edges, edges[1:]):
+    inside = (val_scores >= low) & (val_scores < high)
+    print(f"{low:.2f}-{high:.2f}: {inside.sum():5} payments, "
+          f"said {val_scores[inside].mean():.1%}, really {y_val[inside].mean():.1%}")
+# 0.00-0.02:  3524 payments, said 0.6%, really 0.9%
+# 0.02-0.05:   290 payments, said 3.0%, really 3.4%
+# 0.05-0.20:   126 payments, said 9.4%, really 18.3%
+# 0.20-0.50:    28 payments, said 32.9%, really 39.3%
+# 0.50-1.00:    32 payments, said 77.4%, really 65.6%
+```
+
+ఒక్కో line ని weather forecast లాగా చదవండి. యాభై వేరే వేరే రోజుల్లో "వాన పడే అవకాశం 20%" అన్నారంటే, దాదాపు పది రోజులు వాన పడాలి. ప్రతి bucket లో "said", "really" దగ్గరగా ఉంటే ఆ probability ని లెక్కల్లో వాడొచ్చు. దూరంగా ఉంటే వరుసలో పెట్టడానికి మాత్రమే వాడండి.
+
+మన model తక్కువ scores దగ్గర నిజాయితీగా ఉంది. మూడో line లో మాత్రం తేలిగ్గా తీసుకుంది: 9% అంది, నిజంగా 18% fraud. పైన కొంచెం ఎక్కువ నమ్మకంతో ఉంది. కానీ చివరి రెండు buckets లో దాదాపు 30 payments చొప్పునే ఉన్నాయి. చిన్న buckets అనుకోకుండా అటూ ఇటూ ఊగుతాయి, వాటిని మరీ సీరియస్ గా తీసుకోకండి.
+
+### Explaining one decision to a person {#explaining-one-decision-to-a-person}
+
+తన payment ఎందుకు ఆపారని customer అడిగారు అనుకోండి. "Model 0.71 అంది" అనేది జవాబు కాదు. SHAP ఇలాంటిది ఇస్తుంది:
+
+| Feature | ఎటు లాగింది |
+|---|---|
+| Amount ఈ customer సగటుకి 12 రెట్లు | +0.38 |
+| కొత్త device | +0.21 |
+| Delivery దేశం, card దేశం ఒకటే | -0.05 |
+
+ఇప్పుడు మీ colleague ఇలా చెప్పగలరు: "కొత్త device నుంచి మామూలు కంటే చాలా పెద్ద payment వచ్చింది. అది మీరేనా?" అప్పులు ఇవ్వడం లాంటి కొన్ని రంగాల్లో ముఖ్యమైన కారణాలు చెప్పడం మర్యాద మాత్రమే కాదు, చట్టం.
 
 ---
 
@@ -305,6 +456,21 @@ print(recommend("Ben"))   # ['stove']
 | **ఎవరూ వాడకపోవడం** | Score వస్తుంది, ఎవరూ చూడరు | Training కి ముందే ఏ నిర్ణయానికి వాడతారో ఒప్పుకోండి |
 
 **Result నమ్మలేనంత బాగుంటే, ముందు leakage కోసం వెతకండి.** Fraud మీద 0.99 average precision వస్తే పండగ చేసుకోకండి. అది ఏదో తేడా ఉందని చెప్పే clue.
+
+### How to hunt for leakage {#how-to-hunt-for-leakage}
+
+Production కి వెళ్లగానే మాయమయ్యే అద్భుతమైన score కి ఎక్కువసార్లు కారణం leakage ఏ. అందుకే ఒక వరుస పెట్టుకోండి:
+
+1. **అన్నిటికంటే బలమైన feature చూడండి.** ఒక్క column ఏ దాదాపు పని అంతా చేస్తుంటే అనుమానించండి. ఆ column ని **ఎప్పుడు** నింపుతారో నింపే మనిషిని అడగండి.
+2. **ఆ column ఒక్కదానితోనే train చేయండి.** ఒక్కటే 0.95 తెస్తే, జవాబు దానిలోనే ఉందేమో.
+3. **ఒక పాత case ని చేతితో మళ్లీ కట్టండి.** పోయిన March లో ఒక payment తీసుకోండి. అది జరిగిన సెకనులో మీ database లో నిజంగా ఏం ఉంది? Training data లో ఉన్న row తో పోల్చండి.
+4. **కొత్త నెల మీద test చేయండి.** Random split కంటే score బాగా పడిపోతే, భవిష్యత్తులోది ఏదో సాయం చేస్తోంది.
+
+### A true-to-life story {#a-true-to-life-story}
+
+X-ray images చూసి pneumonia ని అద్భుతంగా పట్టే model ఒకటి ఉండేది. తర్వాత తెలిసింది: అప్పటికే బాగా జబ్బుగా ఉన్నవాళ్లకి మంచం దగ్గరే **portable** machine తో X-ray తీసేవారు, ఆ images మీద ఒక చిన్న label print అయ్యేది. Model ఆ label చదవడం నేర్చుకుంది. వేరే hospital images ఇస్తే కుప్పకూలింది.
+
+ఎవరూ మోసం చేయలేదు, tests అన్నీ green ఏ. "కానీ దానికి **ఎలా** తెలుసు?" అని అడిగిన మనిషి వల్లే దొరికింది. Result చూసి సంతోషంగా ఉన్నప్పుడు మరీ ముఖ్యంగా ఆ ప్రశ్న అడుగుతూ ఉండండి.
 
 ---
 

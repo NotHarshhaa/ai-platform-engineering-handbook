@@ -40,6 +40,21 @@ Region ఒక ఊరు అనుకుంటే, zones ఆ ఊరిలో వ�
 
 AI కి అయితే **ముందు** అక్కడ దొరుకుతుందా చూడండి. కొత్త GPUs, కొత్త models మొదట కొన్ని regions లోనే వస్తాయి. మీ account లో GPU **quota** సున్నా కూడా ఉండొచ్చు. పెంచమని ముందే అడగండి, ఒప్పుకోవడానికి రోజులు పట్టొచ్చు.
 
+### Choosing a region, worked through {#choosing-a-region-worked-through}
+
+ముంబైలో ఒక hospital, patient notes ని summarize చేసే assistant కావాలంటోంది. ప్రశ్నలు వరుసగా చూద్దాం:
+
+1. **ముందు చట్టం, contract.** Patient data India లోనే ఉండాలా? అవును అంటే చాలా regions ఇప్పటికే పోయాయి. ధర తక్కువని దీన్ని వదులుకోలేం.
+2. **ఆ service అక్కడ ఉందా?** మీకు కావాల్సిన model ఆ region లో ఉందా? Provider region table తెరిచి చూడండి. ఉందని అనుకోకండి.
+3. **దూరం.** ముంబై నుంచి Virginia వెళ్లి రావడానికి దాదాపు 200 ms. 3 సెకన్లు పట్టే chat జవాబుకి ఎవరూ గమనించరు. వరుసగా 20 చిన్న calls చేసే screen కి అది 4 సెకన్లు.
+4. **ధర.** అదే GPU ఒక region లో ఇంకోదాని కంటే బాగా ఎక్కువ ఉండొచ్చు.
+
+Model APIs లో **cross-region** options తో జాగ్రత్త. కొన్ని requests ని వేరే region కి పంపి ఎక్కువ capacity ఇస్తాయి. సౌకర్యమే, కానీ మొదటి ప్రశ్నకి మీరిచ్చిన జవాబుని చెప్పకుండా పాడుచేయొచ్చు.
+
+### What does a zone failure look like? {#what-does-a-zone-failure-look-like}
+
+ఒక data centre కి current పోయింది. మీ servers అన్నీ ఆ zone లోనే ఉంటే, అది తిరిగి వచ్చేదాకా మీరు offline, గంటలు పట్టొచ్చు. సగం ఇంకో zone లో ఉంటే, load balancer కొన్ని సెకన్లలో గమనించి అందరినీ అటు పంపుతుంది. కానీ ఆ మిగిలిన సగం **మొత్తం** traffic మోయాలి. అందుకే కొంచెం ఖాళీ ఉంచుకోండి, లేదా వేగంగా తనంతట తానే scale అయ్యేలా పెట్టండి.
+
 ---
 
 ## 2. The Same Ideas, Three Sets of Names {#2-the-same-ideas-three-sets-of-names}
@@ -95,6 +110,29 @@ Cloud లో అన్నిటికంటే ముఖ్యమైనది pe
 
 **Workload identity** పేరు గుర్తుంచుకోండి, ప్రతి cloud లో ఇది ఉంటుంది: AWS లో EKS Pod Identity లేదా IRSA, Azure, Google Cloud లో Workload Identity. Pod తనెవరో నిరూపించుకుంటుంది, కొద్దిసేపే పనిచేసే credentials తీసుకుంటుంది. దొంగిలించడానికి key అసలు ఉండదు. Week 1 లో CI pipeline లో చూసిన OIDC ఆలోచనే ఇది.
 
+### How a request is judged {#how-a-request-is-judged}
+
+మీ code ఒక file అడిగితే, cloud rules ని ఈ వరుసలో చూస్తుంది:
+
+```text
+1. Does any rule say DENY?      yes ──► refused, whatever else is written
+2. Does any rule say ALLOW?     yes ──► permitted
+3. Nothing matches              ───► refused
+```
+
+అంటే default "కాదు", "deny" ఎప్పుడూ గెలుస్తుంది. Companies దీనితో పైనుంచే గట్టి హద్దులు పెడతాయి. "ఎవరూ storage ని public చేయకూడదు" లాంటివి ఏ ఒక్క team తీసేయలేదు.
+
+### Solving "Access Denied" {#solving-access-denied}
+
+Model load చేసేటప్పుడు మీ Pod కి `AccessDenied` వచ్చింది. `"*"` పెట్టేయాలన్న కోరిక ఆపుకోండి. ఈ వరుసలో చూడండి:
+
+1. **నిజంగా నేను ఎవరు?** AWS లో Pod లోపల `aws sts get-caller-identity` run చేయండి. చాలాసార్లు మీరనుకున్న role కాదు.
+2. **Message చదవండి.** ఏ action, ఏ resource అనేది పేరు పెట్టి చెప్తుంది, `acme-models` మీద `s3:ListBucket` లాగా.
+3. **చిన్న తేడాలు గమనించండి.** File చదవడం, folder లో ఏముందో **list** చేయడం రెండు వేరే permissions. Files అంటే `acme-models/*`, bucket అంటే star లేకుండా `acme-models`.
+4. **File ని ప్రత్యేక key తో encrypt చేశారా?** అయితే ఆ key కి కూడా permission కావాలి.
+
+సరిగ్గా లేని action మాత్రమే కలిపి మళ్లీ ప్రయత్నించండి. Star పెట్టడం కంటే రెండు నిమిషాలు ఎక్కువ పడుతుంది. కానీ leak అయితే ఒక్క model పోతుందా, company మొత్తం పోతుందా అనే తేడా అదే.
+
 ---
 
 ## 4. Networking for AI Workloads {#4-networking-for-ai-workloads}
@@ -113,6 +151,23 @@ Cloud లో అన్నిటికంటే ముఖ్యమైనది pe
 - **Private endpoint** ఉంటే మీ servers, storage, model API లాంటి cloud services ని **public internet దాటకుండానే** వాడతాయి. Prompts లో సున్నితమైన data ఉంటే ఇది ముఖ్యం. డబ్బు కూడా ఆదా అవ్వొచ్చు: TB ల కొద్దీ model files ని NAT gateway ద్వారా పంపితే bill ఆశ్చర్యపోయేంత వస్తుంది.
 - Compute, data **ఒకే region** లో ఉంచండి. Regions మధ్య, లేదా internet కి వెళ్లే data కి మామూలుగా ప్రతి GB కి డబ్బు తీసుకుంటారు.
 
+### The NAT bill, with numbers {#the-nat-bill-with-numbers}
+
+Internet చేరాల్సిన private servers **NAT gateway** ద్వారా వెళ్తాయి. అది ప్రతి gigabyte కి డబ్బు తీసుకుంటుంది. 20 GPU nodes, ఒక్కోటి 50 GB model download, నెలకి 10 releases అనుకుందాం:
+
+```text
+20 nodes × 50 GB × 10 releases = 10,000 GB
+10,000 GB × about $0.045       = about $450 a month, just for passing through the gate
+```
+
+Model అదే region లో object storage లో ఉంటే, private endpoint వల్ల ఆ traffic NAT gateway దగ్గరికి వెళ్లదు. AWS లో S3 gateway endpoint ఉచితం. నెలకి $450 కోసం ఒక చిన్న configuration. (ధరలు మారుతుంటాయి, region బట్టి వేరుగా ఉంటాయి, మీవి చూసుకోండి.)
+
+### Security groups in one minute {#security-groups-in-one-minute}
+
+**Security group** అంటే ఒక server లేదా service చుట్టూ firewall. ఇందులో పనికొచ్చే కిటుకు: rule లో address బదులు **ఇంకో group** పేరు పెట్టొచ్చు: "database port 5432 ని *app* group నుంచి ఒప్పుకుంటుంది". తర్వాత పది app servers కలిపినా, మార్చినా rule అలాగే సరిపోతుంది. Addresses చేతితో రాస్తే ప్రతిసారీ మార్చాలి.
+
+Cloud లో connection "timed out" అయితే ముందు security group చూడండి. వద్దనుకున్న traffic ని చెప్పకుండా పడేస్తుంది. Week 1 లో గుర్తుపట్టడం నేర్చుకున్న నిశ్శబ్దం ఇదే.
+
 ---
 
 ## 5. Storage {#5-storage}
@@ -127,6 +182,25 @@ Cloud లో అన్నిటికంటే ముఖ్యమైనది pe
 **Training కి fast storage ఎందుకు?** Storage సరిపడా వేగంగా data ఇవ్వకపోతే, ఖరీదైన GPU ఖాళీగా కూర్చుంటుంది. Chef రెడీ, కూరగాయలు కోసేవాళ్లు slow. Training లో GPU వాడకం తక్కువగా కనిపిస్తే, చాలాసార్లు సమస్య GPU కాదు, **data load అవ్వడం**.
 
 మంచి అలవాట్లు: public access ఆపండి, model files కి versioning పెట్టండి, పాత data ని చవకైన storage కి మార్చే లేదా delete చేసే **lifecycle rules** పెట్టండి.
+
+### Is storage slowing down your GPU? {#is-storage-slowing-down-your-gpu}
+
+చిన్న లెక్కతో చూడొచ్చు. ఒక image model సెకనుకి 3,000 images తో train అవుతుంది, ఒక్కో image 150 KB:
+
+```text
+3,000 × 150 KB = 450 MB per second, without a break
+```
+
+మీ storage అంత ఇవ్వగలదా? మామూలు cloud disk సెకనుకి 125 నుంచి 250 MB ఇస్తుంది. అంటే GPU కి కావాల్సినదాంట్లో మహా అయితే సగం దొరుకుతుంది, మిగతా సమయం ఆగుతుంది. సగం పనికి పూర్తి డబ్బు కడుతున్నారు.
+
+ఏం చేయాలి, చవక నుంచి ఖరీదైనదాని దాకా:
+
+1. **చిన్న files ని పెద్దవాటిలో కలపండి.** 10 లక్షల చిన్న files తెరవడం, 1,000 పెద్దవి చదవడం కంటే చాలా నెమ్మది.
+2. **Parallel గా load చేయండి**, GPU busy గా ఉన్నప్పుడు ఎక్కువ workers తర్వాతి batch సిద్ధం చేయాలి.
+3. Job మొదలయ్యేటప్పుడు data ని GPU machine మీద ఉన్న **వేగమైన local disk కి copy చేయండి**.
+4. చాలా machines ఒకే పెద్ద dataset చదువుతుంటే **parallel file system వాడండి**.
+
+ఇదే మీ problem ఆ అని తెలుసుకోవాలంటే, memory లో ఉన్న ఉత్తుత్తి data తో కొన్ని steps run చేయండి. Training ఒక్కసారిగా వేగం పెరిగితే, అడ్డు storage ఏ.
 
 ---
 
@@ -153,6 +227,25 @@ Auto లో వెళ్లడం on-demand, monthly bus pass commitment, చి
 Spot machine ని ఎప్పుడైనా వెనక్కి తీసుకుంటారు, హెచ్చరిక చాలా తక్కువ: AWS లో దాదాపు రెండు నిమిషాలు, Azure, Google Cloud లో దాదాపు 30 seconds. Live service కి ఉన్న ఒక్కగానొక్క copy ని ఎప్పుడూ దీని మీద పెట్టకండి.
 
 Clouds **తమ సొంత AI chips** కూడా చేస్తాయి: AWS Trainium, Google TPU. చవక అవ్వొచ్చు, కానీ మీ software వాటి మీద నడవాలి. పెద్దగా దిగే ముందు test చేయండి.
+
+### What does one GPU really cost? {#what-does-one-gpu-really-cost}
+
+గంటకి $4 GPU machine తీసుకుందాం (ఉదాహరణ ధర):
+
+| ఎలా నడుపుతారు | నెలకి గంటలు | ఖర్చు |
+|---|---|---|
+| ఎప్పుడూ on | 730 | $2,920 |
+| పని గంటల్లో మాత్రమే (8 h × 22 రోజులు) | 176 | $704 |
+| ఎప్పుడూ on, 1 ఏడాది commitment తో 35% తగ్గింపు | 730 | $1,898 |
+| 40 గంటల training job, spot లో 65% తగ్గింపు | 40 | $56 |
+
+ఇందులో రెండు పాఠాలు ఉన్నాయి. మొదటిది, **ఆపేయడం ఏ discount కంటేనైనా మేలు**: "35% తగ్గింపు" ధర కంటే $704 చాలా తక్కువ. రెండోది, machine నిజంగా ఎక్కువ సమయం నడిస్తేనే commitment కి అర్థం. 35% తగ్గింపుకి, 65% కంటే ఎక్కువ గంటలు వాడితేనే నష్టం లేకుండా ఉంటుంది.
+
+అందుకే ఏదైనా sign చేసే ముందు మూడు నెలల నిజమైన వాడకం చూడండి. **ఎప్పుడూ** ఉండే భాగానికి మాత్రమే commit అవ్వండి. Peaks ని on-demand లేదా spot తో చూసుకోండి.
+
+### Cold starts {#cold-starts}
+
+Serverless అద్భుతంగా అనిపిస్తుంది: ఎవరూ రాకపోతే ఖర్చు లేదు. కానీ ఖాళీగా ఉన్న గంట తర్వాత మొదటి మనిషి వస్తే, machine మొదలవ్వాలి, container download అవ్వాలి, model load అవ్వాలి. చిన్న API కి ఒకటి రెండు సెకన్లు. 15 GB model కి నిమిషాలు పట్టొచ్చు, అప్పటికి ఆ మనిషి వెళ్లిపోతారు. **ఒక్క** copy ఎప్పుడూ సిద్ధంగా ఉంచడం అందరూ చేసే సర్దుబాటు.
 
 ---
 
@@ -203,6 +296,24 @@ Model చేసే company ని నేరుగా పిలవకుండా
 
 నష్టం ఏంటంటే, కొత్త models, features ఇక్కడికి ఒక్కోసారి ఆలస్యంగా వస్తాయి, limits కూడా వేరుగా ఉండొచ్చు.
 
+### API or your own GPU? Do the sum {#api-or-your-own-gpu-do-the-sum}
+
+మీ assistant రోజుకి 10,000 ప్రశ్నలకి జవాబిస్తుంది, ఒక్కోదానికి మొత్తం దాదాపు 1,500 tokens అనుకుందాం. API పది లక్షల tokens కి $0.50, అలాంటి open model నడిపే GPU గంటకి $4:
+
+```python
+tokens_per_day = 10_000 * 1_500
+api_per_day = tokens_per_day / 1_000_000 * 0.50
+gpu_per_day = 4 * 24
+print(f"API ${api_per_day:.2f} a day, own GPU ${gpu_per_day} a day")
+print(f"Break-even at {gpu_per_day / 0.50:.0f} million tokens a day")
+# API $7.50 a day, own GPU $96 a day
+# Break-even at 192 million tokens a day
+```
+
+మీ సొంత GPU కి సరిపోవాలంటే దాదాపు **13 రెట్లు** ఎక్కువ traffic కావాలి. అది కూడా దాన్ని నడిపే మనుషుల జీతాలు, మొదటిది పాడైతే కావాల్సిన రెండో GPU లెక్కలోకి తీసుకోకుండానే. మీ సొంత numbers పెట్టి చూడండి. ధరలు వేరుగా ఉంటాయి, ఆశ్చర్యం మాత్రం మామూలుగా ఇదే.
+
+సొంతంగా నడపడానికి ఖర్చు ఒక్కటే కారణం కాదు. Building దాటకూడని data, లేదా మీరే train చేసిన model ఉంటే, ఏ లెక్కా లేకుండానే నిర్ణయం అయిపోతుంది.
+
 ---
 
 ## 8. A Reference Architecture {#8-a-reference-architecture}
@@ -224,6 +335,20 @@ Everywhere: workload identity · secrets manager · logs and traces · budgets a
 ```
 
 ఎక్కడా GPU లేదు చూశారా? కావాలనే అలా ఉంది. ఇక్కడ మొదలుపెట్టండి. ఖర్చు, privacy, లేదా ప్రత్యేక అవసరం స్పష్టంగా ఉన్నప్పుడే మీ సొంత models నడపండి.
+
+### Follow one question through the picture {#follow-one-question-through-the-picture}
+
+Asha "What's our travel policy for Japan?" అని type చేసి Enter నొక్కింది:
+
+1. **Firewall** కనిపించే attacks ని ఆపుతుంది, **load balancer** బాగున్న ఒక app copy ని ఎంచుకుంటుంది.
+2. **App** Asha ఎవరో, ఏ documents చూడొచ్చో చూస్తుంది.
+3. **PostgreSQL + pgvector** ఆ permissions తో filter చేసి ఐదు మంచి passages వెతుకుతుంది.
+4. **AI gateway** team budget చూసి, log రాసి, prompt ని **private endpoint** ద్వారా model కి పంపుతుంది.
+5. జవాబు stream అవుతూ వస్తుంది, **object storage** లో ఉన్న అసలు PDFs links తో సహా.
+
+ఈలోపు బొమ్మకి ఇంకో వైపు, ఎవరో కొత్త policy upload చేశారు. **Queue** లోకి ఒక message వెళ్తుంది. ఒక **worker** ఆ file చదివి, ముక్కలు చేసి, దాచుతుంది. దీనికోసం Asha ఎప్పుడూ ఆగదు. 5,000 documents ఒకేసారి వచ్చినా queue పొడవు పెరుగుతుంది, chat మాత్రం fast గానే ఉంటుంది. Queue ఉన్నదే దానికోసం.
+
+ఇప్పుడు ఏ architecture బొమ్మ గురించైనా అడగాల్సిన మంచి ప్రశ్న అడగండి: **"ఈ box పాడైతే ఏమవుతుంది?"** Workers ఆగాయా? కొత్త documents ఆలస్యంగా కనిపిస్తాయి, అంతే. Model API పోయిందా? Gateway ఇంకో model ప్రయత్నిస్తుంది. Database పోయిందా? Standby తీసుకుంటుంది. ఏదో ఒక box కి "అన్నీ ఆగిపోతాయి, customers చెప్తే తెలుస్తుంది" అనేది జవాబు అయితే, వచ్చే వారం పని దొరికినట్టే.
 
 ---
 

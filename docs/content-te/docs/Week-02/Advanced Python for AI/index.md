@@ -77,6 +77,46 @@ bot.run_code("print('hi')")               # its own method
 
 > **Inheritance ఎక్కువ వాడకండి.** A → B → C → D అని పొడవైతే ఎవరికీ అర్థం కాదు. అనుభవం ఉన్నవాళ్లు ఎక్కువగా **composition** వాడతారు: ఒక object లోపల వేరే objects **ఉండటం**. ఉదా. `Agent` లో ఒక `Memory`, కొన్ని `Tool`s ఉంటాయి. Car లో engine ఉన్నట్టు, car engine రకం కాదు కదా.
 
+### What is `self`, really? {#what-is-self-really}
+
+`self` మొదట్లో దాదాపు అందరినీ తికమక పెడుతుంది. కిటుకు ఇది: ఈ రెండు lines ఒకే పని చేస్తాయి.
+
+```python
+support_bot.send_message("Hello")
+Agent.send_message(support_bot, "Hello")
+```
+
+Class లో `send_message` function **ఒక్క** copy ఏ ఉంటుంది. Object ద్వారా పిలిస్తే, Python ఆ object ని మొదటి argument గా పంపుతుంది. దానికి అలవాటుగా `self` అని పేరు పెడతాం. అంటే `self.history` అంటే "ఇప్పుడు ఏ agent గురించి పిలిచామో ఆ agent history" అని.
+
+### Composition in practice {#composition-in-practice}
+
+ఇంకో objects ని తనలో **పెట్టుకున్న** objects మంచివని పైన చెప్పాం. అది ఇలా ఉంటుంది:
+
+```python
+class Memory:
+    def __init__(self, limit: int = 3):
+        self.limit = limit
+        self.items: list[str] = []
+
+    def add(self, text: str) -> None:
+        self.items = (self.items + [text])[-self.limit:]   # keep only the newest
+
+class SupportAgent:
+    def __init__(self, memory: Memory):
+        self.memory = memory                               # "has a" memory
+
+    def send_message(self, text: str) -> int:
+        self.memory.add(text)
+        return len(self.memory.items)
+
+bot = SupportAgent(memory=Memory(limit=2))
+for text in ("Hi", "My order is late", "Order 48213"):
+    bot.send_message(text)
+print(bot.memory.items)    # ['My order is late', 'Order 48213']
+```
+
+Inheritance కంటే ఇది ఎందుకు మేలు? భాగాలని మార్చుకోవచ్చు. Production లో database లో దాచే memory ఇవ్వండి. Test లో చిన్న fake memory ఇవ్వండి. `SupportAgent` అసలు మారదు. Week 8 లో చూసే agent frameworks ఎక్కువగా ఈ పద్ధతిలోనే ఉంటాయి.
+
 ---
 
 ## 2. Dataclasses {#2-dataclasses}
@@ -113,6 +153,42 @@ class ModelConfig:
 ```
 
 > **Dataclass ఆ, Pydantic ఆ?** Dataclass types ని **check చేయదు**. `DocumentChunk(text=123, source=None)` అన్నా ఒప్పేసుకుంటుంది. మీ program లోపల **మీరు** చేసే data కి dataclass. **బయటి నుంచి** వచ్చే data కి (users, APIs, files, LLM జవాబులు) **Pydantic** (section 8).
+
+### Why `field(default_factory=dict)`? {#why-fielddefault_factorydict}
+
+వింతగా కనిపించే ఆ line, Python లో చాలా famous అయిన ఒక గొయ్యి నుంచి కాపాడుతుంది. మామూలు function తో ఏమవుతుందో చూడండి:
+
+```python
+def add_tag(tag, tags=[]):      # the same list is reused on every call!
+    tags.append(tag)
+    return tags
+
+print(add_tag("urgent"))        # ['urgent']
+print(add_tag("billing"))       # ['urgent', 'billing']   <- surprise
+```
+
+Default value ని Python function చదివినప్పుడు **ఒక్కసారే** తయారుచేస్తుంది, తర్వాత ప్రతి call అదే వాడుతుంది. Dataclass లో ఇలా జరిగితే, మీ document chunks అన్నీ ఒకే `metadata` dictionary ని పంచుకుంటాయి: ఒకటి మారిస్తే అన్నీ మారతాయి. ఇక్కడ Python మిమ్మల్ని కాపాడుతుంది, `metadata: dict = {}` రాస్తే error ఇస్తుంది. `default_factory=dict` అంటే "ప్రతిసారీ `dict()` పిలిచి కొత్తది తయారుచేయి" అని.
+
+మామూలు functions లో `None` వాడండి:
+
+```python
+def add_tag(tag, tags=None):
+    tags = [] if tags is None else tags
+    tags.append(tag)
+    return tags
+```
+
+### Changing a frozen object {#changing-a-frozen-object}
+
+Frozen dataclass ని మార్చలేం, అసలు ఉద్దేశం అదే: program నడుస్తుండగా మారిపోయే config ని debug చేయడం చాలా కష్టం. కొంచెం తేడాగా కావాలంటే, మార్చిన copy తీసుకోండి:
+
+```python
+from dataclasses import replace
+
+base = ModelConfig("gpt-5-mini")
+creative = replace(base, temperature=1.0)
+print(base.temperature, creative.temperature)    # 0.7 1.0
+```
 
 ---
 
@@ -166,6 +242,36 @@ for batch in batched(read_lines("huge_dataset.jsonl"), 100):
 AI లో మీరు రోజూ చూసేది **streaming**. ChatGPT లో జవాబు ఒక్కో పదంగా వస్తుంది కదా? SDK ఒక్కో ముక్క ఇస్తుంటే, మీరు loop లో తీసుకుంటారు. GenAI page లో, Week 6 లో మళ్లీ చూస్తాం.
 
 > **ఒక విషయం:** Generator ని **ఒక్కసారే** వాడగలం. ఒకసారి loop అయ్యాక ఖాళీ అయిపోతుంది. మళ్లీ కావాలంటే కొత్తది చేయండి, లేదా list లో దాచుకోండి.
+
+### Watching a generator pause {#watching-a-generator-pause}
+
+"ఆగుతుంది" అంటే ఏంటో కళ్లతో చూస్తే నమ్మకం వస్తుంది. `next()` generator ని ఒక్క value అడుగుతుంది:
+
+```python
+def countdown():
+    print("starting")
+    yield 2
+    print("back again")
+    yield 1
+    print("done")
+
+steps = countdown()      # nothing is printed yet!
+print(next(steps))       # starting, then 2
+print(next(steps))       # back again, then 1
+```
+
+`countdown()` పిలిస్తే లోపలి code **ఏదీ** నడవదు. Generator object మాత్రమే వస్తుంది. ప్రతి `next()` తర్వాతి `yield` దాకా నడిచి, value ఇచ్చి, అక్కడే ఆగిపోతుంది. తన variables అన్నీ గుర్తుంటాయి. `for` loop చేసేది కూడా ఇంతే: అయిపోయేదాకా మీ బదులు `next()` పిలుస్తుంది.
+
+చాలామందికి వచ్చే ఒక ఆశ్చర్యానికి ఇదే కారణం: generator లోపల error, దాన్ని తయారుచేసిన చోట కాదు, దాని మీద **loop** వేసిన చోట వస్తుంది.
+
+### Which one should I use? {#which-one-should-i-use}
+
+| పరిస్థితి | ఏది వాడాలి |
+|---|---|
+| కొన్ని వేల items, చాలాసార్లు వాడాలి | List. సింపుల్, లోపల ఏముందో చూడొచ్చు |
+| చాలా పెద్ద file, లేదా అంతం లేని stream | Generator |
+| ఎన్ని ఉన్నాయో కావాలి, లేదా 500వ item కావాలి | List |
+| మధ్యలోనే ఆపేస్తారేమో ("మొదటిది దొరికితే చాలు") | Generator: మిగతా పని అసలు చేయదు |
 
 ---
 
@@ -238,6 +344,34 @@ def call_model(prompt: str) -> str:
 | `@tool` | Agent frameworks (Week 8) | LLM పిలవగలిగే tool గా మారుస్తుంది |
 | `@ray.remote` | Ray (Week 13) | చాలా machines ఉన్న cluster మీద run చేస్తుంది |
 
+### Following one call through a decorator {#following-one-call-through-a-decorator}
+
+ఒక్క call ని అనుసరిస్తే decorators మాయాజాలం లాగా అనిపించవు. Python ఇది చదివినప్పుడు:
+
+```python
+@timed
+def summarize(text): ...
+```
+
+మూడు పనులు చేస్తుంది:
+
+1. మీ అసలు `summarize` function తయారుచేస్తుంది.
+2. `timed(summarize)` పిలుస్తుంది, అది `wrapper` ని కట్టి ఇస్తుంది.
+3. `summarize` అనే పేరుని ఆ `wrapper` కి పెడుతుంది.
+
+ఇక మీరు `summarize("...")` అని పిలిస్తే, నిజంగా పిలిచేది `wrapper` ని. అది సమయం చూసుకుని, మీ అసలు function పిలిచి, మళ్లీ సమయం చూసి, తేడా print చేసి, result ఇచ్చేస్తుంది. మీ function కి ఈ సంగతే తెలియదు.
+
+సొంతంగా రాసిన decorators లో ఎక్కువ bugs ఈ రెండిటి వల్లే:
+
+- **`return result` మర్చిపోవడం.** Function నడుస్తుంది, కానీ పిలిచిన ప్రతిఒక్కరికీ `None` వస్తుంది.
+- **`@wraps(func)` మర్చిపోవడం.** అన్నీ పనిచేస్తాయి, కానీ ప్రతి function తన పేరు "wrapper" అంటుంది. Error messages పాడవుతాయి. పేరు, docstring చదివే agent tools లాంటివి కూడా పాడవ్వచ్చు.
+
+### What should you retry? {#what-should-you-retry}
+
+`retry` example లో `ConnectionError` ఒక్కటే పట్టుకున్నాం, కావాలనే. Problem **తాత్కాలికం** అయితేనే retry పనికొస్తుంది: network ఒక్క క్షణం పోవడం, server busy, rate limit. API key తప్పైతే, prompt మరీ పొడవైతే పనికిరాదు. అదే request అలాగే fail అవుతుంది, మూడు రెట్లు నెమ్మదిగా.
+
+ప్రతిసారీ అర సెకను ఆగడంలో కూడా ఒక బలహీనత ఉంది. వెయ్యి programs ఒకేసారి fail అయితే, అన్నీ ఒకేసారి తిరిగి వచ్చి server ని మళ్లీ పడేస్తాయి. అందుకే నిజమైన code ప్రతిసారీ ఎక్కువసేపు, కొంచెం randomness తో ఆగుతుంది: దాదాపు 1 సెకను, తర్వాత 2, తర్వాత 4. దీన్ని **exponential backoff with jitter** అంటారు. Week 6 లో మళ్లీ వస్తుంది.
+
 ---
 
 ## 5. Context Managers {#5-context-managers}
@@ -294,6 +428,39 @@ with tracer.start_as_current_span("llm-call"):     # OpenTelemetry (Week 1): tim
     answer = call_model(prompt)
 ```
 
+### What happens when something breaks inside {#what-happens-when-something-breaks-inside}
+
+Error వచ్చినప్పుడు ఏ వరుసలో ఏం జరుగుతుందో చూడండి. ఒకసారి run చేస్తే మొత్తం అర్థమైపోతుంది:
+
+```python
+@contextmanager
+def connection():
+    print("1. open")
+    try:
+        yield "db"
+    finally:
+        print("3. close")
+
+try:
+    with connection() as db:
+        print("2. using", db)
+        raise RuntimeError("query failed")
+except RuntimeError as e:
+    print("4. handled:", e)
+# 1. open
+# 2. using db
+# 3. close
+# 4. handled: query failed
+```
+
+Error మీ `except` దాకా వెళ్లే **ముందే** "close" print అయింది. కంగారుగా బయటికి పరిగెత్తినా, వెళ్తూ తలుపు వేసేస్తుంది.
+
+మీ సొంత context manager లో `try` / `finally` మర్చిపోతే, సరిగ్గా కావాల్సినప్పుడే cleanup జరగదు. Code reviews లో వెతకాల్సిన తప్పు ఇదే.
+
+### Why this matters more on a server {#why-this-matters-more-on-a-server}
+
+File మూయడం మర్చిపోయిన script కి ఏం కాదు, అది అయిపోగానే అన్నీ శుభ్రం అవుతాయి. Server వారాల తరబడి నడుస్తుంది. ప్రతి request ఒక database connection ని వదిలేస్తే, database 100 వరకే ఒప్పుకుంటే, 101వ request ఆగిపోతుంది. రాత్రి 3 గంటలకి app "ఎందుకో తెలియదు" కానీ పడిపోతుంది. ఇలాంటివి `with` తో ఆపడం తేలిక, తర్వాత వెతకడం నరకం.
+
 ---
 
 ## 6. Async Python (`asyncio`) {#6-async-python-asyncio}
@@ -324,6 +491,23 @@ call 3 ██████                      total ≈ 2s
 | **CPU-bound**: model training, పెద్ద లెక్కలు | ❌ లేదు | CPU మొత్తం టైమ్ busy. చాలా processes లేదా GPU వాడండి |
 
 ఒకటి గుర్తుంచుకోండి: async లో ఒకే సమయంలో రెండు లెక్కలు జరగవు. **ఒకే thread** మీద, ఒకటి ఆగినప్పుడు ఇంకోటి నడుస్తుంది. Network ఎక్కువ వాడే AI apps కి సరిగ్గా ఇదే కావాలి.
+
+### What's going on behind the scenes {#whats-going-on-behind-the-scenes}
+
+మీ program లోపల **event loop** అనే manager ఉంటుంది. దాని దగ్గర పనుల list ఉంటుంది. ఎప్పటికీ ఇదే చేస్తుంటుంది:
+
+1. సిద్ధంగా ఉన్న ఒక పని తీసుకుని నడిపించు.
+2. ఆ పని "network కోసం ఆగుతున్నా" (`await`) అంటే పక్కన పెట్టు.
+3. సిద్ధంగా ఉన్న ఇంకో పని తీసుకో.
+4. Network జవాబు రాగానే, ఆగిన పనిని మళ్లీ సిద్ధంగా ఉందని గుర్తు పెట్టు.
+
+ఇక్కడ నిజంగా ఒకేసారి ఏమీ జరగట్లేదు. ఒకే మనిషి పనుల మధ్య వేగంగా తిరుగుతున్నాడు. ప్రతి పని ఎక్కువ సమయం ఆగడంలోనే ఉంటుంది కాబట్టి ఇది కుదురుతుంది. LLM call కి 3 సెకన్లు పట్టొచ్చు, కానీ అందులో మీ program పనిచేసేది కొన్ని milliseconds: request పంపడం, జవాబు చదవడం.
+
+Async లో అన్నిటికంటే బాధపెట్టే bug కూడా దీనితో అర్థమవుతుంది. ఒక పని 5 సెకన్లు పెద్ద లెక్క చేస్తే, లేదా ఆగలేని slow పనిని పిలిస్తే, manager దానితోనే ఇరుక్కుపోతాడు, **ప్రతి** user ఆగాలి. Restaurant లో ఒక customer waiter చెయ్యి పట్టుకుని వదలట్లేదు అన్నట్టు.
+
+### When you can skip async {#when-you-can-skip-async}
+
+అన్ని చోట్లా వాడాల్సిన అవసరం లేదు. ఒక్క call చేసే script, notebook, తొందర లేని రాత్రి job, వీటికి మామూలు Python రాయడం, debug చేయడం తేలిక. **ఒకేసారి చాలా ఆగడాలు** ఉన్నప్పుడే async పనికొస్తుంది: చాలామంది users ఉన్న web server, లేదా ఈరోజే 500 LLM జవాబులు కావాల్సిన program.
 
 ---
 
@@ -381,6 +565,48 @@ async def main():
 ```
 
 FastAPI, చాలా LLM SDKs (`AsyncOpenAI`, `AsyncAnthropic`), agent frameworks అన్నీ async ని support చేస్తాయి. ఈ pattern course అంతా కనిపిస్తుంది.
+
+### When one of fifty calls fails {#when-one-of-fifty-calls-fails}
+
+మామూలుగా `gather` మొదటి error రాగానే అదే పైకి ఇస్తుంది, మిగతా 49 జవాబులు మీకు కనిపించవు. ఎక్కువ calls కలిపి చేసేటప్పుడు, బాగా వచ్చినవి ఉంచుకోవాలి కదా:
+
+```python
+async def flaky(n: int) -> str:
+    await asyncio.sleep(0.01)
+    if n == 2:
+        raise ConnectionError("network blip")
+    return f"answer {n}"
+
+async def main():
+    results = await asyncio.gather(*(flaky(n) for n in range(4)), return_exceptions=True)
+    good = [r for r in results if not isinstance(r, Exception)]
+    failed = [i for i, r in enumerate(results) if isinstance(r, Exception)]
+    print(good, "| try again:", failed)
+
+asyncio.run(main())
+# ['answer 0', 'answer 1', 'answer 3'] | try again: [2]
+```
+
+`return_exceptions=True` పెడితే, errors కూడా list లో మామూలు items లాగా, తమ తమ స్థానాల్లోనే వస్తాయి. ఏ ప్రశ్నలు మళ్లీ పంపాలో సరిగ్గా తెలుస్తుంది.
+
+### Always set a time limit {#always-set-a-time-limit}
+
+కొన్నిసార్లు call fail అవ్వదు. అసలు తిరిగి రాదు, అంతే. Limit లేకపోతే మీ user ఎప్పటికీ తిరుగుతున్న చక్రాన్ని చూస్తూ కూర్చుంటారు:
+
+```python
+async def main():
+    try:
+        async with asyncio.timeout(0.05):
+            await asyncio.sleep(10)          # a call that hangs
+    except TimeoutError:
+        print("Sorry, that took too long. Please try again.")
+
+asyncio.run(main())
+```
+
+(`asyncio.timeout` కి Python 3.11 లేదా కొత్తది కావాలి. పాతవాటిలో `asyncio.wait_for` వాడండి.)
+
+Network దాటే దేనికైనా మంచి నియమం: **సమయ పరిమితి**, **కొన్ని retries మాత్రమే**, ఆ రెండూ అయిపోతే **plan B**.
 
 ---
 
@@ -446,6 +672,41 @@ AI engineering లో Pydantic ఎందుకు అంత ముఖ్యం?
 - **Agent frameworks** (Week 8) tools inputs ని దీనితోనే చెప్తాయి.
 
 > **Version గమనిక:** ఇక్కడ **Pydantic v2** వాడాం (`model_dump`, `model_validate_json`, `field_validator`). పాత tutorials లో `.dict()`, `parse_raw()`, `@validator` కనిపిస్తాయి. అవి v1 వి, ఇప్పుడు వాడకూడదు.
+
+### Pydantic as the guard at the door {#pydantic-as-the-guard-at-the-door}
+
+మీరు దీన్ని ఎక్కువగా వాడే సందర్భం ఇదే. LLM ని JSON అడిగారు, అది **దాదాపు** సరైనది ఇచ్చింది:
+
+```python
+replies = [
+    '{"title": "GPU node down", "priority": "high"}',
+    '{"title": "Login slow", "priority": "super urgent"}',
+    'Sure! Here is your ticket: {"title": "..."}',
+]
+for reply in replies:
+    try:
+        print("ok:", Ticket.model_validate_json(reply))
+    except ValidationError as e:
+        print("rejected:", e.errors()[0]["msg"])
+# ok: title='GPU node down' priority='high' tags=[]
+# rejected: Value error, priority must be low, medium or high
+# rejected: Invalid JSON: expected value at line 1 column 1
+```
+
+Validation లేకపోతే "super urgent" మీ database లోకి వెళ్లిపోయి, మూడు systems తర్వాత ఏదో వింత bug గా బయటపడుతుంది. Validation ఉంటే తలుపు దగ్గరే దొరుకుతుంది, ఏం తప్పో కూడా చెప్తుంది.
+
+ఆ message కి ఇంకో ఉపయోగం ఉంది. దాన్ని **model కే తిరిగి పంపండి**: "మీ జవాబు కుదరదు: priority low, medium లేదా high ఉండాలి. సరిచేయండి." స్పష్టంగా చెప్పిన తప్పుని models బాగా సరిచేస్తాయి, చాలాసార్లు ఒక్క retry చాలు. రెండు మూడు సార్లకి మించొద్దు, తర్వాత మనిషికి ఇవ్వండి.
+
+### How strict should you be? {#how-strict-should-you-be}
+
+అర్థం ఉన్న values ని Pydantic మారుస్తుంది, `"0.2"` అనే text ని 0.2 number గా చేసినట్టు. Web forms కి ఇది బాగుంటుంది. చెప్పకుండా మార్చడం ప్రమాదం అనుకున్నప్పుడు గట్టిగా ఉండటానికి రెండు settings:
+
+| Setting | ఏం చేస్తుంది |
+|---|---|
+| `Field(strict=True)` | ఏం మార్చదు: number కావాల్సిన చోట `"5"` అనే text ని ఒప్పుకోదు |
+| `model_config = ConfigDict(extra="forbid")` | మీరు అడగని fields ని ఒప్పుకోదు, `temprature` లాంటి spelling తప్పులు కూడా |
+
+రెండోది ఒక చెత్త రకం bug ని పట్టుకుంటుంది. మామూలుగా తెలియని fields ని పట్టించుకోదు. అంటే config file లో spelling తప్పు రాస్తే, మీ setting చెప్పకుండా ఏమీ చేయదు.
 
 ---
 

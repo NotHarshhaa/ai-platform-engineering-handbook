@@ -43,6 +43,20 @@ In interviews, many candidates jump straight to step 5. Strong ones spend real t
 
 They can disagree. A recommender with a better offline score can still lose sales. So the **online test decides**, and offline results choose what to test. Add **guardrail metrics** too: things that must not get worse, such as speed or complaints.
 
+### The method in action: five minutes at the whiteboard
+
+The interviewer says: "Design a system that decides which push notification to send." Here's how a strong start sounds:
+
+> "Before models, what decision are we changing? Today everyone gets the same message at 6 pm, right? And what's the goal: opened messages, or customers who stay? I'd choose people who are still active after 30 days, because you can raise open rates by shouting, and lose the customer."
+>
+> "So for each user and each possible message, I predict the chance of a useful visit within 24 hours. The simplest baseline is to send the most popular message of the week."
+>
+> "Labels: we know within a day whether they came. But there's a trap. People who switched off notifications disappear from our data, so I'd track that as a guardrail: **turned off notifications per 1,000 sent**."
+
+Nobody has mentioned an algorithm yet. But the interviewer already knows three things: this person connects ML to the business, has a baseline, and looks for traps in the data.
+
+If you have 45 minutes, a good split is about 10 for the goal, the prediction, and the labels, 15 for the overall picture, 15 for going deep in one or two places, and 5 for monitoring and questions. And draw early. A picture with five boxes guides the conversation better than any long explanation.
+
 ---
 
 ## 2. Batch or Live Predictions?
@@ -68,6 +82,26 @@ print(workers_needed(2_000, 0.020), "workers")           # 58 workers, always ru
 ```
 
 If only 10% of those users visit on a given day, batch does ten times more work than needed, but it's simple, and a crash at noon affects nobody. **Start with batch** unless the problem says otherwise.
+
+### Where does 58 come from?
+
+Walk through the second function slowly, because interviewers love this sum. 2,000 requests arrive each second, and each one keeps a worker busy for 0.020 seconds. So the work that arrives every second is 2,000 × 0.020 = **40 seconds of work**. You need at least 40 workers just to keep up.
+
+But 40 workers would be 100% busy, and then the smallest wave creates a queue that never shrinks. So plan for 70% load: 40 ÷ 0.7 ≈ 57.1, which means **58**. This is called Little's law, and it works for supermarket checkouts as well.
+
+### A budget for 100 ms
+
+"Within 100 ms" isn't one number. It's a sum, and each part needs its share:
+
+| Part | Budget |
+|---|---|
+| Network to us and back | 20 ms |
+| Read features from the online store | 15 ms |
+| Run the model | 10 ms |
+| Rules and logging | 5 ms |
+| **Left as reserve** | **50 ms** |
+
+Why such a large reserve? Because you promise the speed of the **slow** requests, not of the average one. If a feature takes 15 ms on average but 60 ms once in a hundred times, that one customer in a hundred is still waiting. Set a time limit for each part, and decide in advance what to do when it runs out. For a missing feature, for example, use a default value.
 
 ---
 
@@ -126,6 +160,19 @@ print(round(ndcg([3, 2, 0, 1]), 2))   # 0.99: the best items are first
 print(round(ndcg([0, 1, 2, 3]), 2))   # 0.61: the best items are last
 ```
 
+### One visit, followed through the funnel
+
+Asha opens the shop app. She looked at running shoes yesterday.
+
+1. **Candidates (20 ms).** The vector search brings 300 products near her taste. Another 100 come from "similar to what she viewed", and 100 from "popular in India today". Several simple sources are better than one clever source, because each one covers what the others miss.
+2. **Ranking (50 ms).** For each of the 500, the model predicts the chance of a purchase. A pair of shoes in her usual price range gets 4%. A luxury pair gets 0.3%.
+3. **Rules (5 ms).** Two are sold out. Eleven of the best twenty are blue running shoes, so the variety rule keeps three and lets other things in.
+4. **Logging.** We store what was shown, **in which position**, and which model chose it. That's tomorrow's training data. Forget the position today, and you can't correct for it next month.
+
+### How long should the A/B test run?
+
+Say 3% of visitors buy, and you hope for 3.15%, a 5% improvement. To see such a small difference reliably, you need about 200,000 visitors **in each group**. With a million visitors a day, that's quick, but run it for at least one or two full weeks anyway. People shop differently on Sundays, and a new design always gets extra clicks at first, just because it's new.
+
 ---
 
 ## 4. Design 2: Fraud Detection
@@ -153,6 +200,28 @@ payment ──► rules (known stolen card → block)
 **Monitoring without labels.** Since answers come weeks later, watch early signs: a shift in the scores, in the features (drift, Week 3), or in the share sent to review. If reviews jump from 1% to 6% overnight, something changed: either the world or your pipeline.
 
 **Releasing safely.** Run the new model in **shadow mode** first (Week 5). It scores real payments, but its answer isn't used. Compare the two, then switch over gradually.
+
+### What's the system worth?
+
+Put the costs next to each other, because this is the conversation you'll have with the business. Say there are 100,000 payments a day, 0.2% of them are fraud, and a fraud costs $120 on average:
+
+```python
+payments, fraud_rate, loss = 100_000, 0.002, 120
+def daily_cost(caught, reviewed, review_cost=3.0, blocked_good=0, lost_margin=8.0):
+    missed = payments * fraud_rate * (1 - caught) * loss
+    return round(missed + reviewed * review_cost + blocked_good * lost_margin)
+
+print("no system:   ", daily_cost(caught=0.0, reviewed=0))
+print("rules only:  ", daily_cost(caught=0.40, reviewed=800, blocked_good=300))
+print("model + rules:", daily_cost(caught=0.75, reviewed=1000, blocked_good=150))
+# no system:    24000
+# rules only:   19200
+# model + rules: 10200
+```
+
+Two details are easy to miss. **Reviews cost money**, so sending more payments to people isn't free. And **blocked good customers** are a real loss. Many systems never measure it, because those customers don't complain. They just don't come back.
+
+With a table like this, a strange question gets a simple answer: should we catch 80% instead of 75%? Only if it costs less than about $1,200 a day in extra reviews and blocked customers.
 
 ---
 
@@ -182,6 +251,21 @@ sales, prices, holidays, weather ──► features ──► one global model �
 
 **People matter here.** If planners don't trust the numbers, they'll ignore them. Show the main reasons, record changes, and report who was closer, the model or the planner. That builds trust faster than any accuracy score.
 
+### From a forecast to an order
+
+Suppose the model says: "Tomorrow you'll sell about 40 litres of milk, and nine times out of ten between 28 and 55." How many should the shop order? Not 40. Look at what each mistake costs:
+
+- One litre **too few**: a lost profit of $0.30, and perhaps an unhappy customer.
+- One litre **too many**: $0.70 thrown away.
+
+Throwing away hurts more than twice as much, so order a bit **below** the middle. The rule is simple: aim for the level that demand stays under with probability 0.30 ÷ (0.30 + 0.70) = **30%**. That's perhaps 36 litres. For batteries, which don't spoil, the same sum tells you to order far **above** the middle.
+
+This is why a single number isn't enough. The forecast describes the **world**, and the range plus the costs make the **decision**.
+
+### Zero isn't always zero
+
+Your data says: Tuesday, 0 umbrellas sold. Was nobody interested? It rained all day, and the last umbrella was sold at 9 in the morning. If you train on that zero, the model learns "umbrellas don't sell when it rains", orders fewer, runs out earlier, and sees even more zeros. The system has talked itself into being wrong. Mark the sold-out days, and leave them out, or estimate what would have been sold.
+
 ---
 
 ## 6. How Mature Should Your MLOps Be?
@@ -204,6 +288,27 @@ Jumping to level 3 for a single model is a classic mistake. You'd spend a year o
 | **When data drifts** | Early | Drift doesn't always hurt quality |
 
 Begin with a schedule plus a quality check, and never promote a new model automatically unless it **beats the current one** on recent data and on important groups.
+
+### One team, step by step
+
+- **January, level 0.** A data scientist trains a churn model in a notebook and emails the file to a developer. In March it behaves strangely, and nobody can say which data it was trained on.
+- **April, level 1.** The code goes into Git, each run is recorded in MLflow, and the model gets a version number. This takes two weeks, and "which data was it?" is now answered in a minute.
+- **September, level 2.** There are four models now, and retraining them by hand eats one day a week. A pipeline does it each Sunday and sends a report.
+- **Level 3?** With four models and five people: not yet, and maybe never.
+
+Each step answered a pain they really felt. That's the pattern to copy. And in an interview, "I'd start at level 1 and here's what would make me move up" is a far better answer than a diagram with fifteen tools.
+
+### The gate before a new model goes live
+
+Before the Sunday pipeline may replace the live model, all of these must hold:
+
+1. The data passed its checks, with no sudden drop in rows.
+2. The new model beats the current one on the **latest** month.
+3. It isn't clearly worse for any important group, such as new customers or a country.
+4. It's fast enough, and the file loads in the real serving environment.
+5. Going back takes one command, and somebody has tried it.
+
+If one of them fails, keep the old model and send a message. An old model that works is never an emergency.
 
 ---
 

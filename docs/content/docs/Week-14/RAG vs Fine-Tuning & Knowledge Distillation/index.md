@@ -41,6 +41,17 @@ The short version to remember:
 
 > **RAG changes what the model can see. Fine-tuning changes how the model behaves.**
 
+### A test that takes two minutes
+
+Not sure whether you have a knowledge problem or a behavior problem? Paste the **missing information** straight into the prompt by hand, and ask again.
+
+- **Now the answer is right.** The model was able to do it, it just didn't have the facts. It's a knowledge problem. Build RAG.
+- **The answer is still wrong, badly formatted, or in the wrong tone.** More facts won't help. It's a behavior problem.
+
+Take an example. A bot says that returns take 30 days, but the real rule is 14. You paste the policy into the prompt, and it answers "14 days". Perfect: knowledge. Then you notice that it writes four friendly paragraphs where you need one line of JSON, even with the policy in front of it. That's behavior, and no document will change it.
+
+Many real systems have **both** problems, in different places. Sort 30 failures into the two piles before you choose anything. Teams that skip this step often spend six weeks on fine-tuning, and end up with a model that gives wrong answers in exactly the right style.
+
 ---
 
 ## 2. RAG vs Fine-Tuning
@@ -68,6 +79,26 @@ It seems natural: "Train it on our documents, and it will know them." In practic
 ### Using both
 
 They combine well. A support assistant might be **fine-tuned** to write in the company's style and follow its process, while **RAG** supplies the current policies. You can also fine-tune a model to use retrieved documents better, for example to say "I don't know" when they don't contain the answer.
+
+### What each one costs, with numbers
+
+Say you get 100,000 requests a month. RAG adds about 3,000 tokens of documents to each of them. With an input price of $0.25 per million tokens:
+
+```python
+requests, extra_tokens, price = 100_000, 3_000, 0.25
+print(f"RAG adds ${requests * extra_tokens / 1e6 * price:.0f} a month")
+# RAG adds $75 a month
+```
+
+That's the famous "higher cost per request". At this size it's a pleasant dinner. At 100 million requests it would be $75,000, and then it's a real argument.
+
+Now the other side. Fine-tuning a small model may cost only $20 to $200 in GPU time. But add what nobody puts on the slide: two weeks of preparing examples, an evaluation set, hosting your **own** model around the clock, and doing it all **again** when the base model is replaced or your product changes.
+
+So compare complete costs over a year, and include people's time. For most teams, and for most of the time, the document search wins.
+
+### A change on Friday afternoon
+
+Here's the same comparison as a story. At 4 pm, the legal team changes the refund period from 14 to 30 days. With RAG, somebody edits the document, and the sync job updates the index in minutes. With a fine-tuned fact, the model keeps saying "14" until you've made new examples, trained, tested, and released. On Monday, if all goes well.
 
 ---
 
@@ -101,6 +132,22 @@ Two more techniques you may hear about:
 - **Continued pre-training:** more training on a large amount of raw domain text, such as legal or medical documents. Powerful, but expensive.
 - **Model merging:** combining the weights of several fine-tuned models. Cheap to try, with unpredictable results.
 
+### One team walks the path
+
+A travel company wants to turn customer emails into booking requests, as JSON. Here's what really happened at each step, measured on the same 200 emails:
+
+| Step | What they did | Correct |
+|---|---|---|
+| 1 | A simple prompt | 71% |
+| 1b | A better prompt with five examples | 84% |
+| 2 | Missing facts? Yes: the list of valid airport codes. They added a lookup | 90% |
+| 3 | Structured outputs, so the JSON is always valid | 94% |
+| 4 | Enough? The business needed 93% | **Stop** |
+
+They never reached fine-tuning. Two weeks of work, no GPU, and nothing to retrain. A year later the volume had grown 50 times, and the **price** became the problem. Then they went on to step 6 and distilled it, with the 200 emails as their exam, and a year of real emails as training material.
+
+Look at what made that possible: the **same 200 emails** at each step. Without them, every meeting would have been about opinions.
+
 ---
 
 ## 4. What Is Knowledge Distillation?
@@ -122,6 +169,26 @@ Suppose the teacher costs $10 per 1,000 requests and the student costs $0.50. At
 | **Skills** | Broad | Good at one task |
 | **Speed and cost** | Slow, expensive | Fast, cheap |
 | **Can run on a phone or laptop** | ❌ | ✅ Often |
+
+### When does distillation pay off?
+
+It has a price up front, so calculate the **break-even point**. Use the numbers above ($10 against $0.50 per 1,000 requests), and say that the project costs $15,000 in people's time, teacher calls, and training, plus $1,000 a month to host the student:
+
+```python
+def months_to_pay_back(requests_per_month, project=15_000, hosting=1_000, teacher=10.0, student=0.5):
+    saved = requests_per_month / 1000 * (teacher - student) - hosting
+    return None if saved <= 0 else round(project / saved, 1)
+
+for volume in (50_000, 200_000, 1_000_000):
+    print(f"{volume:>9,} requests: {months_to_pay_back(volume)} months")
+#    50,000 requests: None months
+#   200,000 requests: 16.7 months
+# 1,000,000 requests: 1.8 months
+```
+
+`None` means never: at 50,000 requests, the hosting costs more than you save. At 200,000, it takes well over a year, and by then a cheaper model will probably be on the market. At a million, you have your money back in less than two months.
+
+So distillation is for **large, steady, narrow** work. If one of these three words doesn't fit, wait.
 
 ---
 
@@ -211,6 +278,22 @@ print(len(keep_good_examples(raw, {"billing", "technical"})))   # 1
 ```
 
 > **Check the license first.** Many AI providers' terms restrict using their model's outputs to train other models, especially competing ones. Open-weight licenses vary too. Read the terms, and remove personal data from your examples.
+
+### Where distillation projects go wrong
+
+| Mistake | What you see later | Better |
+|---|---|---|
+| Training inputs are too neat | It works in the demo, and fails on "wheres my stuff??" | Use real inputs, with typos and slang |
+| 90% of the examples are one category | The student answers "billing" to nearly everything | Balance the examples, or add more of the rare ones |
+| The teacher's mistakes are kept | The student makes the same mistakes, very confidently | Check a sample by hand, and drop the doubtful ones |
+| The test emails were also in the training data | A wonderful score, and disappointing reality | Put the test set aside **first** |
+| No plan for new topics | A new product appears, and the student forces it into an old category | An "other" label, and a fallback to the teacher |
+
+A simple trick for filtering: ask the teacher **twice**, with the question worded differently, and keep only the examples where both answers agree. The ones where it disagrees with itself are often really unclear, and those are exactly the cases where a person should decide.
+
+### How good is good enough?
+
+The student doesn't have to equal the teacher. If the teacher gets 95% right and the student 92%, and unsure cases go back to the teacher, users may not notice any difference at all. Compare the **whole system**, not the two models.
 
 ---
 

@@ -47,6 +47,23 @@ Sending every metric to an LLM would be slow and expensive, and worse than a ten
 
 **Good data comes first.** AIOps can't fix missing tracing, inconsistent service names, or unknown owners. If people can't follow the data, AI can't either. Start with Week 1's observability page.
 
+### The same incident, twice
+
+It's 2:03 at night. The checkout of a shop is failing.
+
+| Time | Without help | With a good assistant |
+|---|---|---|
+| 2:03 | 41 alerts arrive on Ravi's phone | One message: "Checkout is failing. 41 related alerts" |
+| 2:10 | Opens the laptop, and looks for the right dashboard | Reads the summary: a payments release at 1:58, a new error, and a link to both |
+| 2:16 | Still looking at dashboards | Checks the evidence, agrees, and presses "approve rollback" |
+| 2:20 | Finds the error in the logs | Checkout works again |
+| 2:35 | Asks in chat who released something | Asleep |
+| 2:50 | Rolls back | Still asleep |
+
+Look at what the assistant did **not** do. It didn't fix anything by itself, and it found nothing that Ravi couldn't have found. It did the boring half hour of collecting, and left the decision to a person.
+
+That's also how to explain the value to a manager. It isn't "AI runs our systems". It's "we recover in under 20 minutes instead of 50, and our engineers sleep".
+
 ---
 
 ## 2. Anomaly Detection
@@ -74,6 +91,21 @@ print(is_anomaly(latency_ms, 180))   # True
 **Daily patterns matter.** Monday at 9am is busy and Sunday at 3am is quiet. Compare with the **same hour in previous weeks**, not just the last ten minutes.
 
 **Don't page someone for every anomaly.** Unusual isn't the same as harmful. Keep paging on what users feel, such as SLOs and error budgets (Week 1), and use anomalies as **clues** during an investigation.
+
+### How the formula thinks
+
+Let's do the example above by hand. The sorted latencies are 117, 118, 119, 120, 121, 122, 123, 124, 125, and 900.
+
+- The **median** is 121.5, right in the middle. The crazy 900 doesn't move it at all. The **average** would be 199, a value that never happened.
+- Typical distance from the middle: about 2.5 ms. Multiplied by 1.4826, that's a spread of 3.7.
+- 126 is 4.5 above the middle, or 1.2 spreads. Normal.
+- 180 is 58.5 above the middle, or nearly 16 spreads. Very odd.
+
+The threshold of 4 is a dial. At 3, you hear about more real problems and also about more false ones. Choose it by replaying last month: how many alerts would you have received, and how many of them mattered?
+
+### When the whole level changes
+
+After a successful marketing campaign, traffic doubles and stays there. The formula shouts "anomaly" until the history catches up. That's not a mistake, the world did change. But it's a good reason to show planned events, such as releases, campaigns, and holidays, right on the same chart. Then a person understands in one second what the formula can't know.
 
 ---
 
@@ -120,6 +152,21 @@ Four alerts became two incidents, and the first already points at the likely cau
 
 Alertmanager's `group_by` and inhibition rules do a basic version of this, so use those first. Also **delete alerts nobody acts on**. That beats any AI.
 
+### A clean-up week for alerts
+
+Before you buy any tool, print last month's alerts and give each one a label:
+
+| Label | Meaning | What to do |
+|---|---|---|
+| **Acted** | Somebody had to do something | Keep it |
+| **Informed** | Nice to know, no action | Move it to a dashboard or a daily summary |
+| **Fixed itself** | Gone within minutes | Make it wait longer, for example "only after 10 minutes" |
+| **Ignored** | Everyone knows that it's wrong | Delete it today |
+
+Teams that do this are often shocked: of 600 alerts, perhaps 40 needed a person. And the other 560 did real harm, because people learn to swipe them away, including the one that mattered. That's called **alert fatigue**.
+
+A good page answers three questions in its text: what is broken **for users**, how bad is it, and what's the first thing to try? "CPU above 80% on node-7" answers none of them. "12% of checkouts are failing (normally 0.1%). Runbook: [link]" answers all three.
+
 ---
 
 ## 4. Finding the Cause With an LLM
@@ -165,6 +212,35 @@ k8sgpt analyze --explain --anonymize    # add an explanation, masking names befo
 
 Check which data is masked before sending anything from a real cluster to an outside provider.
 
+### What should a tool return?
+
+The difference between a helpful and a useless assistant is often in the **size** of what its tools return. Compare two answers to "show me the errors":
+
+- 50,000 raw log lines. They don't fit in the context. If you cut them, the important line may be the one you cut.
+- A short summary that ordinary code has prepared:
+
+```python
+from collections import Counter
+import re
+
+def top_errors(lines: list[str], limit: int = 3) -> list[tuple[str, int]]:
+    """Group errors that differ only in their numbers and IDs."""
+    shapes = [re.sub(r"\d+", "#", line) for line in lines if "ERROR" in line]
+    return Counter(shapes).most_common(limit)
+
+logs = [
+    "ERROR order 4512: column currency_code does not exist",
+    "ERROR order 4513: column currency_code does not exist",
+    "INFO health check ok",
+    "ERROR timeout after 3000 ms",
+    "ERROR order 4520: column currency_code does not exist",
+]
+print(top_errors(logs))
+# [('ERROR order #: column currency_code does not exist', 3), ('ERROR timeout after # ms', 1)]
+```
+
+Replacing the numbers by `#` is the whole trick. Three different lines turn out to be **one** problem. 50,000 lines often shrink to ten, and now the model, or a tired person, can see what's going on.
+
 ---
 
 ## 5. Automatic Fixes, Safely
@@ -196,6 +272,19 @@ print(decide("drop_table", [], 0.6))                   # needs approval
 ```
 
 Also essential: an **off switch**, a record of every action, and the smallest permissions that work. Logs can contain text written by attackers, so treat them as untrusted input (Week 12).
+
+### When is an action safe enough for level 3?
+
+Ask four questions. All four need a "yes":
+
+1. **Can it be undone?** Restarting a Pod: yes. Deleting a disk: no.
+2. **Is the damage small, if it's wrong?** One Pod of ten: yes. All ten at the same time: no.
+3. **Do we understand the problem?** A person has done exactly this fix at least ten times, and it worked.
+4. **Will we notice if it didn't help?** The bot checks the error rate after five minutes, and calls a person if nothing has changed.
+
+"Restart one Pod when it stops answering" passes all four. "Scale up when traffic grows" does too, as long as there's an upper limit. "Roll back the last release" usually fails question 1 when the release also changed the database. So it stays at level 2, where a person looks first.
+
+Move **one action at a time** to the next level. And write down who can move it back. The day a bot restarts things in a circle is not the day to discuss responsibilities.
 
 ---
 
@@ -238,6 +327,25 @@ AI writes ──► pull request ──► format, validate, security scan ─�
 ```
 
 Read the plan, not just the code. In particular, look for **`destroy`** and **`must be replaced`**. Replacing a database can mean losing its data.
+
+### Reading a plan: the line that matters
+
+An assistant changes a database name to make it "consistent". The code review looks harmless, just one word. The plan tells the truth:
+
+```text
+  # aws_db_instance.orders must be replaced
+-/+ resource "aws_db_instance" "orders" {
+      ~ identifier = "orders" -> "acme-orders"   # forces replacement
+    }
+
+Plan: 1 to add, 0 to change, 1 to destroy.
+```
+
+`-/+` means: destroy the old one, and create a new, **empty** one. The word "destroy" in the last line should stop everybody. Many teams let CI check for it, and ask for a second person whenever the number of destroyed resources isn't zero. For databases, `prevent_destroy` in the Terraform code is an extra lock.
+
+### How to ask for infrastructure code
+
+"Write Terraform for an S3 bucket" gives you something average from the internet. Say what you'd tell a new colleague: what it's **for**, which module to **reuse**, what's **not allowed**, and how you'll **check** it. For example: "A bucket for model files. Use `modules/bucket`. Only the role `model-api` may read it. No public access. Run `terraform validate`, and show me the plan." Five sentences save three rounds of corrections.
 
 ---
 
@@ -309,6 +417,17 @@ Month 1   Clean up alerts. Add deploy events to dashboards. AI explains failed b
 Month 2   AI gathers evidence during incidents, read-only. Replay 30 old incidents.
 Month 3   One or two approved actions, such as rolling back. Review the results together.
 ```
+
+### Does it really help? A small, honest calculation
+
+Say that before the assistant, 20 incidents took 50 minutes each on average. Afterwards, 20 incidents took 32 minutes. That's 6 hours less downtime in a month. It sounds great, so now ask the uncomfortable questions:
+
+- **Were they the same type of incident?** Compare like with like. A quiet month with easy problems looks like success.
+- **Is the average hiding something?** Nineteen short incidents and one of eight hours give a strange average. Look at the median too.
+- **What did it cost?** Model calls, the time spent building it, and the minutes lost following wrong suggestions.
+- **Would the engineers miss it?** Switch it off for a week and ask them. That's the most honest test of all.
+
+Keep a list of the assistant's **wrong** suggestions as well, with the reason for each. Usually a few reasons explain most of them: missing deployment events, an outdated runbook, two services with the same name. Each one is a clear task for next week, and the fix helps your people just as much as it helps the AI.
 
 ---
 

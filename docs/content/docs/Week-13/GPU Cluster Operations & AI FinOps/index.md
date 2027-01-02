@@ -44,6 +44,30 @@ Collect these with NVIDIA's `dcgm-exporter` and Prometheus (Week 1):
 
 One warning about plain "GPU utilization": it only says that **something** was running. A GPU can show 100% while using a fraction of its ability. For LLM serving, **tokens per second per GPU** is a much better measure.
 
+### Turning percentages into money
+
+Percentages sound harmless, so translate them. Say you have 32 GPUs at $2.50 an hour:
+
+```python
+gpus, price, hours = 32, 2.50, 730
+bill = gpus * price * hours
+for name, share in [("allocated", 0.90), ("busy", 0.60), ("productive", 0.35)]:
+    print(f"{name:10} {share:.0%}   ${bill * share:,.0f} of ${bill:,.0f} a month")
+# allocated  90%   $52,560 of $58,400 a month
+# busy       60%   $35,040 of $58,400 a month
+# productive 35%   $20,440 of $58,400 a month
+```
+
+So $38,000 a month buys nothing useful. Each gap has a **different** cause, and a different fix:
+
+| Gap | Typical cause | Fix |
+|---|---|---|
+| Not allocated (10%) | Not enough work, or jobs that don't fit the free space | Fewer nodes, or better packing |
+| Allocated, not busy (30 points) | Forgotten notebooks, jobs waiting for data | Automatic shutdown, faster data loading |
+| Busy, not productive (25 points) | Tiny batches, repeated failed runs | Batching, checkpoints |
+
+Don't aim for 100%. A cluster that's completely full has a long queue, and no room for an urgent job. Somewhere around 70 to 85% allocated is comfortable for many teams.
+
 ---
 
 ## 2. Sharing One GPU
@@ -59,6 +83,16 @@ Many workloads, such as small models, notebooks, and development, don't need a w
 MIG is like an apartment building: separate flats, with real walls. Time-slicing is like a shared desk: cheap, but someone else can leave a mess. MIG is only available on certain data-centre GPUs.
 
 Before splitting hardware, consider serving several models from **one** server. For example, vLLM can load one base model with many small LoRA adapters (Week 14).
+
+### Choosing, for three real cases
+
+**Eight data scientists, each with a notebook.** They type, think, and run something heavy for two minutes an hour. Eight whole GPUs would sleep all day. **Time-slicing** on two GPUs is fine here: if somebody fills the memory, a colleague gets an error and they sort it out over coffee.
+
+**Three small models in production for different customers.** One must never disturb another. That needs walls: **MIG**, with a fixed slice each. If one model goes crazy, the other two don't notice.
+
+**Twenty versions of the same model, fine-tuned for twenty customers.** Don't share the hardware at all. Share the **model**: load the base once, and add twenty small LoRA adapters. Twenty copies of a 16 GB model would need 320 GB. One base with adapters fits on a single card.
+
+The question behind all three is: **what happens when one of them misbehaves?** If the answer is "a short chat in the office", share freely. If it's "a customer calls", you need walls.
 
 ---
 
@@ -134,6 +168,31 @@ Teams can also **borrow** unused quota from each other, and give it back when th
 
 **A newer way to request GPUs:** Kubernetes' **Dynamic Resource Allocation (DRA)** lets a Pod describe the device it needs, such as "a GPU with at least 40 GB," instead of only counting GPUs. It's stable in recent versions, but check that your GPU driver and tools support it.
 
+### Why half-started jobs are so harmful
+
+Picture a cluster with 8 free GPUs and two jobs that need 8 each:
+
+```text
+Without a queue                          With Kueue
+job A gets 4 GPUs, waits for 4 more      job A gets all 8 and runs
+job B gets 4 GPUs, waits for 4 more      job B waits, holding nothing
+→ both wait forever, 8 GPUs idle         → A finishes, then B runs
+```
+
+The left side is called a **deadlock**. Two people each hold one chopstick and wait politely for the other. The cluster looks 100% allocated on the dashboard, and nothing happens all weekend.
+
+### "Why is my job still waiting?"
+
+You'll be asked this every week, so learn to answer it in one minute:
+
+```bash
+kubectl get workloads -n research                       # is it admitted, or still waiting?
+kubectl describe workload <name> -n research            # the reason is in the conditions
+kubectl get clusterqueue research -o yaml               # how much of the quota is used?
+```
+
+The usual reasons are: the team has used up its share, the job asks for more than the quota could **ever** give (17 GPUs out of 16 will wait forever), or the label with the queue name is missing, so that Kueue doesn't know about the job at all.
+
 ---
 
 ## 4. Adding & Removing GPU Nodes
@@ -200,6 +259,32 @@ A little slower, and less than half the price. Without checkpoints, each interru
 
 Rules for spot: save to storage **outside** the machine, **test** that resuming really works, allow several machine types, and never use it for the only copy of a live service.
 
+### How often should you save?
+
+Saving takes time too, so there's a balance. Say writing a checkpoint stops the training for 1 minute, and a spot machine disappears about once every 5 hours:
+
+```python
+def wasted_minutes_per_hour(every_min: float, save_min: float = 1.0, hours_between_losses: float = 5.0) -> float:
+    saving = 60 / every_min * save_min
+    repeating = (every_min / 2) / hours_between_losses
+    return round(saving + repeating, 1)
+
+for every in (5, 25, 60, 240):
+    print(f"every {every:3} min: {wasted_minutes_per_hour(every)} minutes wasted per hour")
+# every   5 min: 12.5 minutes wasted per hour
+# every  25 min: 4.9 minutes wasted per hour
+# every  60 min: 7.0 minutes wasted per hour
+# every 240 min: 24.2 minutes wasted per hour
+```
+
+Too often, and you do nothing but save. Too rarely, and you repeat hours of work. The best point here is around every 25 minutes. Put in your own numbers.
+
+### What belongs in a checkpoint?
+
+More than the model's weights. To continue as if nothing had happened, you also need the optimizer's state, the learning rate schedule, the step number, and the position in the data. If one is missing, the training "resumes", but the loss jumps up, and nobody knows why.
+
+And test it on a normal Tuesday: kill the job on purpose, restart it, and compare the loss curves. A checkpoint that you've never restored is like a fire extinguisher that nobody has ever checked.
+
 ---
 
 ## 6. Keeping the Cluster Healthy
@@ -223,6 +308,19 @@ kubectl drain gpu-node-7 --ignore-daemonsets --delete-emptydir-data    # move th
 **Upgrades.** Drivers, CUDA, and frameworks must match. Upgrade **one node**, run a short test job, and then continue in small groups. Never upgrade the whole cluster at once.
 
 **A quick health test** before long jobs, such as a short GPU-to-GPU communication test, is far cheaper than finding a bad node six hours into training.
+
+### A morning with a slow job
+
+A training run on 8 machines is suddenly 40% slower. Nothing has crashed. Here's how to find the reason:
+
+1. **Is every machine slower, or just one?** In this type of training, all workers wait for the slowest. So compare the step time **per worker**. Seven take 0.8 s, and one takes 1.3 s. Found it.
+2. **What's different about that one?** `nvidia-smi` on gpu-node-7 shows 88 °C and a reduced clock speed. The other nodes are at 65 °C.
+3. **Act:** save a checkpoint, `cordon` the node, and restart the job on a healthy one.
+4. **Then repair:** a broken fan. Before the node comes back, it has to pass a short test.
+
+One broken fan for a few dollars slowed down 64 GPUs. At $2.50 an hour, that's about $64 wasted in **every hour** nobody looks. That's why an alert on "one worker is much slower than the others" pays for itself on the first day.
+
+Keep a small list for each node: date, problem, and what was done. Some machines simply have bad luck, and the third entry within a month tells you to send it back to the vendor.
 
 ---
 
@@ -260,6 +358,20 @@ for busy in (1.0, 0.6, 0.1):
 ```
 
 The same GPU and the same model, at **ten times** the price. That's the honest answer to "is self-hosting cheaper?": only if you keep it busy. Add the engineers' time too.
+
+### From a big number to a useful one
+
+The monthly bill says $40,000, up from $32,000. Is that bad? Let's look at it properly:
+
+| | Last month | This month |
+|---|---|---|
+| Total cost | $32,000 | $40,000 |
+| Solved tickets | 800,000 | 1,330,000 |
+| **Cost per solved ticket** | **$0.040** | **$0.030** |
+
+The bill went up by 25%, and the team got 25% **cheaper** per ticket. Without the last line, somebody would have been asked to explain the "cost problem".
+
+How do you choose a good unit? It should be something the **business** already counts: a solved ticket, a processed document, an active user. "Tokens" is a fine unit for engineers, but no customer has ever paid for a token they didn't need. And count only **successful** results. If you count all attempts, a bot that needs five tries per ticket looks wonderfully cheap.
 
 ---
 

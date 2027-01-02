@@ -42,6 +42,23 @@ print(Counter(notes).most_common(3))
 
 ఇప్పుడు ముందు ఏం సరిచేయాలో తెలుసు, **ఏం కొలవాలో కూడా** తెలుసు. "helpfulness score 4.1" అనే మామూలు number, అసలు సమస్య తేదీలు అని ఎప్పటికీ చెప్పేది కాదు.
 
+### An afternoon of reading, described {#an-afternoon-of-reading-described}
+
+ఒక team support bot కి rating 5 కి 4.1. "Quality పెరగాలి" అని అందరూ ఒప్పుకుంటారు, ఏం చేయాలో ఎవరికీ తెలియదు. అందుకే ఇద్దరు ఒక మధ్యాహ్నం 80 conversations చదివి, బాగాలేని ప్రతిదానికీ ఒక sentence రాశారు:
+
+| రకం | ఎన్ని | ఉదాహరణ note |
+|---|---|---|
+| తప్పు date లేదా deadline | 11 | "Return April 3 దాకా అంది, నిజానికి March 3" |
+| Order number అడగలేదు | 6 | "వెతకకుండా మామూలుగా జవాబు చెప్పేసింది" |
+| మరీ పొడవు | 4 | "అవును అనడానికి తొమ్మిది sentences" |
+| Rule కల్పించింది | 2 | "'Loyalty refund' అనేది మన దగ్గర లేదు" |
+
+నాలుగు గంటలకల్లా, ఆరు నెలలుగా ఆ 4.1 చెప్పినదానికంటే ఎక్కువ తెలిసింది. దాదాపు సగం problem dates ఏ, కారణం కూడా సింపుల్: model కి **ఈరోజు date** ఎవరూ చెప్పట్లేదు. Prompt లో ఒక్క line తో సరి.
+
+చివరి row కూడా చూడండి. రెండే cases, కానీ rules కల్పిస్తే కోర్టు దాకా వెళ్లొచ్చు. అందుకే ఎంత తరచుగా అనే కాదు, **ఎంత దారుణం** అనేది కూడా చూడండి.
+
+ఈ చదవడం కనీసం మొదటిసారి మీరే చేయండి. వెంటనే ఏదో tool కి, ఇంకో model కి ఇచ్చేస్తే, అందమైన categories వస్తాయి, అసలు ఆశ్చర్యం మిస్ అవుతారు.
+
 ---
 
 ## 2. Building a Golden Dataset {#2-building-a-golden-dataset}
@@ -69,6 +86,24 @@ print(Counter(notes).most_common(3))
 **Synthetic data** (LLM రాసిన test cases) నిజమైన examples తక్కువ ఉన్నప్పుడు సాయపడుతుంది. కావాలనే వెరైటీ అడగండి: వేరు వేరు రకాల users, mood, భాషలు, typos. తర్వాత ఒక మనిషి చూడాలి, ఎందుకంటే తయారుచేసిన ప్రశ్నలు మరీ శుభ్రంగా, మరీ మర్యాదగా ఉంటాయి.
 
 **Test set ని కాపాడండి.** Test cases ని prompt లో examples గా ఎప్పుడూ copy చేయకండి, లేదంటే score కి అర్థం లేదు. అది overfitting (Week 2). పరీక్ష paper ముందే చూపించి 100 మార్కులు వచ్చాయని సంబరపడినట్టు. కొన్ని cases దాచి ఉంచి, చివరి check కి మాత్రమే వాడండి.
+
+### Writing one good test case {#writing-one-good-test-case}
+
+Test case కి ఒక input, మంచిదా కాదా చెప్పే ఒక పద్ధతి కావాలి. కష్టం రెండోదే. పోల్చండి:
+
+| | ఎలా నిర్ణయిస్తాం |
+|---|---|
+| ❌ | "జవాబు సాయపడేలా, సరిగ్గా ఉండాలి." |
+| ❌ | జవాబు సరిగ్గా ఇదే ఉండాలి: "Gift cards are non-refundable." |
+| ✅ | Gift cards కి refund లేదని చెప్పాలి. ప్రత్యేకంగా ఇస్తామని మాట ఇవ్వకూడదు. |
+
+మొదటిది మరీ అస్పష్టం: ఇద్దరు మనుషులకి కుదరదు. రెండోది మరీ కఠినం: "Sorry, we can't refund gift cards" మంచి జవాబే, అయినా fail అవుతుంది. మూడోది **ఏది ముఖ్యమో** చెప్పి, మాటల్ని వదిలేస్తుంది.
+
+మీ test ని పరీక్షించడానికి మంచి దారి: ఐదు జవాబులతో కలిపి colleague కి ఇవ్వండి. ఐదిటి మీదా ఇద్దరికీ కుదరకపోతే, బాగుచేయాల్సింది ఆ case ని, model ని కాదు.
+
+### Keep the set balanced {#keep-the-set-balanced}
+
+100 cases లో 70 refunds గురించే ఉంటే, refunds ని బాగుచేసి shipping ని నాశనం చేసే మార్పు కూడా ముందడుగు లాగే కనిపిస్తుంది. అప్పుడప్పుడు tags తో topic వారీగా లెక్కపెట్టి, నిజమైన users అడిగేవాటితో పోల్చండి.
 
 ---
 
@@ -185,6 +220,24 @@ print(judge_quality(human, ["pass"] * 10))
 
 Judge చెడు జవాబులని వదిలేస్తుంటే, దాని సూచనలు మెరుగుపరిచి మళ్లీ check చేయండి.
 
+### Improving a judge, round by round {#improving-a-judge-round-by-round}
+
+Judge మొదటిసారే బాగా పనిచేయడం దాదాపు ఎప్పుడూ జరగదు. మామూలుగా ఇలా సాగుతుంది, ప్రతిసారీ మనిషి label పెట్టిన అవే 60 జవాబులతో కొలిచి:
+
+| Round | మార్పు | మంచి జవాబులు pass | చెత్త జవాబులు పట్టుకుంది |
+|---|---|---|---|
+| 1 | "Is this answer good?" | 97% | 35% |
+| 2 | Sources లో లేని మాటల గురించి మాత్రమే అడగడం | 92% | 70% |
+| 3 | సూక్ష్మమైన తప్పుల రెండు examples కలపడం | 90% | 88% |
+
+Round 1 లో judge **మరీ మంచివాడిలా** ఉంది, మామూలుగా అందరికీ అలాగే మొదలవుతుంది. సాయపడింది పెద్ద model కాదు. ఇరుకైన ప్రశ్న, అది పదే పదే మిస్ అవుతున్న తప్పుల examples.
+
+ఆ examples ఎక్కడి నుంచి వస్తాయి? Judge కి, మనిషికి కుదరని cases చదవండి. దాదాపు మూడో వంతు సార్లు తప్పు **మనిషిదే** అని, లేదా rule అస్పష్టంగా ఉందని తేలుతుంది. అంటే మీ rules కూడా బాగుపడతాయి.
+
+### When not to use a judge {#when-not-to-use-a-judge}
+
+Rule ని code లో రాయగలిగితే model ని అడగకండి. "జవాబు 100 పదాల లోపు ఉందా?", "Link ఉందా?", "Date సరైనదా?" ఇవి మూడు lines Python పనులు: ఉచితం, వెంటనే, ప్రతిసారీ ఒకటే. మనిషి **చదివి ఆలోచించాల్సిన** ప్రశ్నలకే judge ని ఉంచుకోండి.
+
 ---
 
 ## 5. Evaluating RAG {#5-evaluating-rag}
@@ -260,6 +313,28 @@ print(check_refund_run(["lookup_order", "issue_refund"]))
 
 వాటికి మీ tools, rules, customers తెలియవు. బాగా పేరున్నవి models training data లోకి కూడా చేరి ఉండొచ్చు. కాబట్టి ఏది ప్రయత్నించాలో ఎంచుకోవడానికి అవి, నిర్ణయించడానికి మీ సొంత పనులు.
 
+### One run tells you very little {#one-run-tells-you-very-little}
+
+రెండు agents ని, ఒక్కో పనికి ఐదుసార్లు test చేశారు. ఏది release చేస్తారు?
+
+```python
+def report(name: str, runs: dict[str, list[int]]) -> None:
+    attempts = [r for task in runs.values() for r in task]
+    always = sum(all(task) for task in runs.values())
+    print(f"{name}: {sum(attempts) / len(attempts):.0%} of attempts, {always} of {len(runs)} tasks always work")
+
+report("Agent A", {"refund": [1, 1, 1, 1, 0], "cancel": [1, 0, 1, 1, 1], "track": [1, 1, 0, 1, 1]})
+report("Agent B", {"refund": [1, 1, 1, 1, 1], "cancel": [1, 1, 1, 1, 1], "track": [0, 1, 0, 1, 0]})
+# Agent A: 80% of attempts, 0 of 3 tasks always work
+# Agent B: 80% of attempts, 2 of 3 tasks always work
+```
+
+రెండిటికీ 80%. కానీ agent B రెండు పనుల్లో పూర్తిగా నమ్మదగ్గది. ఏది సరిచేయాలో, లేదా ప్రస్తుతానికి ఏది మనిషికి ఇవ్వాలో మీకు సరిగ్గా తెలుసు. Agent A ఎక్కడైనా షాక్ ఇవ్వొచ్చు. అందుకే రెండు numbers చెప్పండి: ఎంత తరచుగా పనిచేస్తుంది, ఎన్ని పనులు **ఎప్పుడూ** పనిచేస్తాయి.
+
+### Finding the first wrong step {#finding-the-first-wrong-step}
+
+Run fail అయితే చివరి step ని తప్పుపట్టకండి. Trajectory మొత్తం నడుచుకుంటూ వెళ్లి, మీరైతే వేరేలా చేసేవాళ్లు అనిపించిన **మొదటి** నిర్ణయాన్ని గుర్తు పెట్టండి. Step 7 లో తప్పు order కి refund ఇచ్చిన agent, మామూలుగా step 2 లోనే తప్పు customer ని ఎంచుకుని ఉంటుంది. Fail అయిన 30 runs లో ఆ మొదటి తప్పుల్ని లెక్కపెట్టండి. Section 1 లో లాగా మీ to-do list తయారైనట్టే.
+
 ---
 
 ## 7. Is the Difference Real? {#7-is-the-difference-real}
@@ -280,6 +355,26 @@ print(sum(a), sum(b), fixed, broken)   # 84 88 8 4
 Version B 8 cases సరిచేసింది, **4 పాడుచేసింది**. నిర్ణయించే ముందు ఆ 4 చదవండి. 8 కి 4 అనేది కేవలం అదృష్టం వల్ల కూడా సులువుగా రావొచ్చు. సంబరపడే ముందు ఇంకా cases పోగేయండి, లేదా చాలాసార్లు నడపండి. (దీని అసలు statistics check పేరు **McNemar's test**.)
 
 ఖర్చు, వేగం కూడా ఎప్పుడూ చూడండి. రెండు points quality కోసం మూడు రెట్లు డబ్బు పెట్టడం తగకపోవచ్చు.
+
+### How likely is 8 to 4 by pure luck? {#how-likely-is-8-to-4-by-pure-luck}
+
+రెండు versions సమానంగా మంచివే అనుకోండి. అప్పుడు మారిన 12 cases లో ఒక్కోటి బొమ్మా బొరుసా: బాగుపడింది, లేదా పాడైంది. 12 సార్లు ఎగరేస్తే 8-4, లేదా అంతకంటే ఎక్కువ తేడా ఎంత తరచుగా వస్తుంది?
+
+```python
+from math import comb
+
+def chance_by_luck(fixed: int, broken: int) -> float:
+    n, low = fixed + broken, min(fixed, broken)
+    one_side = sum(comb(n, k) for k in range(low + 1)) / 2 ** n
+    return round(min(1.0, 2 * one_side), 3)
+
+print(chance_by_luck(8, 4))      # 0.388
+print(chance_by_luck(16, 4))     # 0.012
+```
+
+8-4 అయితే, సమానంగా ఉన్న versions కూడా దాదాపు **39%** సార్లు ఇలాంటి result ఇస్తాయి. అది రుజువే కాదు. 16-4 అయితే దాదాపు 1%, అంటే నిజంగా ఏదో ఉంది. చాలా teams 5% దగ్గర గీత గీస్తాయి.
+
+ఎన్ని cases కావాలో కూడా ఇది చెప్తుంది. **చిన్న** మెరుగుదల కనిపెట్టాలంటే చాలా కావాలి, చాలాసార్లు కొన్ని వందలు. పెద్దదానికి 50 చాలు. అందుకే మొదట్లో పెద్ద మెరుగుదలల కోసం వెతకండి. దొరకడం తేలిక, నిరూపించడం కూడా తేలిక.
 
 ---
 
@@ -317,6 +412,22 @@ Safety కి అతి ముఖ్యమైన cases లో **100%** కావ
 | **బలహీనత** | ఊహించనివి పట్టుకోలేదు | Users అప్పటికే తప్పు చూసేశారు |
 
 Online లో దొరికిన ప్రతి కొత్త failure, కొత్త offline test అవుతుంది. ఈ page పైన ఉన్న loop అదే.
+
+### Your first week with evals {#your-first-week-with-evals}
+
+Platform అక్కర్లేదు, budget అక్కర్లేదు. మొదలుపెట్టడానికి ఇది చాలు:
+
+| రోజు | ఏం చేస్తారు | తర్వాత మీ దగ్గర ఉండేది |
+|---|---|---|
+| **సోమవారం** | 50 conversations చదివి, తప్పులు రాసుకోండి | ముఖ్యమైనవి ముందున్న problems list |
+| **మంగళవారం** | వాటిలో 20 ని test cases చేయండి, ఒకే JSONL file లో | Golden dataset |
+| **బుధవారం** | Code తో చూడగలిగే ప్రతిదానికీ code checks రాయండి | ఒక్క command తో score |
+| **గురువారం** | అన్నిటికంటే ముఖ్యమైన ఒక quality కి judge పెట్టి, మీ సొంత labels తో పోల్చండి | నమ్మదగ్గ judge |
+| **శుక్రవారం** | ప్రతి pull request మీద run చేయండి | కాపాడే వల |
+
+వచ్చే వారం సోమవారం list లో అన్నిటికంటే పెద్ద problem సరిచేసి, number కదలడం చూడండి. మామూలుగా ఆ క్షణంలోనే team అంతా నమ్ముతుంది.
+
+మొదట్లో score **తక్కువ** ఉంటుందని అనుకోండి. అది మంచి వార్తే: 99% వచ్చే test set మీకు కొత్తగా నేర్పేది ఏమీ లేదు. అలా అయితే ఇంకా కష్టమైన cases కలపండి.
 
 ---
 

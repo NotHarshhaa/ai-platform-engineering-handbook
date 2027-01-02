@@ -49,6 +49,20 @@ Interviews లో చాలామంది నేరుగా step 5 కి ద�
 
 ఈ రెండూ ఒప్పుకోకపోవచ్చు. Offline score బాగున్న recommender కూడా sales పోగొట్టొచ్చు. కాబట్టి **online test నిర్ణయిస్తుంది**, ఏది test చేయాలో offline results ఎంచుకుంటాయి. Net practice లో బాగా ఆడితే team లోకి తీసుకుంటారు, కానీ నిజం match లోనే తెలుస్తుంది అన్నట్టు. **Guardrail metrics** కూడా చేర్చండి: వేగం, complaints లాంటి, చెడిపోకూడనివి.
 
+### The method in action: five minutes at the whiteboard {#the-method-in-action-five-minutes-at-the-whiteboard}
+
+Interviewer అన్నారు: "ఏ push notification పంపాలో నిర్ణయించే system design చేయండి." మంచి మొదలు ఇలా ఉంటుంది:
+
+> "Models కంటే ముందు, మనం ఏ నిర్ణయం మారుస్తున్నాం? ఈరోజు అందరికీ సాయంత్రం 6 కి ఒకే message వెళ్తోంది, కదా? లక్ష్యం ఏంటి: message తెరవడమా, customers ఉండిపోవడమా? నేను 30 రోజుల తర్వాత కూడా active గా ఉన్నవాళ్లని ఎంచుకుంటా. ఎందుకంటే గట్టిగా అరిచి open rate పెంచొచ్చు, కానీ customer పోతారు."
+>
+> "అంటే ప్రతి user కి, ప్రతి message కి, 24 గంటల్లో పనికొచ్చే visit జరిగే అవకాశం predict చేస్తా. అన్నిటికంటే సింపుల్ baseline: ఈ వారం ఎక్కువ మందికి నచ్చిన message పంపడం."
+>
+> "Labels: వచ్చారా లేదా ఒక రోజులో తెలుస్తుంది. కానీ ఒక గొయ్యి ఉంది. Notifications ఆపేసినవాళ్లు మన data లోంచి మాయమవుతారు. అందుకే దాన్ని guardrail గా చూస్తా: **1,000 పంపితే ఎంతమంది notifications ఆపేశారు**."
+
+ఇంకా ఎవరూ algorithm పేరు ఎత్తలేదు. కానీ interviewer కి మూడు విషయాలు తెలిసిపోయాయి: ఈ మనిషి ML ని వ్యాపారంతో కలుపుతారు, baseline ఉంది, data లో గొయ్యిల కోసం చూస్తారు.
+
+45 నిమిషాలు ఉంటే మంచి విభజన: లక్ష్యం, prediction, labels కి దాదాపు 10, మొత్తం బొమ్మకి 15, ఒకటి రెండు చోట్ల లోతుగా వెళ్లడానికి 15, monitoring, ప్రశ్నలకి 5. తొందరగా గీయండి. ఏ పొడవైన వివరణ కంటే ఐదు boxes బొమ్మ మాటల్ని బాగా నడిపిస్తుంది.
+
 ---
 
 ## 2. Batch or Live Predictions? {#2-batch-or-live-predictions}
@@ -74,6 +88,26 @@ print(workers_needed(2_000, 0.020), "workers")           # 58 workers, always ru
 ```
 
 ఒక రోజు ఆ users లో 10% మాత్రమే వస్తే, batch అవసరానికి పది రెట్లు ఎక్కువ పని చేస్తుంది. కానీ సింపుల్, మధ్యాహ్నం crash అయినా ఎవరికీ తగలదు. సమస్య వేరుగా చెప్తే తప్ప **batch తో మొదలుపెట్టండి**.
+
+### Where does 58 come from? {#where-does-58-come-from}
+
+రెండో function ని మెల్లగా చూద్దాం, interviewers కి ఈ లెక్క అంటే ఇష్టం. సెకనుకి 2,000 requests, ఒక్కోటి ఒక worker ని 0.020 సెకన్లు busy గా ఉంచుతుంది. అంటే ప్రతి సెకను వచ్చే పని 2,000 × 0.020 = **40 సెకన్ల పని**. సరిపెట్టుకోవడానికే కనీసం 40 workers కావాలి.
+
+కానీ 40 workers అయితే 100% busy. అప్పుడు చిన్న అల వచ్చినా ఎప్పటికీ తగ్గని queue తయారవుతుంది. అందుకే 70% load కి plan చేయండి: 40 ÷ 0.7 ≈ 57.1, అంటే **58**. దీన్ని Little's law అంటారు, supermarket counters కి కూడా ఇదే పనిచేస్తుంది.
+
+### A budget for 100 ms {#a-budget-for-100-ms}
+
+"100 ms లోపు" అనేది ఒక number కాదు. అది మొత్తం, ప్రతి భాగానికీ తన వాటా కావాలి:
+
+| భాగం | Budget |
+|---|---|
+| మన దగ్గరికి network, మళ్లీ వెనక్కి | 20 ms |
+| Online store నుంచి features చదవడం | 15 ms |
+| Model నడపడం | 10 ms |
+| Rules, logging | 5 ms |
+| **మిగులుగా ఉంచుకున్నది** | **50 ms** |
+
+అంత పెద్ద మిగులు ఎందుకు? ఎందుకంటే మీరు మాట ఇచ్చేది **slow** requests వేగానికి, సగటుకి కాదు. ఒక feature కి సగటున 15 ms, కానీ వందలో ఒకసారి 60 ms పడితే, ఆ వందలో ఒక customer ఇంకా ఆగుతూనే ఉన్నారు. ప్రతి భాగానికీ సమయ పరిమితి పెట్టి, అది అయిపోతే ఏం చేయాలో ముందే నిర్ణయించండి. ఉదాహరణకి feature రాకపోతే default value వాడండి.
 
 ---
 
@@ -132,6 +166,19 @@ print(round(ndcg([3, 2, 0, 1]), 2))   # 0.99: the best items are first
 print(round(ndcg([0, 1, 2, 3]), 2))   # 0.61: the best items are last
 ```
 
+### One visit, followed through the funnel {#one-visit-followed-through-the-funnel}
+
+Asha shop app తెరిచింది. నిన్న running shoes చూసింది.
+
+1. **Candidates (20 ms).** Vector search తన అభిరుచికి దగ్గరగా 300 products తెస్తుంది. "తను చూసినవాటిలాంటివి" నుంచి ఇంకో 100, "ఈరోజు India లో popular" నుంచి 100. ఒక్క తెలివైన source కంటే చాలా సింపుల్ sources మేలు, ఒకటి వదిలేసింది ఇంకోటి పట్టుకుంటుంది.
+2. **Ranking (50 ms).** ఆ 500 లో ఒక్కోదానికి కొనే అవకాశాన్ని model చెప్తుంది. తన మామూలు ధరలో ఉన్న shoes కి 4%. Luxury వాటికి 0.3%.
+3. **Rules (5 ms).** రెండు sold out. Top ఇరవైలో పదకొండు blue running shoes ఏ, అందుకే variety rule మూడు ఉంచి వేరేవాటికి చోటు ఇస్తుంది.
+4. **Logging.** ఏం చూపించాం, **ఏ స్థానంలో**, ఏ model ఎంచుకుంది అనేవి దాచుతాం. రేపటి training data అదే. ఈరోజు స్థానం దాచడం మర్చిపోతే, వచ్చే నెల దాన్ని సరిచేయలేరు.
+
+### How long should the A/B test run? {#how-long-should-the-ab-test-run}
+
+3% visitors కొంటున్నారు, 3.15% కావాలి, అంటే 5% మెరుగుదల. ఇంత చిన్న తేడా నమ్మకంగా చూడాలంటే **ఒక్కో group లో** దాదాపు 200,000 visitors కావాలి. రోజుకి పది లక్షల మంది వస్తే తొందరగానే అవుతుంది, అయినా కనీసం ఒకటి రెండు పూర్తి వారాలు నడపండి. ఆదివారాలు జనం వేరేలా కొంటారు. కొత్త design కి మొదట్లో, కొత్తది కాబట్టే ఎక్కువ clicks వస్తాయి.
+
 ---
 
 ## 4. Design 2: Fraud Detection {#4-design-2-fraud-detection}
@@ -159,6 +206,28 @@ payment ──► rules (known stolen card → block)
 **Labels లేకుండా monitoring.** జవాబులు వారాల తర్వాత వస్తాయి కాబట్టి, ముందస్తు గుర్తులు చూడండి: scores లో మార్పు, features లో మార్పు (drift, Week 3), review కి వెళ్లే భాగంలో మార్పు. Reviews రాత్రికి రాత్రి 1% నుంచి 6% కి పెరిగితే, ఏదో మారింది: ప్రపంచం గానీ, మీ pipeline గానీ.
 
 **Safe గా release చేయడం.** కొత్త model ని ముందు **shadow mode** (Week 5) లో నడపండి. నిజమైన payments కి score ఇస్తుంది, కానీ దాని జవాబు వాడరు. రెండిటినీ పోల్చి, తర్వాత మెల్లగా మారండి.
+
+### What's the system worth? {#whats-the-system-worth}
+
+ఖర్చుల్ని పక్కపక్కన పెట్టండి, వ్యాపారం వాళ్లతో మాట్లాడేది ఇదే. రోజుకి 100,000 payments, 0.2% fraud, ఒక fraud సగటున $120 నష్టం అనుకుందాం:
+
+```python
+payments, fraud_rate, loss = 100_000, 0.002, 120
+def daily_cost(caught, reviewed, review_cost=3.0, blocked_good=0, lost_margin=8.0):
+    missed = payments * fraud_rate * (1 - caught) * loss
+    return round(missed + reviewed * review_cost + blocked_good * lost_margin)
+
+print("no system:   ", daily_cost(caught=0.0, reviewed=0))
+print("rules only:  ", daily_cost(caught=0.40, reviewed=800, blocked_good=300))
+print("model + rules:", daily_cost(caught=0.75, reviewed=1000, blocked_good=150))
+# no system:    24000
+# rules only:   19200
+# model + rules: 10200
+```
+
+రెండు విషయాలు తేలిగ్గా మిస్ అవుతాయి. **Reviews కి డబ్బు ఖర్చు**, అందుకే మనుషుల దగ్గరికి ఎక్కువ పంపడం ఉచితం కాదు. **ఆపేసిన మంచి customers** నిజమైన నష్టం. చాలా systems దాన్ని అసలు కొలవవు, ఎందుకంటే ఆ customers complaint చేయరు. తిరిగి రారు, అంతే.
+
+ఇలాంటి table ఉంటే కష్టమైన ప్రశ్నకి సింపుల్ జవాబు వస్తుంది: 75% బదులు 80% పట్టుకోవాలా? ఎక్కువ reviews, ఆపేసిన customers వల్ల అయ్యే ఖర్చు రోజుకి దాదాపు $1,200 కంటే తక్కువైతేనే.
 
 ---
 
@@ -188,6 +257,21 @@ sales, prices, holidays, weather ──► features ──► one global model �
 
 **ఇక్కడ మనుషులు ముఖ్యం.** Planners కి numbers మీద నమ్మకం లేకపోతే పట్టించుకోరు. ముఖ్యమైన కారణాలు చూపించండి, మార్పులు రాసుకోండి, model దగ్గరగా ఉందా, planner దగ్గరగా ఉన్నారా అని చెప్పండి. ఏ accuracy score కంటే కూడా అది తొందరగా నమ్మకం పెంచుతుంది.
 
+### From a forecast to an order {#from-a-forecast-to-an-order}
+
+Model ఇలా అంది అనుకుందాం: "రేపు దాదాపు 40 litres పాలు అమ్ముడవుతాయి, పదిలో తొమ్మిదిసార్లు 28 నుంచి 55 మధ్య." Shop ఎన్ని order చేయాలి? 40 కాదు. ఒక్కో తప్పుకి నష్టం చూడండి:
+
+- ఒక litre **తక్కువైతే**: $0.30 లాభం పోయింది, బహుశా ఒక customer కి చిరాకు.
+- ఒక litre **ఎక్కువైతే**: $0.70 చెత్తబుట్టలోకి.
+
+పారేయడం రెండు రెట్లకి పైగా బాధిస్తుంది, అందుకే మధ్య కంటే కొంచెం **తక్కువ** order చేయండి. Rule సింపుల్: demand దానికంటే తక్కువ ఉండే అవకాశం 0.30 ÷ (0.30 + 0.70) = **30%** అయ్యే స్థాయిని ఎంచుకోండి. అది బహుశా 36 litres. పాడవ్వని batteries కి అదే లెక్క, మధ్య కంటే చాలా **ఎక్కువ** order చేయమంటుంది.
+
+ఒక్క number ఎందుకు చాలదో ఇదే చెప్తుంది. Forecast **ప్రపంచం** గురించి చెప్తుంది, range + ఖర్చులు కలిసి **నిర్ణయం** చెప్తాయి.
+
+### Zero isn't always zero {#zero-isnt-always-zero}
+
+Data అంటోంది: మంగళవారం, 0 గొడుగులు అమ్ముడయ్యాయి. ఎవరికీ అక్కర్లేదా? రోజంతా వాన పడింది, చివరి గొడుగు పొద్దున 9 కే అమ్ముడైపోయింది. ఆ సున్నా మీద train చేస్తే model "వాన పడితే గొడుగులు అమ్ముడవ్వవు" అని నేర్చుకుంటుంది, తక్కువ order చేస్తుంది, ఇంకా తొందరగా అయిపోతాయి, ఇంకా ఎక్కువ సున్నాలు కనిపిస్తాయి. System తనని తానే తప్పులోకి నెట్టుకుంది. Sold-out అయిన రోజుల్ని గుర్తు పెట్టి వదిలేయండి, లేదా ఎంత అమ్ముడయ్యేదో అంచనా వేయండి.
+
 ---
 
 ## 6. How Mature Should Your MLOps Be? {#6-how-mature-should-your-mlops-be}
@@ -210,6 +294,27 @@ sales, prices, holidays, weather ──► features ──► one global model �
 | **Data drift అయినప్పుడు** | ముందే తెలుస్తుంది | Drift వల్ల ప్రతిసారీ quality తగ్గదు |
 
 Schedule, దానితో ఒక quality check తో మొదలుపెట్టండి. ఈమధ్య data మీద, ముఖ్యమైన గుంపుల మీద **ఇప్పుడున్నదాన్ని ఓడిస్తే తప్ప** కొత్త model ని ఎప్పుడూ automatic గా పైకి తేకండి.
+
+### One team, step by step {#one-team-step-by-step}
+
+- **January, level 0.** Data scientist notebook లో churn model train చేసి, file ని developer కి email చేశారు. March లో అది వింతగా ప్రవర్తించింది, ఏ data తో train అయిందో ఎవరూ చెప్పలేకపోయారు.
+- **April, level 1.** Code Git లోకి వెళ్లింది, ప్రతి run MLflow లో record అవుతుంది, model కి version number వచ్చింది. రెండు వారాలు పట్టింది. "ఏ data?" అనేదానికి ఇప్పుడు ఒక్క నిమిషంలో జవాబు.
+- **September, level 2.** ఇప్పుడు నాలుగు models, చేతితో మళ్లీ train చేయడానికి వారానికి ఒక రోజు పోతోంది. ప్రతి ఆదివారం ఒక pipeline చేసి report పంపుతుంది.
+- **Level 3?** నాలుగు models, ఐదుగురు మనుషులు: ఇప్పుడే కాదు, బహుశా ఎప్పటికీ వద్దు.
+
+ప్రతి అడుగు వాళ్లకి నిజంగా ఉన్న బాధకి జవాబు. Copy చేయాల్సింది ఇదే. Interview లో "level 1 తో మొదలుపెడతా, ఇవి జరిగితే పైకి వెళ్తా" అనేది, పదిహేను tools ఉన్న బొమ్మ కంటే ఎంతో మంచి జవాబు.
+
+### The gate before a new model goes live {#the-gate-before-a-new-model-goes-live}
+
+ఆదివారం pipeline, live model ని మార్చే ముందు ఇవన్నీ నిజం అవ్వాలి:
+
+1. Data checks pass అయ్యాయి, rows ఒక్కసారిగా తగ్గలేదు.
+2. కొత్త model **చివరి** నెల మీద ఇప్పటిదానికంటే బాగుంది.
+3. కొత్త customers, ఏదైనా దేశం లాంటి ముఖ్యమైన group కి స్పష్టంగా చెత్తగా లేదు.
+4. తగినంత వేగంగా ఉంది, నిజమైన serving environment లో file load అవుతోంది.
+5. వెనక్కి వెళ్లడానికి ఒక్క command చాలు, ఎవరో ఒకరు చేసి చూశారు.
+
+ఒక్కటి fail అయినా పాత model ఉంచి message పంపండి. పనిచేసే పాత model ఎప్పుడూ emergency కాదు.
 
 ---
 

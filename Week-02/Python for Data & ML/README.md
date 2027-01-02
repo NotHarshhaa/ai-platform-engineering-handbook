@@ -63,6 +63,32 @@ rng.normal(size=3)               # 3 random numbers from a normal (bell-curve) d
 
 Images, audio, and embeddings are all arrays too: a color image is a `(height, width, 3)` array, and an embedding is a 1-D array of hundreds or thousands of floats.
 
+### What "shape" and "dtype" really tell you
+
+Whenever something goes wrong in NumPy, print these two first. They solve most mysteries.
+
+- `shape` answers "how many, in each direction?" A `(1000, 384)` array might be 1,000 sentences, each described by 384 numbers.
+- `dtype` answers "what kind of number?" If it says `object` or `<U5` (text), your numbers were loaded as text, and arithmetic will fail or do something strange.
+
+You can work out memory from these two: 1,000,000 embeddings × 384 numbers × 4 bytes (`float32`) is about 1.5 GB. With `float64`, NumPy's default for decimals, it's double. For embeddings, `float32` is precise enough, so converting with `.astype("float32")` halves your memory in one line.
+
+### A trap: slices share memory
+
+Taking a slice of a list makes a copy. Taking a slice of an **array** gives you a window onto the same numbers:
+
+```python
+stock = np.array([10, 20, 30, 40])
+first_two = stock[:2]
+first_two[0] = 999
+print(stock)                  # [999  20  30  40]
+
+safe = stock[:2].copy()
+safe[0] = 1
+print(stock[0])               # 999
+```
+
+NumPy does this on purpose, because copying a 5 GB array for every slice would be terribly slow. Just remember: if you plan to **change** a slice, add `.copy()`.
+
 ---
 
 ## 2. Arrays & Vectorization
@@ -132,6 +158,37 @@ car = np.array([0.1, 0.9, 0.2])
 print(cosine_similarity(cat, kitten))   # ≈ 0.996 (very similar)
 print(cosine_similarity(cat, car))      # ≈ 0.27  (not similar)
 ```
+
+### Getting `axis` right
+
+`axis` confuses almost everyone. Here's a way to remember it: **the axis you name is the one that disappears.**
+
+Our `scores` table has shape `(2, 3)`: 2 students, 3 exams.
+
+- `mean(axis=0)` removes the 2. You're left with 3 numbers, one per exam.
+- `mean(axis=1)` removes the 3. You're left with 2 numbers, one per student.
+
+If you're unsure, check the shape of the result. Did you want one number per student? Then the result must have as many entries as there are students.
+
+### A real use: searching with NumPy
+
+Semantic search sounds grand, but for a few thousand texts it's three lines. Suppose each row is the embedding of one help article:
+
+```python
+articles = np.array([[0.9, 0.1, 0.2],     # "Reset your password"
+                     [0.1, 0.8, 0.3],     # "Refund policy"
+                     [0.8, 0.2, 0.1]])    # "Change your login email"
+question = np.array([0.85, 0.15, 0.2])    # "I can't sign in"
+
+unit = articles / np.linalg.norm(articles, axis=1, keepdims=True)
+similarity = unit @ (question / np.linalg.norm(question))
+print(similarity.round(3))                # [0.998 0.348 0.992]
+print(np.argsort(similarity)[::-1][:2])   # [0 2]
+```
+
+Line by line: make every vector length 1, take all the dot products at once with `@`, and sort from best to worst. The two login articles win. `keepdims=True` keeps the lengths as a `(3, 1)` column, so broadcasting divides each row by its own length.
+
+A vector database (Week 7) does this same job, with tricks to stay fast on millions of rows.
 
 ---
 
@@ -206,6 +263,39 @@ df = df.merge(plans, on="plan", how="left")
 
 > **Avoid looping over rows** (`for i, row in df.iterrows()`). It's very slow on large tables. Almost everything can be written as a vectorized column operation instead.
 
+### What `groupby` does, step by step
+
+People call it **split, apply, combine**:
+
+1. **Split** the table into piles, one per plan: basic, pro, enterprise.
+2. **Apply** a calculation to each pile: count, average, sum.
+3. **Combine** the answers into a new, small table.
+
+It's what you'd do with paper forms on a desk. Most business questions have this shape: cost **per** team, errors **per** day, rating **per** product. When you hear "per", think `groupby`.
+
+### The merge that quietly multiplies your rows
+
+`merge` has one famous trap. If the key appears more than once in the table you're joining, rows get **duplicated**:
+
+```python
+orders = pd.DataFrame({"customer": ["Asha", "Ben"], "amount": [100, 50]})
+emails = pd.DataFrame({"customer": ["Asha", "Asha", "Ben"], "email": ["a@x.com", "asha@y.com", "b@x.com"]})
+
+joined = orders.merge(emails, on="customer")
+print(orders["amount"].sum(), joined["amount"].sum())    # 150 250
+```
+
+Asha has two email addresses, so her order now appears twice, and the revenue report is wrong by 100. Nothing crashed, and no warning was shown.
+
+Two habits protect you. Compare `len(df)` before and after every merge. And say what you expect with `validate`, so that Pandas raises an error when it isn't true:
+
+```python
+try:
+    orders.merge(emails, on="customer", validate="one_to_one")
+except pd.errors.MergeError:
+    print("emails has the same customer twice")
+```
+
 ---
 
 ## 4. Data Cleaning & Transformation
@@ -257,6 +347,35 @@ pd.get_dummies(clean["plan"], prefix="plan", dtype=int)
 
 > **Be careful when filling missing values.** Filling with the median is a common choice, but think about **why** data is missing first. Missing spend for new customers is a different story from missing spend caused by a broken pipeline. Sometimes "was missing" is itself a useful feature.
 
+### Clean like a detective, not like a vacuum cleaner
+
+It's tempting to run `dropna()` and move on. But each gap in the data has a story, and the story decides the fix:
+
+| What you find | Possible story | What to do |
+|---|---|---|
+| 30% of `phone` is missing | The field is optional | Keep the rows, and add a "has phone" column |
+| `monthly_spend` is missing only in March | A broken export | Ask for the data again. Don't invent it |
+| Age 999 appears 400 times | An old system's code for "unknown" | Turn it into a missing value |
+| One customer with 5,000 orders a day | A test account, or a bot | Exclude it, and write down that you did |
+
+That last habit, **writing it down**, separates professional work from guesswork. Six months later someone will ask why your total differs from finance's. Keep cleaning steps in code, never in hand-edited Excel files, and always keep the original file untouched.
+
+### Count what you lose
+
+Filters hide their own mistakes, so make each step report what it removed:
+
+```python
+def keep(df, condition, why):
+    print(f"{why}: removed {(~condition).sum()} of {len(df)} rows")
+    return df[condition]
+
+ages = pd.DataFrame({"age": [34, 29, 999, 41, -3]})
+ages = keep(ages, ages["age"].between(0, 120), "impossible age")
+# impossible age: removed 2 of 5 rows
+```
+
+If a filter you expected to remove a handful of rows suddenly removes 60%, you want to hear about it today and not after the model has been trained.
+
 ---
 
 ## 5. Scikit-learn Fundamentals
@@ -302,6 +421,30 @@ model = RandomForestClassifier(n_estimators=100, random_state=42).fit(X, y)
 
 > **When to use classic ML vs an LLM:** for structured, tabular data with a clear target (fraud, churn, pricing), classic ML is usually cheaper, faster (milliseconds per prediction), easier to explain, and more accurate. LLMs shine with unstructured text, open-ended language tasks, and reasoning. Many real systems use both.
 
+### What happens in `fit` and `predict`
+
+Think of `fit` as studying and `predict` as the exam. During `fit`, the model looks at the questions (`X`) together with the answers (`y`) and adjusts its internal numbers. During `predict` it gets only the questions.
+
+You can see what it learned. For logistic regression that's one weight per column:
+
+```python
+model = LogisticRegression().fit(X, y)
+print(model.coef_.round(2))
+```
+
+A positive weight pushes towards "churned", and a negative one pushes away from it. Here the weight for support tickets is positive: in our six rows, the people who left were the ones who kept asking for help. The weight for spend is negative, because the bigger spenders stayed.
+
+Being able to read the model like this is a real advantage. You can show it to someone who knows the business and ask, "does that make sense?" When the answer is "no, that's backwards", you've probably found a data problem, and you found it before your customers did.
+
+### Choosing your first model
+
+| Your situation | Start with |
+|---|---|
+| You need to explain every decision | Logistic or linear regression |
+| You want a good result with almost no tuning | Random forest |
+| You want the best result on a table, and have time to tune | Gradient boosting |
+| You have 200 rows | Something simple. Complex models will memorize them |
+
 ---
 
 ## 6. ML Data Pipelines
@@ -346,6 +489,32 @@ pipeline = joblib.load("churn_pipeline.joblib")
 ```
 
 Week 3 covers saving, versioning, and serving models like this properly (MLflow, ONNX, containers, and why you should only load model files you trust).
+
+### The bug this prevents
+
+Here's how it goes wrong without a pipeline. You fill missing spend with the median of the **whole** table, then split into training and test. It looks harmless. But that median was calculated using the test rows too, so a little information from the exam has slipped into the textbook. Your test score is now slightly too good, and you can't tell by how much.
+
+Then comes production. A colleague rewrites the preparation in the API, and fills missing spend with 0, because nobody told them about the median. The model was trained on one world and is asked about another. It doesn't crash. It just gives worse answers, quietly, for months.
+
+With a pipeline, both bugs are impossible: the median is learned inside `fit`, from training rows only, and it travels in the same file as the model.
+
+### Adding your own step
+
+Any function that takes a table and returns a table can become a step:
+
+```python
+from sklearn.preprocessing import FunctionTransformer
+
+def add_ratio(df):
+    return df.assign(tickets_per_month=df["support_tickets"] / df["tenure_months"].clip(lower=1))
+
+print(add_ratio(pd.DataFrame({"support_tickets": [6], "tenure_months": [3]})))
+#    support_tickets  tenure_months  tickets_per_month
+# 0                6              3                2.0
+step = FunctionTransformer(add_ratio)
+```
+
+Put `("ratio", step)` in front of `"preprocess"`, and add the new column's name to `numeric_cols`. Now nobody can forget it in production.
 
 ---
 
@@ -416,6 +585,41 @@ print(f"F1: {scores.mean():.3f} ± {scores.std():.3f}")
 A small "±" means the model performs consistently; a large one means results depend heavily on which data it sees.
 
 Week 3 goes much deeper: confusion matrices worked through by hand, overfitting and underfitting, experiment tracking with MLflow, and turning a trained model into a production service.
+
+### Reading the confusion matrix
+
+`confusion_matrix` prints four numbers in a square. Suppose you get this:
+
+```text
+[[290  20]
+ [ 30  60]]
+```
+
+Rows are the truth, columns are the prediction. So:
+
+| | Model said "stays" | Model said "leaves" |
+|---|---|---|
+| **Really stayed** | 290 correct | 20 false alarms |
+| **Really left** | 30 missed | 60 caught |
+
+Now work out the scores yourself:
+
+- **Accuracy:** (290 + 60) ÷ 400 = 88%
+- **Precision:** of the 80 people flagged, 60 really left = 75%
+- **Recall:** of the 90 people who left, 60 were caught = 67%
+
+And now turn it into a sentence that anyone can use: "If you call the 80 people on this list, 60 of them really were about to leave. But we'll miss another 30." That sentence is more useful in a meeting than any score.
+
+### Which mistakes does your model make?
+
+After the numbers, look at real rows. This habit improves models faster than anything else:
+
+```python
+mistakes = X_test.assign(truth=y_test, guess=predictions).query("truth != guess")
+print(mistakes.head())
+```
+
+Read twenty of them, and look for a pattern. Are they all new customers? All from one region? Each pattern is a to-do item: a missing column, a wrong label, or a group that needs more examples.
 
 ---
 

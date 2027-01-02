@@ -68,6 +68,23 @@ pip install torch transformers accelerate datasets sentence-transformers gradio
 
 కొన్ని models **gated**: website లో terms ఒప్పుకుని, తర్వాత access token తో `hf auth login` నడపాలి. ఆ token ని password లాగే చూసుకోండి.
 
+### A five-minute check, step by step {#a-five-minute-check-step-by-step}
+
+English, Hindi రెండిటిలో support ప్రశ్నలకి జవాబిచ్చే చిన్న model కావాలి అనుకుందాం. Hub లో వెతికితే పేరులో "8B-Instruct" ఉన్న ఒక మంచి model కనిపించింది. 16 GB download చేసే ముందు ఇవి చూడండి:
+
+1. **ఎవరు పెట్టారు?** అసలు lab ఆ, లేక ఎవరో తెలియనివాళ్ల copy ఆ? Organization page తెరవండి.
+2. **License.** "Open" అనే పదం కాదు, అసలు license చదవండి. కొన్ని ఒక సంఖ్య కంటే తక్కువ users ఉంటేనే వ్యాపారానికి ఒప్పుకుంటాయి. కొన్ని కొన్ని పనులకి వద్దంటాయి.
+3. **భాషలు.** Card లో Hindi లేదా? అయినా Hindi "మాట్లాడొచ్చు", కానీ చెత్తగా. Test చేయండి.
+4. **Disk మీద size.** **Files** tab లో `.safetensors` files ని కలపండి. అదే మీ download, దాదాపు అంతే memory కావాలి.
+5. **ఎవరైనా వాడుతున్నారా?** చాలా downloads, కొత్త discussions ఉంటే, problems తెలిసినవే, చాలావరకు పరిష్కారం కూడా ఉంటుంది.
+
+### Where do 16 GB go? {#where-do-16-gb-go}
+
+Model ని మొదటిసారి load చేస్తే, మీ home లో ఒక cache folder (`~/.cache/huggingface`) లోకి download అవుతుంది. తర్వాత అక్కడి నుంచే చదువుతుంది. దీనివల్ల రెండు జరుగుతాయి:
+
+- మీ disk చెప్పకుండా నిండిపోతుంది. ఏం ఉన్నాయో `hf cache` commands చూపిస్తాయి. `HF_HOME` environment variable తో ఆ folder ని వేరేచోటికి మార్చొచ్చు.
+- Container లో restart అయితే cache **పోతుంది**, ప్రతిసారీ model మళ్లీ download అవుతుంది. Restart అయినా ఉండే volume మీద cache పెట్టండి.
+
 ---
 
 ## 2. Pipelines: The Easiest Start {#2-pipelines-the-easiest-start}
@@ -105,6 +122,24 @@ print(result[0]["generated_text"][-1]["content"])
 ```
 
 > **పాత tutorial చూస్తున్నారా?** Transformers version 5 లో పాత `summarization`, `translation`, `question-answering` pipelines తీసేశారు. వాటి బదులు chat model తో `text-generation` వాడండి. అలాగే పాత `torch_dtype` కంటే `dtype` ని ఇష్టపడుతుంది.
+
+### What does a score of 0.99 mean? {#what-does-a-score-of-099-mean}
+
+Model తను train అయిన labels లోంచే ఎంచుకుంటుంది. ఒకదాన్ని ఎంత గట్టిగా ఇష్టపడుతోందో score చెప్తుంది. జవాబు 99% సార్లు సరైనదని **హామీ కాదు**.
+
+ఏ label కీ సరిపోని sentence ఇవ్వండి, "The meeting is at 3 pm." లాంటిది. ఈ model కి POSITIVE, NEGATIVE మాత్రమే తెలుసు, కాబట్టి ఏదో ఒకటి చెప్పాల్సిందే, చాలాసార్లు ఎక్కువ score తోనే. "రెండూ కాదు" అని చెప్పే దారి దానికి లేదు. ఏ classifier ని అయినా నమ్మే ముందు, దానికి **సంబంధం లేని** కొన్ని sentences ఇచ్చి ఏమంటుందో చూడండి.
+
+### Send many texts at once {#send-many-texts-at-once}
+
+Loop లో ఒక్కో text పంపితే GPU ఎక్కువ భాగం వృథా. List ఇవ్వండి:
+
+```python
+texts = ["Love it", "Too slow", "Works as expected"] * 100
+results = classifier(texts, batch_size=32)
+print(len(results))       # 300
+```
+
+GPU 32 texts మీద పక్కపక్కనే పనిచేస్తుంది, ఒక్కదానికి పట్టినంత సమయంలోనే దాదాపు. Memory అయిపోతే batch size తగ్గించండి. CPU మీద పెద్ద లాభం ఉండదు.
 
 ---
 
@@ -144,6 +179,31 @@ print(tokenizer.decode(new_tokens, skip_special_tokens=True))
 
 ప్రతి model కుటుంబం మాటలని తన పద్ధతిలో గుర్తు పెడుతుంది, `<|im_start|>` లాంటి special tokens తో. `apply_chat_template` సరైన format ని తనే వాడుతుంది. చేత్తో రాసినా, formats కలిపేసినా వచ్చే మాటే "ఈ open model అస్సలు బాలేదు." Model చెడ్డది కాదు, ఎప్పుడూ చూడని format చదువుతోంది. Telugu medium పిల్లలకి French లో question paper ఇచ్చినట్టు.
 
+### What the model really reads {#what-the-model-really-reads}
+
+మీ అందమైన messages list ఒక పొడవైన text అవుతుంది. ఈ Qwen model కి ఇలా ఉంటుంది:
+
+```text
+<|im_start|>system
+You are a concise teacher.<|im_end|>
+<|im_start|>user
+What is Kubernetes?<|im_end|>
+<|im_start|>assistant
+```
+
+చివరి line చూడండి. "assistant" తర్వాత text ఆగిపోయింది. Model చేయగలిగింది ఒక్కటే చేస్తుంది: text ని కొనసాగించడం. `add_generation_prompt=True` కలిపేది అదే. అది లేకపోతే జవాబు బదులు ఇంకో **user** ప్రశ్న రాయొచ్చు. Open model వింతగా ప్రవర్తిస్తే ముందు ఈ text print చేయండి: `tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)`.
+
+### The settings that change the answer {#the-settings-that-change-the-answer}
+
+| Setting | ఏం చేస్తుంది |
+|---|---|
+| `max_new_tokens` | జవాబు ఎంత పొడవు ఉండొచ్చు. Sentences మధ్యలో ఆగిపోతుంటే పెంచండి |
+| `do_sample=False` | ఎప్పుడూ అన్నిటికంటే అవకాశం ఉన్న token: ప్రతిసారీ అదే జవాబు. Tests కి, extraction కి మంచిది |
+| `do_sample=True, temperature=0.7` | ఎక్కువ రకాలుగా వస్తుంది. రాయడానికి మంచిది |
+| `repetition_penalty=1.1` | చిన్న model అదే మాట మళ్లీ మళ్లీ అంటుంటే సాయపడుతుంది |
+
+ఎప్పుడు ఆగాలో model కి ఎలా తెలుసు? ఒక ప్రత్యేకమైన "end" token ఇస్తుంది, ఇక్కడ `<|im_end|>`. Base models అలా అరుదుగా చేస్తాయి. రాస్తూనే ఉంటాయి. తప్పు version download చేశారనడానికి ఇది ఇంకో గుర్తు.
+
 ---
 
 ## 4. Will It Fit? Memory & Quantization {#4-will-it-fit-memory--quantization}
@@ -180,6 +240,29 @@ model = AutoModelForCausalLM.from_pretrained(
 )
 ```
 
+### Working it out for your own GPU {#working-it-out-for-your-own-gpu}
+
+మీ దగ్గర 12 GB gaming card ఉంది, 8B model నడపాలి:
+
+| ఎంపిక | Weights | 20% ఎక్కువతో | 12 GB లో పడుతుందా? |
+|---|---|---|---|
+| 16-bit | 16 GB | 19 GB | ❌ |
+| 8-bit | 8 GB | 9.6 GB | ✅ చిన్న chats కి |
+| 4-bit | 4 GB | 4.8 GB | ✅ పొడవైన texts కి కూడా చాలా చోటు |
+
+4-bit లో 70B model అయితే? దాదాపు 42 GB. రెండు 24 GB cards, లేదా ఒక 48 GB card కావాలి. ఇక ఏ model size చూసినా, download చేయడం దండగా కాదా అని పది సెకన్లలో చెప్పేయగలరు.
+
+### "CUDA out of memory" {#cuda-out-of-memory}
+
+ఈ error అందరికీ వస్తుంది. వరుసగా ప్రయత్నించండి, పనిచేయగానే ఆగండి:
+
+1. **ఇంకేదైనా GPU వాడుతోందా?** `nvidia-smi` చూడండి. చాలాసార్లు పాత notebook ఇంకా ముందు model ని పట్టుకునే ఉంటుంది. Restart చేయండి.
+2. **పని తగ్గించండి:** చిన్న batch, చిన్న prompt, తక్కువ `max_new_tokens`.
+3. 8-bit కి, తర్వాత 4-bit కి **quantize చేయండి**.
+4. **చిన్న model ఎంచుకోండి.** మరీ ఎక్కువ నొక్కేసిన 8B కంటే, పూర్తి precision లో ఉన్న మంచి 3B model మెరుగ్గా ఉండొచ్చు.
+
+`device_map="auto"` పెడితే పట్టని భాగాలు మామూలు memory కి, లేదా disk కి వెళ్తాయి. పనిచేస్తుంది, కానీ పది రెట్లు లేదా ఇంకా ఎక్కువ నెమ్మది కావచ్చు. సెకనుకి ఒక్క పదం వస్తుంటే, బహుశా కారణం ఇదే.
+
 ---
 
 ## 5. Embedding & Re-ranking Models {#5-embedding--re-ranking-models}
@@ -199,6 +282,18 @@ print(model.similarity(query_vector, doc_vectors))   # the first document should
 ```
 
 API ఖర్చు లేదు, data మీ machine దాటదు. ఇలాంటి models, search results ని ఇంకా జాగ్రత్తగా వరుసలో పెట్టే **re-rankers** తో పాటు Week 7 లో వాడతారు.
+
+### Two traps with embedding models {#two-traps-with-embedding-models}
+
+**మరీ పొడవైన texts ని కోసేస్తుంది.** పైన చిన్న model మొదటి 256 tokens మాత్రమే చదువుతుంది, దాదాపు 200 English పదాలు. మూడు pages document ఇస్తే దాదాపు అంతా చెప్పకుండా వదిలేస్తుంది. Error రాదు, search results మాత్రం చెత్తగా ఉంటాయి. `model.max_seq_length` చూసి, మీ chunks దానికంటే చిన్నగా ఉంచండి.
+
+**కొన్ని models కి ముందు ఒక label కావాలి.** కొన్ని ప్రశ్న ముందు `query: `, document ముందు `passage: ` ఉండాలనుకుంటాయి, అలాగే train అయ్యాయి కాబట్టి. మర్చిపోతే ఏ warning లేకుండా quality తగ్గుతుంది. Model card చెప్తుంది.
+
+### Why two kinds of model? {#why-two-kinds-of-model}
+
+Embedding model ప్రశ్నని, document ని **విడివిడిగా** చదువుతుంది. అందుకే documents అన్నీ ముందే సిద్ధం చేసుకోవచ్చు, పది లక్షల documents లో వెతకడానికి milliseconds చాలు. **Re-ranker** ప్రశ్నని, ఒక document ని **కలిపి** చదువుతుంది. సరిపోతున్నాయా అని చాలా బాగా అర్థం చేసుకుంటుంది, కానీ ప్రతి జతకీ మళ్లీ నడవాలి.
+
+అందుకే ఒక team లాగా పనిచేస్తాయి, ఉద్యోగానికి మనుషుల్ని తీసుకున్నట్టు: embedding model 10,000 CVs ని వేగంగా 50 కి తగ్గిస్తుంది, re-ranker ఆ 50 మందిని జాగ్రత్తగా interview చేస్తుంది.
 
 ---
 
@@ -234,6 +329,18 @@ print(len(short))
 | Embeddings (MTEB) | Search, పోలిక నాణ్యత | సగటు కాదు, **మీ** పనికి సంబంధించిన score చూడండి |
 
 **Step 3: చివరి 2 లేదా 3 ని మీ సొంత examples మీద test చేయండి.** Leaderboard లో మూడో స్థానంలో ఉన్నది మీ data మీద మొదటిది అవ్వొచ్చు. Review చూసి కాదు, రుచి చూసి hotel ఎంచుకున్నట్టు. ఆ test ఎలా కట్టాలో Week 10 లో.
+
+### The three steps on a real case {#the-three-steps-on-a-real-case}
+
+**పని:** ఒక bank లోపల customer calls ని summarize చేయాలి. Data building దాటకూడదు, 24 GB GPU ఒకటి ఉంది.
+
+1. **గట్టి హద్దులు.** License వ్యాపారానికి ఒప్పుకోవాలి. Calls 10,000 tokens దాకా ఉండొచ్చు, అంటే కనీసం 16K context. 24 GB లో 16-bit అయితే దాదాపు 8B దాకా, 4-bit అయితే ఇంకొంచెం పెద్దది. వేల models లో బహుశా పది మిగులుతాయి.
+2. **Shortlist.** ఆ పదిలో summarizing, instructions పాటించడంలో ముందున్న మూడింటిని తీసుకోండి. Maths scores పట్టించుకోకండి.
+3. **మీ సొంత test.** పేర్లు తీసేసిన 30 నిజమైన calls తీసుకోండి. **ఏది ఏ model రాసిందో చెప్పకుండా** ఇద్దరు colleagues summaries పోల్చాలి. మిస్ అయిన విషయాలు, కల్పించిన విషయాలు లెక్కపెట్టండి.
+
+Step 3 result చాలాసార్లు leaderboard వరుసలో ఉండదు. ఈ కథలో రెండో స్థానంలో ఉన్న model గెలిచింది, ఎందుకంటే "best" model, bank కి అక్కర్లేని మర్యాద మాటలు కలుపుతూనే ఉంది.
+
+**ఎందుకు** ఎంచుకున్నారో test results తో సహా రాసుకోండి. కొన్ని నెలలకోసారి ఇంకా మంచి model వస్తుంది, అప్పుడు అవే 30 calls తో step 3 మళ్లీ చేస్తే చాలు.
 
 ---
 
@@ -279,6 +386,26 @@ Demo tools demo కి మాత్రమే. నిజమైన users కి �
 `transformers` ఒకేసారి వందలమందికి అందించడానికి తయారవలేదు. vLLM దానికే తయారైంది. అది OpenAI-compatible API ఇస్తుంది కాబట్టి మీ app code దాదాపు మారదు.
 
 **మీరే నడిపితే చౌక ఆ?** GPU ని ఎప్పుడూ పనిలో ఉంచితేనే. ఒక request వచ్చినా, పదివేలు వచ్చినా GPU గంటకి అంతే ఖర్చు. Traffic తక్కువగా, లేదా ఎప్పుడో ఒకప్పుడు వచ్చేలా ఉంటే, token కి ఇంత కట్టడమే మామూలుగా లాభం. నెలకి రెండుసార్లు తిరిగేవాళ్లు car కొనడం కంటే cab లో వెళ్లడమే చౌక కదా.
+
+### The same model on your laptop and in production {#the-same-model-on-your-laptop-and-in-production}
+
+ఈ tools ఒకదాని నుంచి ఇంకోదానికి ఎలా వెళ్తాయో చూడండి. సోమవారం notebook లో `transformers` తో model try చేశారు. మంగళవారం laptop లో Ollama తో నడిపి, ఏమీ ఖర్చు లేకుండా app కట్టారు. Release రోజు vLLM దాన్ని GPU మీద serve చేస్తుంది:
+
+```bash
+vllm serve Qwen/Qwen2.5-7B-Instruct --max-model-len 8192
+```
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:8000/v1", api_key="not-needed")
+```
+
+Ollama, vLLM రెండూ OpenAI format మాట్లాడతాయి, అందుకే `base_url`, model పేరు మాత్రమే మారతాయి. ఆ రెండిటినీ మొదటి రోజు నుంచే configuration లో పెట్టండి. అప్పుడు laptop, సొంత GPU, paid API మధ్య code ముట్టుకోకుండా మారొచ్చు.
+
+### What you take on when you self-host {#what-you-take-on-when-you-self-host}
+
+API అయితే రాత్రి లేచేది ఇంకెవరో. సొంత model అయితే ఇవన్నీ మీ పనులు: updates, security fixes, మొదటి GPU పాడైతే రెండోది, monitoring, ఇంకా **content filtering**. Hosted APIs లో model చుట్టూ మామూలుగా safety filters ఉంటాయి. మీరు నడిపే open model లో మీరు పెట్టినవే ఉంటాయి (guardrails గురించి Week 10 లో).
 
 ---
 

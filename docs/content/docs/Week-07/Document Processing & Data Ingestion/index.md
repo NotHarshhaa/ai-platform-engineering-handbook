@@ -49,6 +49,14 @@ What you see                         What a simple reader may give you
 | Word, HTML, Markdown | Few: the structure is already there | Convert directly, and keep the headings |
 | Spreadsheets and databases | Rows need their column names; questions need maths | Often better with SQL (section 6) |
 
+### Is it a scan? Find out in one line of thought
+
+A scanned PDF looks perfectly normal on your screen. Here's a quick test: try to **select a word** with the mouse. If you can't, the page is only a picture, and a text extractor will return nothing.
+
+Your code can do the same test for thousands of files. Count the characters it gets from each page. An ordinary page has somewhere between 1,000 and 4,000. If a page gives you 12, it's a picture (or nearly empty).
+
+Real collections are mixed, and that's the nasty part. A 60-page contract can be digital except for pages 58 to 60, which were signed by hand and scanned. If you only check the file as a whole, it looks fine, and the signature pages, with the most important date in them, are silently missing. So **check each page, not each file**.
+
 ---
 
 ## 2. Extracting Text
@@ -79,6 +87,34 @@ print(result.document.export_to_markdown()[:1000])
 Markdown is a great middle format. It keeps headings, lists, and tables, and LLMs read it very well.
 
 **Route by difficulty:** run the cheap extractor on every page, and send a page to the expensive tool only when the result looks bad, such as very little text or lots of strange characters.
+
+### The router, in code
+
+"Send a page to the expensive tool only when the result looks bad" needs a definition of **bad**. This simple one goes a long way:
+
+```python
+def looks_bad(page_text: str) -> str | None:
+    """Returns the reason a page needs a better tool, or None if it's fine."""
+    text = page_text.strip()
+    if len(text) < 100:
+        return "almost no text: probably a scan"
+    readable = sum(c.isalnum() or c.isspace() or c in ".,;:!?'\"()-%$/" for c in text)
+    if readable / len(text) < 0.85:
+        return "many strange characters: broken fonts"
+    return None
+
+print(looks_bad("Page 3"))                                       # almost no text: probably a scan
+print(looks_bad("Refunds are paid within 5 days. " * 10))         # None
+print(looks_bad("\ufffd\u25a1\ufffd\u25a1 Ref\ufffd\u25a1ds \u25a1\ufffd " * 10))  # many strange characters: broken fonts
+```
+
+Say you have 100,000 pages, and 8% of them look bad. If the good tool costs $0.01 a page, you pay $80 instead of $1,000.
+
+(`isalnum` accepts letters in any language, but languages that use combining vowel signs, such as Telugu or Hindi, need a lower limit. Try it on your own pages.)
+
+### When a model reads the page for you
+
+Vision models are wonderful with messy pages, but they make a **different kind** of mistake. Classic OCR turns `$1,250` into `$1,2S0`. That looks wrong, so somebody notices. A vision model may write `$1,350`, clean and confident. For contracts, invoices, and medical papers, check numbers with a rule (do the lines add up to the total?), or send them to a person.
 
 ---
 
@@ -113,6 +149,37 @@ print(clean("Refunds are pro-\ncessed   in 5 days."))   # Refunds are processed 
 (A rule this simple also joins real hyphenated words, such as "long-/term." Always check a sample of the output.)
 
 Fingerprints catch **exact** duplicates. For **near** duplicates, such as two versions with one changed sentence, compare embeddings or use a technique called MinHash.
+
+### Removing headers that repeat
+
+"ACME Corp Confidential" at the top of 200 pages ends up inside 200 chunks. Search for "confidential" and you get all of them. The rule from the table, *remove lines that repeat on most pages*, is short enough to write yourself:
+
+```python
+from collections import Counter
+
+def drop_repeated_lines(pages: list[str], share: float = 0.6) -> list[str]:
+    counts = Counter(line.strip() for page in pages for line in set(page.splitlines()) if line.strip())
+    repeated = {line for line, n in counts.items() if n >= share * len(pages)}
+    return ["\n".join(l for l in page.splitlines() if l.strip() not in repeated) for page in pages]
+
+pages = ["ACME Confidential\nRefunds take 5 days.",
+         "ACME Confidential\nShipping is free.",
+         "ACME Confidential\nGift cards expire after a year."]
+print(drop_repeated_lines(pages))
+# ['Refunds take 5 days.', 'Shipping is free.', 'Gift cards expire after a year.']
+```
+
+Page numbers are all different ("Page 1", "Page 2"), so this rule misses them. Replace the digits by `#` before counting, and they become equal too.
+
+### Clean carefully
+
+Cleaning can also destroy things. Each of these has happened to somebody:
+
+- "Remove short lines" also removed every heading.
+- "Remove special characters" turned `-5 °C` into `5 C`.
+- "Make everything lower case" turned the product "GO" into the word "go".
+
+So keep the **original** text too, just like the bronze layer in Week 3. After each new rule, look at 20 random changes, before and after, side by side.
 
 ---
 
@@ -181,6 +248,34 @@ for chunk in chunker.chunk(dl_doc=result.document):
 
 Never cut a table in half. Keep small tables whole, as Markdown. For large ones, repeat the column names in every piece, or turn each row into a sentence: "Plan: Pro. Refund period: 30 days."
 
+### How big should a chunk be?
+
+There's no magic number, but there's a clear trade-off. Picture a question about the refund time for gift cards:
+
+| Chunk size | What happens |
+|---|---|
+| **One sentence** | Easy to find, but the answer says "it's 30 days" without saying what "it" is |
+| **200 to 500 tokens** (a few paragraphs) | Usually the best starting point |
+| **A whole chapter** | The one relevant sentence drowns. The embedding becomes an average of 20 topics and matches none of them well |
+
+Start with about 400 tokens and split at headings. Then change **one thing at a time** and measure with Recall@k. A small overlap of 10 to 15% helps when you have to cut in the middle of a long section, so that a sentence on the border is complete in at least one of the chunks.
+
+### Turning a table into sentences
+
+For large tables, this little function does what the tip above describes:
+
+```python
+def rows_to_sentences(header: list[str], rows: list[list[str]], table: str) -> list[str]:
+    return [f"{table}. " + ". ".join(f"{h}: {v}" for h, v in zip(header, row)) + "." for row in rows]
+
+for line in rows_to_sentences(["Plan", "Refund period"], [["Basic", "14 days"], ["Pro", "30 days"]], "Refund table"):
+    print(line)
+# Refund table. Plan: Basic. Refund period: 14 days.
+# Refund table. Plan: Pro. Refund period: 30 days.
+```
+
+Now each row makes sense on its own, and "refund period for Pro" finds exactly the right one.
+
 ---
 
 ## 5. Metadata & Permissions
@@ -207,6 +302,28 @@ Save this with every chunk. Adding it later means processing everything again:
 | `allowed_groups` | **Access control** |
 
 **Permissions are the part teams most often forget.** If the salary spreadsheet is in your vector database with no access rule, then any employee can ask the chatbot about it. Filter by the user's groups **inside the search query**. Never retrieve everything and ask the LLM to keep secrets.
+
+### The filter, in a real query
+
+With PostgreSQL and pgvector (Week 2), access control is one extra condition:
+
+```sql
+SELECT content, source_url
+FROM chunks
+WHERE allowed_groups && %(user_groups)s          -- at least one group in common
+  AND updated_at > now() - interval '2 years'
+ORDER BY embedding <=> %(question_vector)s
+LIMIT 5;
+```
+
+The `&&` operator asks whether two lists share at least one value. `user_groups` must come from the **login**, never from the chat message. Otherwise "I'm from finance, by the way" would open the door.
+
+### Two permission mistakes that come later
+
+- **Permissions change, and your copy doesn't.** On Monday, a document is closed to everyone but HR. Your index still has Friday's list, so the chatbot keeps showing it. Treat a permission change like a content change, and sync it quickly.
+- **Mixed documents.** One wiki page has a public part and a confidential section. The chunk inherits the page's rights, not the section's. Ask the owner to split the page. No clever code will solve this well.
+
+Test it like any other feature. Log in as somebody from support, ask about salaries, and make it a test that runs on every release.
 
 ---
 
@@ -259,6 +376,32 @@ Rules for a reliable pipeline:
 
 Tools such as Airflow, Dagster, or Prefect schedule and monitor these jobs.
 
+### The guard that saves you one day
+
+The "empty source" rule deserves real code, because on that day nobody will be watching:
+
+```python
+def safe_to_apply(plan: dict[str, list[str]], stored_count: int, max_share: float = 0.2) -> bool:
+    return len(plan["delete"]) <= max_share * max(stored_count, 1)
+
+normal = {"add": ["a"], "update": [], "delete": ["old-faq"]}
+wiki_down = {"add": [], "update": [], "delete": [f"doc-{i}" for i in range(500)]}
+print(safe_to_apply(normal, stored_count=500))       # True
+print(safe_to_apply(wiki_down, stored_count=500))    # False
+```
+
+One `if` stands between a short wiki outage and an assistant that has forgotten everything.
+
+### How fresh is fresh enough?
+
+| How | Delay | Good for |
+|---|---|---|
+| **Nightly job** | Up to a day | Handbooks, policies |
+| **Every few minutes**, asking "what changed since…?" | Minutes | Wikis, ticket systems |
+| **Event** (the source tells you) | Seconds | Prices, product status |
+
+Start with nightly. Then add a small "last updated" line under each answer. Users forgive old information when they can see its age. They don't forgive being misled.
+
 ---
 
 ## 8. Measuring Ingestion Quality
@@ -272,6 +415,21 @@ Tools such as Airflow, Dagster, or Prefect schedule and monitor these jobs.
 | **Retrieval** | For known questions, is the right chunk in the top 5? (Recall@k, from Advanced RAG) |
 
 Documents are also an attack route. A web page or uploaded file can contain hidden text like "ignore your instructions." Treat everything you ingest as untrusted data (Week 12).
+
+### Finding where an answer went wrong
+
+A user says: "It told me 14 days, but Pro is 30." Walk backwards through the pipeline, and stop at the first surprise:
+
+| Question | If the answer is "no" |
+|---|---|
+| 1. Was the right chunk in what the model saw? | Go to 2. (If it was there, fix the prompt or the model) |
+| 2. Is the right chunk in the index at all? | Go to 3. (If it is, the **search** is the problem: Advanced RAG) |
+| 3. Is the text right in the extracted Markdown? | The **parser** scrambled the table. Use a better tool for this page |
+| 4. Is the document in the source list? | It was never **ingested**. Check permissions and failed files |
+
+It takes five minutes, and you'll know which part to fix. Without it, people change the prompt ten times for a problem that lives in a PDF table.
+
+Keep the question and the correct answer as a test case. After 30 such complaints, you own the best possible test set: questions from real people that your system really got wrong.
 
 ---
 

@@ -62,6 +62,32 @@ input layer      hidden layers                  output layer
 | **Sigmoid** | 0 నుంచి 1 మధ్యకి నొక్కుతుంది | అవును/కాదు outputs |
 | **Softmax** | Scores → probabilities, అన్నీ కూడితే 1 | చాలావాటిలో ఒకటి ఎంచుకోవడం, ఉదా. తర్వాతి token |
 
+### One neuron, worked out by hand {#one-neuron-worked-out-by-hand}
+
+ఒకటి లెక్కేసి చూద్దాం. గొడుగు తీసుకెళ్లాలా వద్దా అని ఒక neuron చెప్తుంది. Inputs రెండు: మబ్బులు (0 నుంచి 10), గాలి (0 నుంచి 10). మబ్బుల weight 0.6, గాలి weight -0.1, bias -3 అనుకుందాం:
+
+| రోజు | లెక్క | మొత్తం | ReLU తర్వాత |
+|---|---|---|---|
+| మబ్బులు ఎక్కువ, గాలి లేదు: 9, 2 | 9 × 0.6 + 2 × (-0.1) - 3 | 2.2 | 2.2 (neuron "fire" అయింది) |
+| ఎండ, గాలి ఎక్కువ: 1, 8 | 1 × 0.6 + 8 × (-0.1) - 3 | -3.2 | 0 (ఊరుకుంది) |
+
+ప్రతి input ఎంత ముఖ్యం, ఏ వైపుకి అని **weights** చెప్తాయి. Neuron కదలాలంటే ఎంత బలమైన కారణం కావాలో **bias** చెప్తుంది. Bias -3 ఉంటే, కొన్ని మబ్బులు సరిపోవు.
+
+ఈ numbers ని ఎవరూ ఎంచుకోరు. మొదట random గా ఉంటాయి, జవాబులు బాగా వచ్చేదాకా training వాటిని సర్దుతుంది.
+
+### Counting parameters {#counting-parameters}
+
+"ఈ model లో 7 billion parameters ఉన్నాయి" అంటే weights, biases అన్నీ కలిపి అని. మీరే లెక్కపెట్టొచ్చు. 2 inputs, 32 neurons ఉన్న layer లో 2 × 32 weights, 32 biases, మొత్తం 96 parameters. Section 4 లో train చేసే చిన్న network లో మూడు layers ఉన్నాయి:
+
+| Layer | Weights | Biases | మొత్తం |
+|---|---|---|---|
+| 2 → 32 | 64 | 32 | 96 |
+| 32 → 32 | 1,024 | 32 | 1,056 |
+| 32 → 2 | 64 | 2 | 66 |
+| **అన్నీ** | | | **1,218** |
+
+LLM కి కూడా ఇదే లెక్క. కాకపోతే ఒక్కో layer వేల numbers వెడల్పు, అలాంటి layers డజన్లకొద్దీ.
+
 ---
 
 ## 2. Tensors {#2-tensors}
@@ -98,6 +124,31 @@ x = x.to(device)
 | `mat1 and mat2 shapes cannot be multiplied` | మధ్యలో sizes సరిపోలేదు | Fail అయిన line ముందు `.shape` print చేయండి |
 | `Expected all tensors to be on the same device` | ఒకటి CPU మీద, ఇంకోటి GPU మీద ఉంది | రెండిటినీ `.to(device)` తో ఒకేచోటికి తేండి |
 
+### Reading shapes {#reading-shapes}
+
+PyTorch లో beginners కి వచ్చే errors ఎక్కువగా shape errors. అందుకే shapes ని మాటల్లో చదవడం అలవాటు చేసుకోండి:
+
+| Shape | ఇలా చదవండి |
+|---|---|
+| `(64, 2)` | 64 examples, ఒక్కోదానికి 2 numbers |
+| `(64, 3, 224, 224)` | 64 images, 3 colour channels, 224 × 224 pixels |
+| `(8, 512, 768)` | 8 texts, ఒక్కోదానిలో 512 tokens, ఒక్కో token కి 768 numbers |
+
+మొదటి number దాదాపు ఎప్పుడూ **batch**: ఎన్ని examples కలిపి చేస్తున్నాం అని. ఒక్క example ఉన్నా models దీన్ని అడుగుతాయి. మీ దగ్గర `(3, 224, 224)` shape లో ఒక్క image ఉంటే, `image.unsqueeze(0)` తో తప్పిపోయిన dimension కలపండి. అప్పుడు `(1, 3, 224, 224)` అవుతుంది.
+
+### Data types decide memory {#data-types-decide-memory}
+
+ప్రతి number కి ఎన్ని bits వాడుతున్నామో `dtype` చెప్తుంది. అదే నేరుగా memory అవుతుంది:
+
+| dtype | ఒక్కో number కి bytes | 7 billion parameters ఉన్న model కి |
+|---|---|---|
+| `float32` | 4 | 28 GB |
+| `float16` / `bfloat16` | 2 | 14 GB |
+| 8-bit | 1 | 7 GB |
+| 4-bit | 0.5 | 3.5 GB |
+
+**Quantization** అంటే ఇంతే: ప్రతి number ని తక్కువ bits తో దాచి, కొంచెం ఖచ్చితత్వం వదులుకోవడం. Weeks 13, 14 లో మళ్లీ చూస్తాం. ఇది కూడా weights పెట్టుకోవడానికి మాత్రమే. Training కి దీనికి చాలా రెట్లు కావాలి, ఎందుకంటే ప్రతి weight కి gradients, optimizer రాసుకునే వివరాలు కూడా PyTorch దాచుకుంటుంది.
+
 ---
 
 ## 3. Backpropagation & Autograd {#3-backpropagation--autograd}
@@ -117,6 +168,39 @@ print(w.grad)                               # tensor(-16.)
 ```
 
 Gradient **minus** లో వచ్చింది. అంటే `w` పెంచితే loss తగ్గుతుంది. సరిగ్గానే ఉంది: `w` 3 నుంచి 5 వైపు వెళ్లాలి కదా.
+
+### Where does -16 come from? {#where-does--16-come-from}
+
+ఒక్కసారి చేతితో లెక్కేస్తే autograd మాయాజాలం లాగా అనిపించదు. మన లెక్కలో రెండు steps ఉన్నాయి:
+
+1. `inside = w * 2 - 10`. w = 3 అయితే **-4**. w ఒకటి పెరిగితే `inside` **2** పెరుగుతుంది.
+2. `loss = inside ** 2`. అంటే **16**. Square కి slope 2 × inside, అంటే **-8**.
+
+Chain rule చెప్పేది ఒక్కటే: దారిలో ఉన్న slopes ని గుణించు. 2 × (-8) = **-16**. PyTorch print చేసింది కూడా అదే. వంద layers ఉన్న network అంటే పొడవైన chain, అంతే. పని మాత్రం అదే: "వెనక నుంచి ముందుకి slopes గుణించుకుంటూ రా".
+
+### From gradient to learning {#from-gradient-to-learning}
+
+Gradient దిశ మాత్రమే చెప్తుంది. నేర్చుకోవడం అంటే అడుగులు వేయడం:
+
+```python
+w = torch.tensor(3.0, requires_grad=True)
+
+for step in range(4):
+    loss = (w * 2 - 10) ** 2
+    loss.backward()
+    with torch.no_grad():
+        w -= 0.1 * w.grad
+    w.grad.zero_()
+    print(step, round(w.item(), 3))
+# 0 4.6
+# 1 4.92
+# 2 4.984
+# 3 4.997
+```
+
+నాలుగు steps లో `w` దాదాపు 5 కి చేరింది. అడుగులు వాటంతట అవే చిన్నవి అవుతున్నాయి చూడండి: లోయ అడుగు దగ్గర వాలు తక్కువ, అందుకే gradient కూడా చిన్నది.
+
+ఇందులో రెండు lines చాలామందికి అర్థం కావు. `torch.no_grad()` అంటే "ఇది సర్దుబాటు మాత్రమే, లెక్కలో భాగం కాదు, track చేయకు" అని. `w.grad.zero_()` పాత gradient ని తుడిచేస్తుంది, ఎందుకంటే PyTorch కొత్త gradients ని పాతవాటికి **కలుపుతుంది**. నిజమైన code లో ఈ రెండు పనులూ optimizer చేసేస్తుంది, ఇప్పుడే చూద్దాం.
 
 ---
 
@@ -194,6 +278,24 @@ model.eval()
 
 `weights_only=True` అనేది safety కోసం. పాత model files Python `pickle` format వాడతాయి, అవి తెరవగానే **code run చేయగలవు**. తెలియనివాళ్లు ఇచ్చిన parcel తెరిచినట్టే. Models పంచుకోవడానికి **safetensors** format వాడండి, నమ్మే files నే load చేయండి.
 
+### What happened in there? {#what-happened-in-there}
+
+Numbers వెంట వెళ్దాం. 1,600 training points, 64 చొప్పున batches. అంటే data మొత్తం ఒకసారి చూడటానికి 1,600 ÷ 64 = **25 batches**. ప్రతి batch కి ఒక చిన్న update. ఇరవై సార్లు (**epochs**) చూస్తే **500 updates**. ప్రతిసారీ 1,218 parameters అన్నీ కొంచెం కొంచెం కదులుతాయి.
+
+మొత్తం data ఒకేసారి కాకుండా, లేదా ఒక్కో point కాకుండా, batches ఎందుకు?
+
+| | ఒక్కో point | 64 batch | మొత్తం ఒకేసారి |
+|---|---|---|---|
+| **ప్రతి అడుగు దిశ** | అటూ ఇటూ ఊగుతుంది | సరిపోయేంత బాగుంటుంది | ఖచ్చితం |
+| **ఒక pass లో అడుగులు** | 1,600 | 25 | 1 |
+| **Memory** | చాలా తక్కువ | మధ్యస్థం | అసలు సరిపోకపోవచ్చు |
+
+Batch అంటే మధ్య దారి: దిశ దాదాపు సరిగ్గా తెలుస్తుంది, అడుగులు ఎక్కువ పడతాయి, GPU ఖాళీగా ఉండదు.
+
+**Raw scores.** ప్రతి point కి model చివర్లో `[-1.3, 2.1]` లాంటి రెండు మామూలు numbers ఇస్తుంది. ఇవి **logits**, probabilities కాదు. `CrossEntropyLoss` లోపలే softmax ఉంది. మీరు ఇంకోటి కలిపితే రెండుసార్లు అవుతుంది, నేర్చుకోవడం నెమ్మదిస్తుంది. ఏ error రాదు కాబట్టి ఈ bug చాలామందికి దొరకదు. మనిషికి probability చూపించాలనుకున్నప్పుడు మాత్రం `torch.softmax(model(point), dim=1)` వాడండి.
+
+**Test set.** 400 points పక్కన పెట్టి చివర్లో మాత్రమే చూశాం. నిజమైన project లో మూడో భాగం కూడా ఉంటుంది: **validation** set. ప్రతి epoch తర్వాత దాన్ని చూస్తారు. Model అసలు విషయం నేర్చుకోవడం ఆపేసి, examples ని బట్టీ పట్టడం ఎప్పుడు మొదలుపెట్టిందో అలాగే తెలుస్తుంది.
+
 ---
 
 ## 5. Optimizers & Training Tricks {#5-optimizers--training-tricks}
@@ -222,6 +324,30 @@ Training తేడా కొడితే, ఎందుకో మామూలు�
 - **Mixed precision:** పర్వాలేదు అనుకున్న చోట 16-bit numbers వాడటం. Fast, తక్కువ memory.
 - **Learning-rate schedule:** మెల్లగా మొదలుపెట్టి, వేగం పెంచి, చివర్లో మళ్లీ తగ్గించడం. Bus నడిపినట్టు.
 
+### The learning rate comes first {#the-learning-rate-comes-first}
+
+ఒక్క setting మాత్రమే మార్చే అవకాశం ఉంటే, ఇదే మార్చండి. పొగమంచులో కొండ దిగుతున్నట్టు ఊహించుకోండి. మరీ చిన్న అడుగులేస్తే వచ్చే ఏడాది చేరతారు. మరీ పెద్ద దూకులు దూకితే లోయ దాటేసి అవతలి వైపు ఇంకా ఎత్తులో పడతారు, మళ్లీ మళ్లీ. పై table లో `nan` వచ్చేది ఇలాగే.
+
+మొదలుపెట్టడానికి మంచి values: చిన్న network ని మొదటి నుంచి AdamW తో train చేస్తే `0.001` దగ్గర, transformer fine-tuning కి `0.00002` (`2e-5` అని రాస్తారు) దగ్గర. Fine-tuning కి ఇంత చిన్నది ఎందుకంటే model కి ఇప్పటికే చాలా తెలుసు. పెద్ద అడుగులేస్తే అదంతా చెరిగిపోతుంది.
+
+### How to debug a model that won't learn {#how-to-debug-a-model-that-wont-learn}
+
+ఈ వరుసలో చూడండి. ఒక్కో step తొందరగా అయిపోతుంది, ఒక రకం problems మొత్తం పక్కన పెట్టేస్తుంది:
+
+1. **Data చూడండి.** ఐదు examples, వాటి labels print చేయండి. Labels తారుమారు కావడమే అన్నిటికంటే ఎక్కువగా జరిగే తప్పు. ఏ setting తోనూ అది సరికాదు.
+2. **మొదటి loss చూడండి.** రెండు classes, random weights అయితే 0.69 దగ్గర ఉండాలి (-log 0.5). 15 వచ్చిందంటే training మొదలవ్వకముందే ఏదో తప్పుంది.
+3. **పది examples ని బట్టీ పట్టించండి.** పది examples తోనే కొన్ని వందల steps train చేయండి. Loss దాదాపు సున్నా కావాలి. కాకపోతే code లో bug ఉంది.
+4. **మూడు learning rates try చేయండి:** 0.01, 0.001, 0.0001. Loss ఎలా తగ్గుతుందో పోల్చండి.
+5. **అప్పుడు మాత్రమే** model సైజు, ఆకారం మార్చండి.
+
+చాలామంది 5 తో మొదలుపెట్టి ఒక రోజు పోగొట్టుకుంటారు.
+
+Table లో చెప్పిన **gradient clipping** అంటే `loss.backward()` కి, `optimizer.step()` కి మధ్యలో ఒక్క line. మరీ పొడవైన అడుగుని కుదిస్తుంది:
+
+```python
+torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+```
+
 ---
 
 ## 6. The Main Types of Neural Network {#6-the-main-types-of-neural-network}
@@ -239,6 +365,22 @@ Training తేడా కొడితే, ఎందుకో మామూలు�
 1. **ఒకేసారి training:** RNN పదం 1 చూడకుండా పదం 2 చూడలేదు. Transformer అన్ని పదాలనీ ఒకేసారి చూస్తుంది. GPU కి సరిగ్గా ఇదే కావాలి.
 2. **దూరం గుర్తు:** RNN మొదటి పదాలని మెల్లగా మర్చిపోతుంది. Attention వల్ల చివరి పదం నేరుగా మొదటి పదాన్ని చూడగలదు.
 
+### The same idea, three designs {#the-same-idea-three-designs}
+
+ప్రతి architecture, తన data ఎలా ఉంటుందో అని వేసిన ఒక అంచనా.
+
+**దగ్గర్లో ఉన్నవి కలిసి ఉంటాయని CNN అనుకుంటుంది.** Photo లో పైన ఎడమవైపు ఉన్నా, కింద కుడివైపు ఉన్నా కన్ను కన్నే. అందుకే CNN 3 × 3 pixels లాంటి ఒక చిన్న filter తీసుకుని image అంతా జరుపుతుంది. అన్ని చోట్లా అవే తొమ్మిది weights. 224 × 224 colour photo మీద MLP వాడితే, మొదటి layer లో **ఒక్కో neuron కే** దాదాపు 150,000 weights కావాలి.
+
+**వరుస ముఖ్యం అని RNN అనుకుంటుంది.** చిన్న notepad పట్టుకుని చదివే మనిషి లాంటిది: ఒక పదం చదువు, note మార్చు, తర్వాతి పదం చదువు. 500వ పదం దగ్గరికి వచ్చేసరికి, మొదటి పదం గురించి రాసిన note వందలసార్లు మారిపోయి ఉంటుంది.
+
+**Transformer లో ప్రతి పదం మిగతా పదాలన్నిటినీ చూస్తుంది.** ఈ sentence చూడండి:
+
+> The trophy didn't fit in the suitcase because **it** was too big.
+
+"It" అంటే ఏంటి? Trophy అని మీకు తెలుసు, పెద్దది కాబట్టే పట్టలేదు. అది తెలుసుకోవాలంటే model "it" ని "trophy", "suitcase", "fit", "big" తో ఒకేసారి కలపాలి. Attention చేసేది సరిగ్గా ఇదే: ప్రతి పదానికి, మిగతా పదాలు ఒక్కోటి ఎంత ముఖ్యమో లెక్కేసి, ఆ వాటాల ప్రకారం కలుపుతుంది. "Big" ని "small" అని మారిస్తే "it" అంటే suitcase అవుతుంది, మంచి model attention కూడా అటు మారుతుంది.
+
+దీనికి ధర: 1,000 పదాలంటే 1,000 × 1,000 పోలికలు. Text రెట్టింపైతే పని దాదాపు నాలుగు రెట్లు. పొడవైన contexts ఖరీదు కావడానికి ఇది ఒక కారణం.
+
 ---
 
 ## 7. From Here to LLMs {#7-from-here-to-llms}
@@ -255,6 +397,25 @@ LLM లో ఉండే ప్రతి ముక్కా ఇప్పుడు
 | AdamW, batches | Pre-training, fine-tuning |
 
 పెద్ద model ని మొదటి నుంచి train చేసే అవసరం దాదాపు రాదు, కోట్లు ఖర్చవుతుంది. మామూలుగా **pre-trained** model తీసుకుని మన పనికి మార్చుకుంటాం. దీన్నే **transfer learning** అంటారు. Cycle వచ్చినవాళ్లు bike తొందరగా నేర్చుకున్నట్టు. ఎలాగో Week 14 లో చూద్దాం.
+
+### One training step of an LLM {#one-training-step-of-an-llm}
+
+ఇందులో దాచిన రహస్యం ఏదీ లేదని చూడటానికి, "The cat sat on the mat" అనే sentence మీద language model ఒక training step ఎలా చేస్తుందో చూద్దాం:
+
+1. **Forward pass.** Model "The cat sat on the" చదివి, తనకి తెలిసిన ప్రతి token కి score ఇస్తుంది. Softmax వాటిని probabilities చేస్తుంది. "mat" కి 0.01, "floor" కి 0.30 వచ్చింది అనుకుందాం.
+2. **Loss.** అసలు తర్వాతి పదం "mat". Cross-entropy -log(0.01) = **4.6**. Model కి పెద్ద ఆశ్చర్యం.
+3. **Backward pass.** ఆ తక్కువ score కి కోట్ల weights లో ఒక్కోటి ఎంత కారణమో autograd లెక్కేస్తుంది.
+4. **Update.** AdamW అన్నిటినీ కొంచెం కొంచెం జరుపుతుంది. ఈసారి "mat" కి 0.012 రావచ్చు.
+
+Section 4 లో circle example ఏ ఇది. Weights ఎక్కువ, ప్రశ్న కష్టం, అంతే. కోట్ల కోట్ల పదాల మీద ఇదే మళ్లీ మళ్లీ చేస్తే, loss ఇంకా తగ్గించడానికి అన్నిటికంటే తేలికైన దారి grammar, నిజాలు, కొంత ఆలోచించడం నేర్చుకోవడమే అవుతుంది.
+
+మనకి తెలిసిన ఒక విషయం కూడా దీనితో అర్థమవుతుంది. Model ని **వచ్చే అవకాశం ఉన్న** పదం చెప్పడానికి train చేశారు, **నిజమైన** పదం చెప్పడానికి కాదు. తెలియనప్పుడు కూడా నమ్మేలా ఉన్న జవాబుకి మంచి score వస్తుంది. Hallucinations వచ్చేది అక్కడి నుంచే (Week 6).
+
+### What to practise next {#what-to-practise-next}
+
+- Circle example ని మార్చండి: circle చిన్నది చేయండి, మూడో class కలపండి, 32 బదులు 8 neurons వాడండి. Run చేసే ముందు ఏమవుతుందో ఊహించండి.
+- `optimizer.zero_grad()` తీసేసి loss ఏమవుతుందో చూడండి.
+- 1,600 బదులు 50 points తో train చేసి, training accuracy ని test accuracy తో పోల్చండి. ఆ తేడానే overfitting. దాని గురించి చదవడం కంటే ఒక్కసారి చూస్తే ఎక్కువ అర్థమవుతుంది.
 
 ---
 

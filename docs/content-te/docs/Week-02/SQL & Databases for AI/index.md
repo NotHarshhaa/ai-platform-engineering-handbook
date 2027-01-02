@@ -74,6 +74,32 @@ INSERT INTO messages VALUES
 """)
 ```
 
+### Why keys save you from a mess {#why-keys-save-you-from-a-mess}
+
+ఇదే data ఒక్క పెద్ద spreadsheet లో ఉందనుకోండి. Asha పేరు, email, plan ఆమె 3,000 messages లో ప్రతిదాని పక్కన రాసి ఉన్నాయి. ఆమె plan మార్చుకుంది. 3,000 cells మార్చాలి. మధ్యలో ఆగిపోతే Asha ఒకేసారి రెండు plans లో ఉంటుంది. ఏది నిజం? ఎవరికీ తెలియదు.
+
+రెండు tables ఉంటే, ఆమె plan సరిగ్గా ఒక్క cell లో ఉంటుంది. ప్రతి విషయాన్ని ఒక్కసారే దాచేలా data ని విడగొట్టడాన్ని **normalization** అంటారు. Relational design లో ముఖ్యమైన ఆలోచన ఇదే.
+
+Tables మధ్య సంబంధాలు మామూలుగా రెండు రకాలు:
+
+| సంబంధం | ఉదాహరణ | ఎలా దాచాలి? |
+|---|---|---|
+| **One to many** | ఒక user కి చాలా messages | "Many" వైపు table లో foreign key |
+| **Many to many** | ఒక message కి చాలా tags, ఒక tag కి చాలా messages | `message_tags` అనే మూడో table, ఒక్కో జతకి ఒక row |
+
+### Rules the database enforces for you {#rules-the-database-enforces-for-you}
+
+`CREATE TABLE` లో రాసే ప్రతి rule, ఇక ఎప్పటికీ రాని ఒక bug:
+
+- `NOT NULL`: ఈ value తప్పకుండా ఉండాలి.
+- `UNIQUE`: ఒకే email తో ఇద్దరు users ఉండకూడదు.
+- `CHECK (tokens >= 0)`: అర్థంలేని values కుదరవు.
+- `REFERENCES users(id)`: లేని user పేరుతో message రాదు. (SQLite లో `PRAGMA foreign_keys = ON` అన్న తర్వాతే ఇది పనిచేస్తుంది. PostgreSQL లో ఎప్పుడూ ఉంటుంది.)
+
+మీ Python code కూడా ఇవి చూడాలి. కానీ code మారుతుంటుంది, ఒకే table లో ఐదు programs రాస్తుండొచ్చు. తలుపు దగ్గర చివరి కాపలా database ఏ.
+
+ఒక value తో జాగ్రత్త. **NULL** అంటే "మనకి తెలియదు" అని. సున్నా కాదు, ఖాళీ text కూడా కాదు. NULL దేనికీ సమానం కాదు, ఇంకో NULL కి కూడా. అందుకే `WHERE plan = NULL` కి ఏమీ దొరకదు. `WHERE plan IS NULL` అని రాయండి.
+
 ---
 
 ## 2. Querying Data {#2-querying-data}
@@ -150,6 +176,53 @@ print(rows)   # [('Asha', 'large', 0.2), ('Ben', 'small', 0.02)]
 
 `OVER (PARTITION BY u.id ORDER BY m.cost_usd DESC)` ని ఇలా చదవండి: "ప్రతి user కి, ఖర్చు ఎక్కువ నుంచి తక్కువకి 1, 2, 3 అని numbers వెయ్యి."
 
+### The order things really happen in {#the-order-things-really-happen-in}
+
+మీరు `SELECT` ముందు రాస్తారు, కానీ database దాన్ని దాదాపు చివర్లో చేస్తుంది:
+
+```text
+FROM / JOIN ──► WHERE ──► GROUP BY ──► HAVING ──► SELECT ──► ORDER BY ──► LIMIT
+ get the rows    filter    make groups   filter      pick       sort       cut
+                 rows                    groups     columns
+```
+
+తికమక పెట్టే చాలా errors కి ఈ ఒక్క line ఏ జవాబు. `COUNT(*) > 5` ని `WHERE` లో పెట్టలేరు, ఎందుకంటే అప్పటికి groups ఇంకా తయారవ్వలేదు. దానికోసమే `HAVING`:
+
+```python
+rows = db.execute("""
+    SELECT u.name, ROUND(SUM(m.cost_usd), 2) AS cost
+    FROM messages m
+    JOIN users u ON u.id = m.user_id
+    WHERE m.tokens >= 600              -- first drop the short calls
+    GROUP BY u.id, u.name
+    HAVING SUM(m.cost_usd) > 0.05      -- then drop the cheap users
+""").fetchall()
+print(rows)   # [('Asha', 0.3)]
+```
+
+### Name your steps with WITH {#name-your-steps-with-with}
+
+పొడవైన queries చదవడం కష్టం. `WITH` తో మధ్యలో వచ్చే result కి పేరు పెట్టి, table లాగా వాడొచ్చు. దీన్ని **common table expression** (CTE) అంటారు:
+
+```python
+rows = db.execute("""
+    WITH per_user AS (
+        SELECT user_id, SUM(cost_usd) AS cost
+        FROM messages
+        GROUP BY user_id
+    )
+    SELECT u.name, ROUND(COALESCE(p.cost, 0), 2) AS cost
+    FROM users u
+    LEFT JOIN per_user p ON p.user_id = u.id
+    ORDER BY u.id
+""").fetchall()
+print(rows)   # [('Asha', 0.31), ('Ben', 0.02), ('Chen', 0.0)]
+```
+
+రెండు sentences లాగా చదవండి: "ముందు ఒక్కో user ఖర్చు కలుపు. తర్వాత ప్రతి user ని ఆ ఖర్చుతో చూపించు." Chen కి messages లేవు కాబట్టి join NULL ఇస్తుంది. `COALESCE(p.cost, 0)` అంటే "లేకపోతే 0 వాడు" అని.
+
+పొడవైన queries ని పేరు పెట్టిన చిన్న steps గా రాయండి, ఒక్కో step ని విడిగా run చేసి చూసుకుంటూ వెళ్లండి. Python లో చిన్న functions రాసే అలవాటు లాంటిదే ఇది.
+
 ---
 
 ## 3. Using SQL Safely from Python {#3-using-sql-safely-from-python}
@@ -178,6 +251,32 @@ with db:    # commits at the end, or rolls everything back if an error occurs
     db.execute("UPDATE users SET plan = 'trial' WHERE id = 2")
 ```
 
+### What the database actually receives {#what-the-database-actually-receives}
+
+ఈ attack ని ఒకసారి కళ్లతో చూస్తే అర్థమవుతుంది. Dangerous version లో, మీరు type చేసిన పేరు command లో భాగం అయిపోతుంది:
+
+```text
+typed:     x' OR '1'='1
+becomes:   SELECT * FROM users WHERE name = 'x' OR '1'='1'
+```
+
+`'1'='1'` ఎప్పుడూ నిజమే, అందుకే ప్రతి row వచ్చేస్తుంది. Safe version లో command, value విడివిడిగా వెళ్తాయి. `x' OR '1'='1` అనే పేరున్న మనిషి కోసం database వెతుకుతుంది, ఎవరూ దొరకరు.
+
+Placeholders **values** కి మాత్రమే పనిచేస్తాయి. Table పేర్లు, column పేర్లు అలా పంపలేం. ఏ వరుసలో చూపించాలో user ఎంచుకోవచ్చు అంటే, మీరు రాసిన list నుంచే ఆ పేరు తీసుకోండి:
+
+```python
+def list_users(sort_by):
+    allowed = {"name": "name", "plan": "plan"}
+    column = allowed.get(sort_by, "name")
+    return db.execute(f"SELECT name, plan FROM users ORDER BY {column}, name").fetchall()
+
+print(list_users("plan; DROP TABLE users"))   # [('Asha', 'pro'), ('Ben', 'trial'), ('Chen', 'pro')]
+```
+
+Attack text మన list లో లేదు, అందుకే దాన్ని పట్టించుకోకుండా మామూలు వరుస వాడింది. f-string వాడినా ఇది safe, ఎందుకంటే user type చేసింది ఏదీ query దాకా వెళ్లదు.
+
+ఇక్కడ Ben కి `trial` కనిపిస్తోంది, పైన transaction తన పని చేసింది కాబట్టి. `UPDATE` fail అయ్యుంటే, కొత్త message కూడా మాయమయ్యేది, Ben ఇంకా `free` లోనే ఉండేవాడు.
+
 ---
 
 ## 4. Indexes: Queries ని Fast చేయడం {#4-indexes-making-queries-fast}
@@ -195,6 +294,36 @@ CREATE INDEX idx_messages_user ON messages (user_id);
 - **Database ఏం చేస్తుందో దాన్నే అడగండి.** PostgreSQL లో slow query ముందు `EXPLAIN ANALYZE` పెట్టండి. పెద్ద table మీద "Seq Scan" కనిపిస్తే, ప్రతి row చదువుతోందని అర్థం.
 
 ఇలాంటిదే ఇంకో trap **N+1 query problem**: 100 users కోసం ఒక query, తర్వాత ఒక్కో user messages కోసం ఇంకో 100 queries. కిరాణా కొట్టుకి ఒక్కో వస్తువు కోసం ఒక్కోసారి వెళ్లినట్టు. ఒక్క join తో ఒకే trip లో అయిపోతుంది.
+
+### How does an index save so much time? {#how-does-an-index-save-so-much-time}
+
+పది లక్షల పేర్లున్న phone book లో ఒక పేరు వెతకడం ఊహించుకోండి. మొదటి page నుంచి చదవరు. మధ్యలో తెరిచి, దాటిపోయాం అనుకుంటే మిగతా సగంలో మళ్లీ మధ్యలో చూస్తారు. ప్రతిసారీ మిగిలినదాంట్లో సగం పోతుంది. అందుకే పది లక్షల పేర్లకి దాదాపు **20 సార్లు** చూస్తే చాలు. వరుసలో లేకపోతే పది లక్షల దాకా చూడాల్సి రావచ్చు.
+
+Database మనసు మార్చుకోవడం మీరే చూడొచ్చు:
+
+```python
+plan = "EXPLAIN QUERY PLAN SELECT * FROM messages WHERE user_id = 1"
+print(db.execute(plan).fetchall()[0][3])    # SCAN messages
+db.execute("CREATE INDEX idx_messages_user ON messages (user_id)")
+print(db.execute(plan).fetchall()[0][3])    # SEARCH messages USING INDEX idx_messages_user (user_id=?)
+```
+
+"SCAN" అంటే మొత్తం చదవడం. "SEARCH ... USING INDEX" అంటే నేరుగా సరైన చోటికి వెళ్లడం.
+
+**Index లో రెండు columns ఉంటే వరుస ముఖ్యం.** `(user_id, created_at)` index ముందు user, తర్వాత date వరుసలో ఉంటుంది. ఇంటిపేరు, తర్వాత పేరు వరుసలో ఉన్న phone book లాగా. "Asha చివరి 20 messages" కి ఇది బ్రహ్మాండంగా పనిచేస్తుంది. "మంగళవారం messages అన్నీ" కి పనికిరాదు. Phone book తో Ben అనే పేరున్న అందరినీ వెతకలేనట్టే.
+
+కొన్నిసార్లు index ని వాడదు కూడా. `WHERE LOWER(email) = 'asha@example.com'` కి `email` మీద ఉన్న మామూలు index పనికిరాదు, ఎందుకంటే index లో అసలు text ఉంది. Email ని చిన్న అక్షరాల్లోనే దాచండి, లేదా `LOWER(email)` మీద index పెట్టండి.
+
+### What N+1 looks like {#what-n1-looks-like}
+
+Python లో ఇది తప్పులాగే కనిపించదు, అందుకే అందరూ చేస్తారు:
+
+```python
+for user_id, name in db.execute("SELECT id, name FROM users").fetchall():
+    count = db.execute("SELECT COUNT(*) FROM messages WHERE user_id = ?", (user_id,)).fetchone()[0]
+```
+
+3 users ఉంటే 4 చిన్న queries. 10,000 users ఉండి, network మీద ఒక్కో trip కి 2 ms అయితే, 20 సెకన్లు ఊరికే ఆగాలి. Section 2 లో చూసిన `LEFT JOIN` ఒక్క trip లో అదే result ఇస్తుంది.
 
 ---
 
@@ -231,6 +360,27 @@ LIMIT 5;
 
 ఒకే query లో ఒక గట్టి rule (`department = 'HR'`), అర్థాన్ని బట్టి search రెండూ ఉన్నాయి. (`%(question_embedding)s` అనేది ఖాళీ స్థలం. Section 3 లో చూసినట్టు, అందులో value ని Python safe గా నింపుతుంది.) విడిగా vector database ఎప్పుడు అవసరమో Week 7 లో చూద్దాం.
 
+### Choosing for a real app {#choosing-for-a-real-app}
+
+Support chatbot కి ఒక్కో అవసరం చూస్తూ ఎంచుకుందాం:
+
+1. **Users, tickets, conversations.** ఆకారం స్పష్టంగా ఉంది, డబ్బు విషయం కూడా ఉంది: PostgreSQL.
+2. **200,000 help-article chunks లో అర్థం బట్టి వెతకడం.** pgvector ఉన్న PostgreSQL హాయిగా చేస్తుంది. ఒకే database, ఒకే backup, ఒకే permissions.
+3. **"ఈ user నిమిషానికి 20 messages పంపొచ్చు."** ప్రతి సెకను మారుతూ, నిమిషం తర్వాత మర్చిపోయినా పర్వాలేని లెక్క: Redis.
+4. **"రెండేళ్ల ఖర్చు దేశాల వారీగా చూపించు."** ఇప్పుడు చిన్నది, PostgreSQL చాలు. వందల కోట్ల rows అయితే analytical database కి copy చేయండి, అప్పుడు reports వల్ల app నెమ్మదించదు.
+
+అంటే మొదటి రోజు ఒక్క database, కొన్నాళ్లకి cache, మిగతావి నిజంగా అవసరం వచ్చినప్పుడు. ప్రతి కొత్త database కి backup, monitoring, upgrades కావాలి, మిగతావాటితో సరిపోతూ ఉండాలి. కష్టమైనది చివరిదే. PostgreSQL లో document తీసేసి, విడిగా ఉన్న vector store లో మర్చిపోతే, మీ bot ఇప్పుడు లేని page నుంచి జవాబులు చెప్తూనే ఉంటుంది.
+
+### Making vector search fast {#making-vector-search-fast}
+
+పైన query ప్రశ్నని **ప్రతి** HR chunk తో పోలుస్తుంది. ఖచ్చితంగా ఉంటుంది, కొన్ని పదివేల rows దాకా బాగానే ఉంటుంది. అంతకంటే ఎక్కువైతే vector index పెట్టండి:
+
+```sql
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
+```
+
+**HNSW** ప్రతి vector ని దాని పొరుగువాటితో కలుపుతుంది, స్నేహితుల network లాగా. అందరినీ చూడకుండా జవాబు వైపు గెంతుకుంటూ వెళ్తుంది. చాలా fast, కానీ **దాదాపు సరైనది** మాత్రమే: అప్పుడప్పుడు నిజమైన top ఐదులో ఒకటి మిస్ అవుతుంది. అది ఎలా కొలవాలో Week 7 లో చూద్దాం.
+
 ---
 
 ## 6. Logging LLM Calls {#6-logging-llm-calls}
@@ -265,6 +415,33 @@ ORDER BY cost DESC;
 
 పూర్తి prompt, జవాబు దాచేటప్పుడు జాగ్రత్త. వాటిలో చాలాసార్లు personal data ఉంటుంది. దీనికి ప్రత్యేకమైన tools, PII ని ఎలా చూసుకోవాలో Week 10 లో ఉంది.
 
+### The questions this table answers {#the-questions-this-table-answers}
+
+మొదటి షాకిచ్చే bill వచ్చిన తర్వాత కాదు, మొదటి వారంలోనే ఈ table కట్టండి. ఎందుకంటే:
+
+| ఎవరైనా అడిగితే… | మీరు చూసేది |
+|---|---|
+| "Bill రెట్టింపు ఎందుకైంది?" | `feature`, `model` బట్టి రోజువారీ ఖర్చు |
+| "కొత్త prompt మెరుగ్గా ఉందా?" | `prompt_version` బట్టి thumbs-up శాతం |
+| "App ఎందుకు slow గా ఉంది?" | `latency_ms` 95th percentile, slow calls లో `output_tokens` ఎక్కువగా ఉన్నాయా |
+| "ఇంతగా ఎవరు వాడుతున్నారు?" | User కి ఎన్ని calls (`user_id` column కలపండి) |
+
+రెండో ప్రశ్నకి query:
+
+```sql
+SELECT prompt_version,
+       COUNT(*)                                             AS calls,
+       COUNT(thumbs_up)                                     AS with_feedback,
+       ROUND(100.0 * AVG(CASE WHEN thumbs_up THEN 1 WHEN NOT thumbs_up THEN 0 END), 1) AS percent_up
+FROM llm_calls
+WHERE feature = 'support_chat'
+GROUP BY prompt_version;
+```
+
+`COUNT(*)` అన్ని rows లెక్కిస్తుంది. `COUNT(thumbs_up)` feedback ఇచ్చిన rows మాత్రమే, ఎందుకంటే NULLs ని వదిలేస్తుంది. రెండూ చూపించండి. 9,000 calls లో 12 మంది ఇచ్చిన "92% thumbs up" రుజువు కాదు. ఎందుకో **Math & Machine Learning Foundations** page లో చూద్దాం.
+
+రెండు మంచి అలవాట్లు: user కి జవాబు ఇచ్చిన **తర్వాత** log రాయండి, insert slow అయినా జవాబు slow అవ్వదు. ఈ rows ఎన్నాళ్లు ఉంచాలో మొదటి రోజే నిర్ణయించండి. ఉదాహరణకి 90 రోజులు పూర్తి వివరాలు, తర్వాత రోజువారీ మొత్తాలు మాత్రమే.
+
 ---
 
 ## 7. Text-to-SQL: LLM తో Queries రాయించడం {#7-text-to-sql-letting-an-llm-write-queries}
@@ -288,6 +465,28 @@ question ──► LLM (given the table schema) ──► SQL ──► checks �
 | **SQL ని user కి చూపించండి** | తప్పులు కంటికి కనిపిస్తాయి |
 
 Text `SELECT` తో మొదలైందా అని చూసి ఊరుకోకండి. దాన్ని తప్పించుకోవడం చాలా సులువు. Rules ని **database permissions** తోనే పెట్టండి.
+
+### An example, including how it goes wrong {#an-example-including-how-it-goes-wrong}
+
+ఎవరో అడిగారు: "మనకి ఎంతమంది active customers ఉన్నారు?" Model ఇలా రాసింది:
+
+```sql
+SELECT COUNT(*) FROM users;
+```
+
+Run అయింది, నమ్మేలా ఉన్న number కూడా ఇచ్చింది: 48,210. కానీ తప్పు. ఈ company లో "active" అంటే "గత 30 రోజుల్లో message పంపినవాళ్లు". పైగా table లో తీసేసిన 9,000 test accounts కూడా ఉన్నాయి. Model తెలివితక్కువది కాదు. దానికి ఎవరూ చెప్పలేదు, అంతే.
+
+Text-to-SQL లో అన్నిటికంటే కష్టం ఇదే: **తప్పు query మామూలుగా fail అవ్వదు.** నమ్మకంగా ఒక number ఇస్తుంది. అందుకే model కి ఏం చెప్తున్నామో అక్కడే ఎక్కువ శ్రమ పెట్టండి:
+
+- **వ్యాపార పదాల చిన్న dictionary:** "Active customer: గత 30 రోజుల్లో కనీసం ఒక message, `is_test = false`."
+- 200 raw tables బదులు `active_customers` లాంటి శుభ్రమైన పేర్లున్న **ready views**. ఎంత తక్కువ tables చూపిస్తే అంత తక్కువ తికమక.
+- జనం నిజంగా అడిగే ప్రశ్నలు, వాటి సరైన queries **జతలుగా** ఇవ్వండి.
+
+### Testing it {#testing-it}
+
+నిజమైన 50 ప్రశ్నలు రాయండి. Data బాగా తెలిసిన మనిషి ఒక్కోదానికి సరైన query రాయాలి. తర్వాత రెండు queries run చేసి **results** పోల్చండి, text కాదు, ఎందుకంటే ఒకే query ని సరిగ్గా చాలా రకాలుగా రాయొచ్చు. Model SQL error ఇస్తే, ఆ error message ని ఒకసారి తిరిగి పంపి మళ్లీ ప్రయత్నించనివ్వండి. Column పేరు spelling తప్పు లాంటి చిన్నవి చాలావరకు ఇలా సరిపోతాయి.
+
+చివరగా, జవాబుతో పాటు అర్థం కూడా చూపించండి: "1,204 active customers (గత 30 రోజుల్లో message పంపినవాళ్లు, test accounts కాకుండా)". రాసి ఉంటే, తప్పు అంచనాని మనిషి ఒక్క సెకనులో పట్టేస్తాడు.
 
 ---
 

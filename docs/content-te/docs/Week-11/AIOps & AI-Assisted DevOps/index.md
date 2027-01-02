@@ -48,6 +48,23 @@ changes ┘    is odd      alerts    evidence        and a fix   decides
 
 **ముందు మంచి data.** Tracing లేకపోవడం, services పేర్లు ఒక్కోచోట ఒక్కోలా ఉండటం, ఓనర్ ఎవరో తెలియకపోవడం, వీటిని AIOps సరిచేయలేదు. మనుషులకే అర్థం కాని data AI కి కూడా అర్థం కాదు. Week 1 observability page తో మొదలుపెట్టండి.
 
+### The same incident, twice {#the-same-incident-twice}
+
+రాత్రి 2:03. ఒక shop checkout fail అవుతోంది.
+
+| సమయం | సాయం లేకుండా | మంచి assistant తో |
+|---|---|---|
+| 2:03 | Ravi phone కి 41 alerts | ఒక్క message: "Checkout fail అవుతోంది. 41 సంబంధిత alerts" |
+| 2:10 | Laptop తెరిచి సరైన dashboard వెతకడం | Summary చదవడం: 1:58 కి payments release, కొత్త error, రెండిటికీ links |
+| 2:16 | ఇంకా dashboards చూస్తూనే | రుజువులు చూసి, ఒప్పుకుని, "approve rollback" నొక్కడం |
+| 2:20 | Logs లో error దొరికింది | Checkout మళ్లీ పనిచేస్తోంది |
+| 2:35 | ఎవరు release చేశారని chat లో అడగడం | నిద్ర |
+| 2:50 | Rollback | ఇంకా నిద్రలోనే |
+
+Assistant **చేయనిది** చూడండి. తనంతట తాను ఏదీ సరిచేయలేదు, Ravi కి దొరకనిది ఏదీ కనిపెట్టలేదు. విసుగొచ్చే అరగంట పోగుచేసే పని చేసి, నిర్ణయం మనిషికి వదిలేసింది.
+
+Manager కి దీని విలువ చెప్పాల్సింది కూడా ఇలాగే. "AI మన systems నడుపుతుంది" కాదు. "50 బదులు 20 నిమిషాల్లోపే సరిచేస్తాం, మన engineers నిద్రపోతారు" అని.
+
 ---
 
 ## 2. Anomaly Detection {#2-anomaly-detection}
@@ -75,6 +92,21 @@ print(is_anomaly(latency_ms, 180))   # True
 **రోజువారీ patterns ముఖ్యం.** సోమవారం ఉదయం 9 కి రద్దీ, ఆదివారం రాత్రి 3 కి ఖాళీ. చివరి పది నిమిషాలతో మాత్రమే కాదు, **ముందు వారాల్లో అదే గంటతో** పోల్చండి.
 
 **ప్రతి anomaly కి ఎవరినీ నిద్రలేపకండి.** మామూలుగా లేకపోవడం, హానికరం రెండూ ఒకటి కాదు. SLOs, error budgets (Week 1) లాంటి, users కి నిజంగా తెలిసేవాటికే page చేయండి. Anomalies ని విచారణలో **ఆధారాలుగా** వాడండి.
+
+### How the formula thinks {#how-the-formula-thinks}
+
+పైన example ని చేతితో చేద్దాం. వరుసలో పెట్టిన latencies: 117, 118, 119, 120, 121, 122, 123, 124, 125, 900.
+
+- **Median** 121.5, సరిగ్గా మధ్యలో. ఆ వింత 900 దాన్ని అసలు కదపలేదు. **Average** అయితే 199, ఎప్పుడూ రాని number.
+- మధ్య నుంచి మామూలు దూరం: దాదాపు 2.5 ms. 1.4826 తో గుణిస్తే spread 3.7.
+- 126 మధ్య కంటే 4.5 ఎక్కువ, అంటే 1.2 spreads. మామూలే.
+- 180 మధ్య కంటే 58.5 ఎక్కువ, అంటే దాదాపు 16 spreads. చాలా వింత.
+
+Threshold 4 అనేది తిప్పుకునే knob లాంటిది. 3 పెడితే నిజమైన problems ఎక్కువ తెలుస్తాయి, అబద్ధాలు కూడా ఎక్కువ వస్తాయి. పోయిన నెలని మళ్లీ నడిపి ఎంచుకోండి: ఎన్ని alerts వచ్చేవి, వాటిలో ఎన్ని నిజంగా ముఖ్యం?
+
+### When the whole level changes {#when-the-whole-level-changes}
+
+మంచి marketing campaign తర్వాత traffic రెట్టింపు అయ్యి అక్కడే ఉండిపోయింది. History అలవాటు పడేదాకా formula "anomaly" అని అరుస్తూనే ఉంటుంది. అది తప్పు కాదు, ప్రపంచం నిజంగానే మారింది. అందుకే releases, campaigns, సెలవులు లాంటి ముందే తెలిసిన events ని అదే chart మీద చూపించండి. Formula కి తెలియనిది మనిషికి ఒక్క సెకనులో అర్థమవుతుంది.
 
 ---
 
@@ -121,6 +153,21 @@ for incident in group_alerts(alerts, depends_on):
 
 Alertmanager లోని `group_by`, inhibition rules దీని సింపుల్ version చేస్తాయి, ముందు అవి వాడండి. అలాగే **ఎవరూ పట్టించుకోని alerts ని delete చేయండి**. ఏ AI కంటే అది మేలు.
 
+### A clean-up week for alerts {#a-clean-up-week-for-alerts}
+
+ఏ tool కొనే ముందైనా, పోయిన నెల alerts అన్నీ తీసి ఒక్కోదానికి label పెట్టండి:
+
+| Label | అర్థం | ఏం చేయాలి |
+|---|---|---|
+| **Acted** | ఎవరో ఒకరు ఏదో చేయాల్సి వచ్చింది | ఉంచండి |
+| **Informed** | తెలిస్తే మంచిదే, చేయాల్సింది ఏమీ లేదు | Dashboard కి, లేదా రోజువారీ summary కి మార్చండి |
+| **Fixed itself** | నిమిషాల్లో అదే పోయింది | ఇంకొంచెం ఆగనివ్వండి, ఉదాహరణకి "10 నిమిషాల తర్వాతే" |
+| **Ignored** | అది తప్పని అందరికీ తెలుసు | ఈరోజే delete చేయండి |
+
+ఇది చేసిన teams చాలాసార్లు షాక్ అవుతాయి: 600 alerts లో మనిషి అవసరమైనవి బహుశా 40. మిగతా 560 నిజంగా నష్టం చేశాయి, ఎందుకంటే జనం వాటిని పక్కకి తోసేయడం అలవాటు చేసుకుంటారు, ముఖ్యమైనదాన్ని కూడా. దీన్నే **alert fatigue** అంటారు.
+
+మంచి alert తన text లోనే మూడు ప్రశ్నలకి జవాబు చెప్పాలి: **users కి** ఏం పాడైంది, ఎంత దారుణం, మొదట ఏం ప్రయత్నించాలి? "CPU above 80% on node-7" దేనికీ జవాబు చెప్పదు. "12% of checkouts are failing (normally 0.1%). Runbook: [link]" మూడిటికీ చెప్తుంది.
+
 ---
 
 ## 4. Finding the Cause With an LLM {#4-finding-the-cause-with-an-llm}
@@ -166,6 +213,35 @@ k8sgpt analyze --explain --anonymize    # add an explanation, masking names befo
 
 నిజమైన cluster నుంచి బయటి provider కి ఏదైనా పంపే ముందు, ఏ data దాస్తున్నారో చూసుకోండి.
 
+### What should a tool return? {#what-should-a-tool-return}
+
+సాయపడే assistant కి, పనికిరాని assistant కి తేడా చాలాసార్లు దాని tools ఇచ్చేదాని **size** లో ఉంటుంది. "Errors చూపించు" అనేదానికి రెండు జవాబులు:
+
+- 50,000 raw log lines. Context లో పట్టవు. కోస్తే, ముఖ్యమైన line కోసేసినదాంట్లోనే ఉండొచ్చు.
+- మామూలు code తయారుచేసిన చిన్న summary:
+
+```python
+from collections import Counter
+import re
+
+def top_errors(lines: list[str], limit: int = 3) -> list[tuple[str, int]]:
+    """Group errors that differ only in their numbers and IDs."""
+    shapes = [re.sub(r"\d+", "#", line) for line in lines if "ERROR" in line]
+    return Counter(shapes).most_common(limit)
+
+logs = [
+    "ERROR order 4512: column currency_code does not exist",
+    "ERROR order 4513: column currency_code does not exist",
+    "INFO health check ok",
+    "ERROR timeout after 3000 ms",
+    "ERROR order 4520: column currency_code does not exist",
+]
+print(top_errors(logs))
+# [('ERROR order #: column currency_code does not exist', 3), ('ERROR timeout after # ms', 1)]
+```
+
+అంకెల్ని `#` గా మార్చడమే మొత్తం కిటుకు. మూడు వేరే lines నిజానికి **ఒకే** problem అని తేలింది. 50,000 lines చాలాసార్లు పదికి తగ్గుతాయి. అప్పుడు model కైనా, అలసిపోయిన మనిషికైనా ఏం జరుగుతోందో కనిపిస్తుంది.
+
 ---
 
 ## 5. Automatic Fixes, Safely {#5-automatic-fixes-safely}
@@ -197,6 +273,19 @@ print(decide("drop_table", [], 0.6))                   # needs approval
 ```
 
 ఇవి కూడా తప్పనిసరి: **ఆపే switch**, ప్రతి పనికీ రికార్డు, పనిచేసేంత కనీస permissions. Logs లో attackers రాసిన text ఉండొచ్చు, కాబట్టి వాటిని నమ్మలేని input గా చూడండి (Week 12).
+
+### When is an action safe enough for level 3? {#when-is-an-action-safe-enough-for-level-3}
+
+నాలుగు ప్రశ్నలు అడగండి. నాలుగిటికీ "అవును" రావాలి:
+
+1. **వెనక్కి తీసుకోవచ్చా?** Pod restart: అవును. Disk delete: కాదు.
+2. **తప్పైతే నష్టం చిన్నదేనా?** పదిలో ఒక Pod: అవును. పదీ ఒకేసారి: కాదు.
+3. **Problem మనకి బాగా తెలుసా?** ఒక మనిషి సరిగ్గా ఇదే fix కనీసం పదిసార్లు చేశారు, పనిచేసింది.
+4. **సాయపడకపోతే గమనిస్తామా?** Bot ఐదు నిమిషాల తర్వాత error rate చూసి, ఏం మారకపోతే మనిషిని పిలుస్తుంది.
+
+"జవాబివ్వని ఒక Pod ని restart చేయడం" నాలుగూ pass. పై హద్దు ఉంటే "traffic పెరిగితే scale up" కూడా pass. Release database ని కూడా మార్చి ఉంటే "చివరి release rollback" మామూలుగా మొదటి ప్రశ్నలోనే fail. అందుకే అది level 2 లోనే, మనిషి ముందు చూస్తారు.
+
+ఒకసారికి **ఒక్క action ని** తర్వాతి level కి మార్చండి. దాన్ని తిరిగి వెనక్కి ఎవరు మార్చొచ్చో రాసుకోండి. Bot గుండ్రంగా restart చేస్తూ ఉన్న రోజు, ఎవరి బాధ్యతో చర్చించుకునే రోజు కాదు.
 
 ---
 
@@ -239,6 +328,25 @@ AI writes ──► pull request ──► format, validate, security scan ─�
 ```
 
 Code మాత్రమే కాదు, plan చదవండి. ముఖ్యంగా **`destroy`**, **`must be replaced`** వెతకండి. Database ని replace చేయడం అంటే దాని data పోవడం కావొచ్చు.
+
+### Reading a plan: the line that matters {#reading-a-plan-the-line-that-matters}
+
+"ఒకేలా ఉండాలి" అని assistant ఒక database పేరు మార్చింది. Code review లో ఏం కాదనిపిస్తుంది, ఒక్క పదమే. Plan నిజం చెప్తుంది:
+
+```text
+  # aws_db_instance.orders must be replaced
+-/+ resource "aws_db_instance" "orders" {
+      ~ identifier = "orders" -> "acme-orders"   # forces replacement
+    }
+
+Plan: 1 to add, 0 to change, 1 to destroy.
+```
+
+`-/+` అంటే: పాతదాన్ని destroy చేసి, కొత్త **ఖాళీ**దాన్ని తయారుచేయి. చివరి line లో "destroy" అనే పదం అందరినీ ఆపాలి. చాలా teams CI లో దీనికోసం check పెడతాయి, destroy అయ్యేవి సున్నా కాకపోతే ఇంకో మనిషి కూడా చూడాలి. Databases కి Terraform code లో `prevent_destroy` ఇంకో తాళం.
+
+### How to ask for infrastructure code {#how-to-ask-for-infrastructure-code}
+
+"Write Terraform for an S3 bucket" అంటే internet లో ఉండే సగటుది ఇస్తుంది. కొత్త colleague కి చెప్పేది చెప్పండి: **దేనికోసం**, ఏ module **మళ్లీ వాడాలి**, ఏం **చేయకూడదు**, ఎలా **check** చేస్తారు. ఉదాహరణకి: "A bucket for model files. Use `modules/bucket`. Only the role `model-api` may read it. No public access. Run `terraform validate`, and show me the plan." ఐదు sentences, మూడు రౌండ్ల సవరణల్ని ఆదా చేస్తాయి.
 
 ---
 
@@ -310,6 +418,17 @@ Month 1   Clean up alerts. Add deploy events to dashboards. AI explains failed b
 Month 2   AI gathers evidence during incidents, read-only. Replay 30 old incidents.
 Month 3   One or two approved actions, such as rolling back. Review the results together.
 ```
+
+### Does it really help? A small, honest calculation {#does-it-really-help-a-small-honest-calculation}
+
+Assistant రాకముందు 20 incidents, ఒక్కోటి సగటున 50 నిమిషాలు. తర్వాత 20 incidents, 32 నిమిషాలు. అంటే నెలకి 6 గంటలు తక్కువ downtime. అద్భుతంగా ఉంది, ఇప్పుడు ఇబ్బంది పెట్టే ప్రశ్నలు అడగండి:
+
+- **అవే రకం incidents ఆ?** ఒకేలాంటివాటిని పోల్చండి. తేలికైన problems ఉన్న ప్రశాంతమైన నెల కూడా విజయం లాగే కనిపిస్తుంది.
+- **Average ఏదైనా దాస్తోందా?** పంతొమ్మిది చిన్నవి, ఒకటి ఎనిమిది గంటలది కలిస్తే average వింతగా ఉంటుంది. Median కూడా చూడండి.
+- **ఖర్చు ఎంత?** Model calls, కట్టడానికి పట్టిన సమయం, తప్పు సూచనలు వెంట తిరిగి పోయిన నిమిషాలు.
+- **లేకపోతే engineers కి లోటు తెలుస్తుందా?** వారం ఆపేసి వాళ్లని అడగండి. అన్నిటికంటే నిజాయితీ పరీక్ష అదే.
+
+Assistant ఇచ్చిన **తప్పు** సూచనల list కూడా పెట్టండి, ఒక్కోదానికీ కారణంతో. మామూలుగా కొన్ని కారణాలే ఎక్కువవాటికి: deployment events లేకపోవడం, పాతబడిన runbook, ఒకే పేరున్న రెండు services. ఒక్కోటి వచ్చే వారానికి స్పష్టమైన పని. దాన్ని సరిచేస్తే AI కి ఎంత లాభమో మీ మనుషులకి కూడా అంతే.
 
 ---
 

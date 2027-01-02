@@ -36,6 +36,23 @@ print(Counter(notes).most_common(3))
 
 Now you know what to fix first **and** what to measure. A general "helpfulness score of 4.1" would never have told you that dates are the real problem.
 
+### An afternoon of reading, described
+
+A team has a support bot with a 4.1 out of 5 rating. Everyone agrees that "quality should improve", and nobody knows what to do. So two people read 80 conversations in one afternoon and write one sentence for each bad one:
+
+| Category | Count | Example note |
+|---|---|---|
+| Wrong date or deadline | 11 | "Said the return ends 3 April, it was 3 March" |
+| Didn't ask for the order number | 6 | "Answered in general instead of looking it up" |
+| Too long | 4 | "Nine sentences for a yes" |
+| Invented a rule | 2 | "We have no 'loyalty refund'" |
+
+By four o'clock, they know more than the 4.1 told them in six months. Dates are almost half of the problem, and the reason is simple: nobody tells the model **today's date**. One line in the prompt fixes it.
+
+Note the last row too. Only two cases, but inventing rules can end up in court. So look at **how bad** a category is, not only at how often it happens.
+
+Do this reading yourself, at least the first time. If you hand it to a tool or to another model immediately, you'll get tidy categories and miss the surprise.
+
 ---
 
 ## 2. Building a Golden Dataset
@@ -63,6 +80,24 @@ A good mix:
 **Synthetic data** (test cases written by an LLM) helps when you have few real examples. Ask for variety on purpose: different user types, moods, languages, and typos. Then have a person review them, because made-up questions tend to be too clean and polite.
 
 **Protect your test set.** Never copy test cases into the prompt as examples, or the score means nothing. That's overfitting (Week 2). Keep some cases hidden, and use them only for a final check.
+
+### Writing one good test case
+
+A test case needs an input and a way to tell good from bad. The second half is harder. Compare:
+
+| | How we judge it |
+|---|---|
+| ❌ | "The answer should be helpful and correct." |
+| ❌ | The answer must be exactly: "Gift cards are non-refundable." |
+| ✅ | It must say that gift cards can't be refunded. It must not promise an exception. |
+
+The first is too vague: two people would disagree. The second is too strict: "Sorry, we can't refund gift cards" is a perfect answer, and it would fail. The third describes **what matters**, and leaves the wording free.
+
+A good check of your own test: give it to a colleague together with five answers. If you don't agree on all five, the case needs work, not the model.
+
+### Keep the set balanced
+
+If 70 of your 100 cases are about refunds, then a change that improves refunds and ruins shipping will look like progress. Use the tags to count your cases by topic now and then, and compare with what real users ask.
 
 ---
 
@@ -179,6 +214,24 @@ print(judge_quality(human, ["pass"] * 10))
 
 If the judge misses bad answers, improve its instructions and check again.
 
+### Improving a judge, round by round
+
+A judge almost never works the first time. Here's a typical path, always measured against the same 60 answers labelled by a person:
+
+| Round | Change | Good answers passed | Bad answers caught |
+|---|---|---|---|
+| 1 | "Is this answer good?" | 97% | 35% |
+| 2 | Ask only about claims missing from the sources | 92% | 70% |
+| 3 | Add two examples of subtle failures | 90% | 88% |
+
+In round 1 the judge was simply **too nice**, which is the usual starting point. What helped wasn't a bigger model. It was a narrower question, and examples of the exact mistakes that it kept missing.
+
+Where do those examples come from? Read the cases where the judge and the person disagree. About a third of the time, you'll find that the **person** was wrong or that the rule was unclear. So you improve your own rules as well.
+
+### When not to use a judge
+
+If a rule can be written in code, don't ask a model. "Is the answer under 100 words?", "Does it contain a link?", and "Is the date right?" are jobs for three lines of Python: free, instant, and the same every time. Save the judge for questions where a person would have to **read and think**.
+
 ---
 
 ## 5. Evaluating RAG
@@ -254,6 +307,28 @@ Use a **sandbox** with fake data that's reset before every run, so tests are saf
 
 They don't know your tools, rules, or customers, and popular ones may have slipped into the models' training data. So use them to choose what to try, and your own tasks to decide.
 
+### One run tells you very little
+
+Say you test two agents, five times per task. Which one would you rather release?
+
+```python
+def report(name: str, runs: dict[str, list[int]]) -> None:
+    attempts = [r for task in runs.values() for r in task]
+    always = sum(all(task) for task in runs.values())
+    print(f"{name}: {sum(attempts) / len(attempts):.0%} of attempts, {always} of {len(runs)} tasks always work")
+
+report("Agent A", {"refund": [1, 1, 1, 1, 0], "cancel": [1, 0, 1, 1, 1], "track": [1, 1, 0, 1, 1]})
+report("Agent B", {"refund": [1, 1, 1, 1, 1], "cancel": [1, 1, 1, 1, 1], "track": [0, 1, 0, 1, 0]})
+# Agent A: 80% of attempts, 0 of 3 tasks always work
+# Agent B: 80% of attempts, 2 of 3 tasks always work
+```
+
+Both score 80%. But agent B is completely reliable on two tasks, and you know precisely which one to fix, or to hand over to a person for now. Agent A can surprise you anywhere. So report both numbers: how often it works, and how many tasks **always** work.
+
+### Finding the first wrong step
+
+When a run fails, don't judge the last step. Walk through the trajectory and mark the **first** decision you'd have made differently. An agent that refunds the wrong order in step 7 usually picked the wrong customer in step 2. Count those first mistakes across 30 failed runs, and you have your to-do list, just like in section 1.
+
 ---
 
 ## 7. Is the Difference Real?
@@ -274,6 +349,26 @@ print(sum(a), sum(b), fixed, broken)   # 84 88 8 4
 Version B fixed 8 cases and **broke 4**. Read those 4 before deciding. A result of 8 to 4 could easily happen by chance, so collect more cases or run it several times before celebrating. (The formal version of this check is called **McNemar's test**.)
 
 Always look at cost and speed too. Two points of quality may not be worth triple the price.
+
+### How likely is 8 to 4 by pure luck?
+
+Imagine the two versions are equally good. Then each of the 12 changed cases is like a coin toss: fixed or broken. How often do 12 tosses give a split of 8 to 4, or something even more uneven?
+
+```python
+from math import comb
+
+def chance_by_luck(fixed: int, broken: int) -> float:
+    n, low = fixed + broken, min(fixed, broken)
+    one_side = sum(comb(n, k) for k in range(low + 1)) / 2 ** n
+    return round(min(1.0, 2 * one_side), 3)
+
+print(chance_by_luck(8, 4))      # 0.388
+print(chance_by_luck(16, 4))     # 0.012
+```
+
+With 8 to 4, equally good versions would give a result like this about **39%** of the time. That's no evidence at all. With 16 to 4, it's about 1%, so something real is going on. Many teams draw the line at 5%.
+
+This also tells you how many cases you need. To notice a **small** improvement you need a lot of them, often several hundred. To notice a large one, 50 are enough. So at the beginning, hunt for big improvements. They're easier to find, and easier to prove.
 
 ---
 
@@ -311,6 +406,22 @@ Require **100%** on safety-critical cases, and a sensible minimum on the rest. A
 | **Weakness** | Can't cover surprises | Users already saw the mistake |
 
 Every new failure found online becomes a new offline test. That's the loop from the top of this page.
+
+### Your first week with evals
+
+You don't need a platform, or a budget. This is enough to start:
+
+| Day | What you do | What you have afterwards |
+|---|---|---|
+| **Monday** | Read 50 conversations, and note the failures | A ranked list of problems |
+| **Tuesday** | Turn 20 of them into test cases, in one JSONL file | A golden dataset |
+| **Wednesday** | Write code checks for everything that can be checked by code | A score in one command |
+| **Thursday** | Add one judge for the most important fuzzy quality, and check it against your own labels | A judge you can trust |
+| **Friday** | Run it on every pull request | A safety net |
+
+Next week, fix the biggest problem on Monday's list and watch the number move. That moment usually convinces the whole team.
+
+Expect the score to be **low** at first. That's good news: a test set on which you score 99% has nothing left to teach you. When that happens, add harder cases.
 
 ---
 

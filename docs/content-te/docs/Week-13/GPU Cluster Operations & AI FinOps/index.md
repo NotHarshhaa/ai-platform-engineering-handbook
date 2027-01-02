@@ -45,6 +45,30 @@ GPUs ఎలా పనిచేస్తాయి, వాటి మీద models 
 
 సాదా "GPU utilization" గురించి ఒక హెచ్చరిక: **ఏదో ఒకటి** నడుస్తోందని మాత్రమే అది చెప్తుంది. తన శక్తిలో కొంచెమే వాడుతూ కూడా GPU 100% చూపించొచ్చు. LLM serving కి **ఒక్కో GPU కి second కి ఎన్ని tokens** అనేది చాలా మంచి కొలత.
 
+### Turning percentages into money {#turning-percentages-into-money}
+
+Percentages వింటే ఏం కాదనిపిస్తుంది, అందుకే డబ్బులోకి మార్చండి. గంటకి $2.50 ఉన్న 32 GPUs అనుకుందాం:
+
+```python
+gpus, price, hours = 32, 2.50, 730
+bill = gpus * price * hours
+for name, share in [("allocated", 0.90), ("busy", 0.60), ("productive", 0.35)]:
+    print(f"{name:10} {share:.0%}   ${bill * share:,.0f} of ${bill:,.0f} a month")
+# allocated  90%   $52,560 of $58,400 a month
+# busy       60%   $35,040 of $58,400 a month
+# productive 35%   $20,440 of $58,400 a month
+```
+
+అంటే నెలకి $38,000 కి పనికొచ్చేది ఏమీ రావట్లేదు. ఒక్కో ఖాళీకి **వేరే** కారణం, వేరే పరిష్కారం:
+
+| ఖాళీ | మామూలు కారణం | పరిష్కారం |
+|---|---|---|
+| Allocate అవ్వలేదు (10%) | పని లేదు, లేదా మిగిలిన చోటులో jobs పట్టట్లేదు | తక్కువ nodes, లేదా బాగా సర్దడం |
+| Allocate అయింది, busy కాదు (30 points) | మర్చిపోయిన notebooks, data కోసం ఆగిన jobs | తనంతట తానే shutdown, వేగంగా data loading |
+| Busy, కానీ ఉపయోగం లేదు (25 points) | చిన్న batches, పదే పదే fail అయ్యే runs | Batching, checkpoints |
+
+100% కోసం ప్రయత్నించకండి. పూర్తిగా నిండిన cluster కి పొడవైన queue ఉంటుంది, అత్యవసరమైన job కి చోటు ఉండదు. చాలా teams కి 70 నుంచి 85% allocated హాయిగా ఉంటుంది.
+
 ---
 
 ## 2. Sharing One GPU {#2-sharing-one-gpu}
@@ -60,6 +84,16 @@ GPUs ఎలా పనిచేస్తాయి, వాటి మీద models 
 MIG apartment లాంటిది: విడివిడి flats, మధ్యలో నిజమైన గోడలు. Time-slicing అందరూ పంచుకునే బల్ల లాంటిది: చవక, కానీ వేరేవాళ్లు చెత్త వదిలి వెళ్లొచ్చు. MIG కొన్ని data-centre GPUs లో మాత్రమే ఉంటుంది.
 
 Hardware ని ముక్కలు చేసే ముందు, **ఒకే** server నుంచి కొన్ని models serve చేయొచ్చేమో చూడండి. ఉదా. vLLM ఒక base model ని, దానితో చాలా చిన్న LoRA adapters ని (Week 14) load చేయగలదు.
+
+### Choosing, for three real cases {#choosing-for-three-real-cases}
+
+**ఎనిమిది మంది data scientists, ఒక్కొక్కరికి notebook.** Type చేస్తారు, ఆలోచిస్తారు, గంటకి రెండు నిమిషాలు బరువైనది run చేస్తారు. ఎనిమిది పూర్తి GPUs అయితే రోజంతా నిద్రపోతాయి. రెండు GPUs మీద **time-slicing** చాలు: ఎవరైనా memory నింపేస్తే colleague కి error వస్తుంది, టీ దగ్గర మాట్లాడుకుని సరిచేసుకుంటారు.
+
+**వేరే వేరే customers కోసం production లో మూడు చిన్న models.** ఒకటి ఇంకోదాన్ని ఎప్పుడూ ఇబ్బంది పెట్టకూడదు. గోడలు కావాలి: **MIG**, ఒక్కోదానికి ఒక ముక్క. ఒక model పిచ్చిగా చేసినా మిగతా రెండిటికీ తెలియదు.
+
+**ఒకే model కి, ఇరవై మంది customers కోసం fine-tune చేసిన ఇరవై versions.** Hardware ని పంచకండి. **Model** ని పంచండి: base ఒక్కసారి load చేసి, ఇరవై చిన్న LoRA adapters కలపండి. 16 GB model ఇరవై copies కి 320 GB కావాలి. ఒక base + adapters ఒకే card లో పడతాయి.
+
+మూడిటి వెనక ప్రశ్న ఒక్కటే: **ఒకటి తేడాగా ప్రవర్తిస్తే ఏమవుతుంది?** "Office లో చిన్న మాట" అయితే హాయిగా పంచుకోండి. "Customer ఫోన్ చేస్తారు" అయితే గోడలు కావాలి.
 
 ---
 
@@ -135,6 +169,31 @@ Teams వాడని quota ని ఒకరి నుంచి ఒకరు **�
 
 **GPUs అడగడానికి కొత్త దారి:** Kubernetes **Dynamic Resource Allocation (DRA)** తో, GPUs లెక్కపెట్టడం మాత్రమే కాకుండా, Pod తనకి కావాల్సిన device ని వివరించొచ్చు, "కనీసం 40 GB ఉన్న GPU" లాంటిది. కొత్త versions లో ఇది stable, కానీ మీ GPU driver, tools దీన్ని support చేస్తాయా అని చూసుకోండి.
 
+### Why half-started jobs are so harmful {#why-half-started-jobs-are-so-harmful}
+
+8 GPUs ఖాళీగా ఉన్న cluster, ఒక్కోదానికి 8 కావాల్సిన రెండు jobs ఊహించుకోండి:
+
+```text
+Without a queue                          With Kueue
+job A gets 4 GPUs, waits for 4 more      job A gets all 8 and runs
+job B gets 4 GPUs, waits for 4 more      job B waits, holding nothing
+→ both wait forever, 8 GPUs idle         → A finishes, then B runs
+```
+
+ఎడమవైపు ఉన్నదాన్ని **deadlock** అంటారు. ఇద్దరూ ఒక్కో chopstick పట్టుకుని, మర్యాదగా ఇంకొకరి కోసం ఆగుతున్నారు. Dashboard లో cluster 100% allocated అని కనిపిస్తుంది, వారాంతం అంతా ఏమీ జరగదు.
+
+### "Why is my job still waiting?" {#why-is-my-job-still-waiting}
+
+ప్రతి వారం ఇది అడుగుతారు, ఒక్క నిమిషంలో జవాబు చెప్పడం నేర్చుకోండి:
+
+```bash
+kubectl get workloads -n research                       # is it admitted, or still waiting?
+kubectl describe workload <name> -n research            # the reason is in the conditions
+kubectl get clusterqueue research -o yaml               # how much of the quota is used?
+```
+
+మామూలు కారణాలు: team తన వాటా వాడేసింది, job అడిగింది quota **ఎప్పటికీ** ఇవ్వలేనిది (16 లో 17 GPUs అంటే ఎప్పటికీ ఆగాల్సిందే), లేదా queue పేరున్న label లేదు, అందుకే ఆ job సంగతే Kueue కి తెలియదు.
+
 ---
 
 ## 4. Adding & Removing GPU Nodes {#4-adding--removing-gpu-nodes}
@@ -201,6 +260,32 @@ print("spot:     ", spot_cost(10, 1.60, interruptions=3, checkpoint_every_h=0.5,
 
 Spot కి rules: machine **బయట** ఉన్న storage లో save చేయండి, అక్కడి నుంచి కొనసాగడం నిజంగా పనిచేస్తోందా అని **test చేయండి**, కొన్ని రకాల machines ఒప్పుకోండి, live service కి ఉన్న ఒకే ఒక్క copy కి ఎప్పుడూ వాడకండి.
 
+### How often should you save? {#how-often-should-you-save}
+
+దాచడానికి కూడా సమయం పడుతుంది, అందుకే సమతూకం కావాలి. ఒక checkpoint రాయడానికి training 1 నిమిషం ఆగుతుంది, spot machine దాదాపు 5 గంటలకోసారి మాయమవుతుంది అనుకుందాం:
+
+```python
+def wasted_minutes_per_hour(every_min: float, save_min: float = 1.0, hours_between_losses: float = 5.0) -> float:
+    saving = 60 / every_min * save_min
+    repeating = (every_min / 2) / hours_between_losses
+    return round(saving + repeating, 1)
+
+for every in (5, 25, 60, 240):
+    print(f"every {every:3} min: {wasted_minutes_per_hour(every)} minutes wasted per hour")
+# every   5 min: 12.5 minutes wasted per hour
+# every  25 min: 4.9 minutes wasted per hour
+# every  60 min: 7.0 minutes wasted per hour
+# every 240 min: 24.2 minutes wasted per hour
+```
+
+మరీ తరచుగా అయితే దాచడం తప్ప ఏమీ చేయరు. మరీ అరుదుగా అయితే గంటల పని మళ్లీ చేస్తారు. ఇక్కడ మంచి చోటు దాదాపు 25 నిమిషాలకోసారి. మీ సొంత numbers పెట్టి చూడండి.
+
+### What belongs in a checkpoint? {#what-belongs-in-a-checkpoint}
+
+Model weights మాత్రమే కాదు. ఏమీ జరగనట్టు కొనసాగాలంటే optimizer state, learning rate schedule, step number, data లో ఎక్కడిదాకా వచ్చామో కూడా కావాలి. ఒక్కటి లేకపోయినా training "కొనసాగుతుంది", కానీ loss ఒక్కసారిగా పెరుగుతుంది, ఎందుకో ఎవరికీ తెలియదు.
+
+మామూలు మంగళవారం test చేయండి: కావాలనే job ని ఆపేసి, మళ్లీ మొదలుపెట్టి, loss curves పోల్చండి. ఎప్పుడూ restore చేసి చూడని checkpoint, ఎవరూ check చేయని fire extinguisher లాంటిది.
+
 ---
 
 ## 6. Keeping the Cluster Healthy {#6-keeping-the-cluster-healthy}
@@ -224,6 +309,19 @@ kubectl drain gpu-node-7 --ignore-daemonsets --delete-emptydir-data    # move th
 **Upgrades.** Drivers, CUDA, frameworks ఒకదానితో ఒకటి సరిపోవాలి. **ఒక్క node** upgrade చేసి, చిన్న test job నడిపి, తర్వాత చిన్న గుంపులుగా ముందుకెళ్లండి. Cluster మొత్తాన్నీ ఒకేసారి ఎప్పుడూ upgrade చేయకండి.
 
 పెద్ద jobs ముందు **చిన్న health test**, ఉదా. కాసేపు GPU-to-GPU communication test. Training లో ఆరు గంటలు గడిచాక పాడైన node కనుక్కోవడం కంటే ఇది చాలా చవక. దూర ప్రయాణం ముందు tyres లో గాలి చూసుకున్నట్టు.
+
+### A morning with a slow job {#a-morning-with-a-slow-job}
+
+8 machines మీద training ఒక్కసారిగా 40% నెమ్మదైంది. ఏదీ crash అవ్వలేదు. కారణం ఇలా వెతకండి:
+
+1. **అన్ని machines నెమ్మదా, ఒక్కటేనా?** ఈ రకం training లో workers అందరూ అన్నిటికంటే slow ఉన్నదాని కోసం ఆగుతారు. అందుకే **ఒక్కో worker** step సమయం పోల్చండి. ఏడిటికి 0.8 s, ఒకదానికి 1.3 s. దొరికింది.
+2. **దానిలో తేడా ఏంటి?** gpu-node-7 లో `nvidia-smi` చూస్తే 88 °C, clock speed తగ్గిపోయింది. మిగతా nodes 65 °C.
+3. **చేయండి:** checkpoint దాచి, node ని `cordon` చేసి, బాగున్న node మీద job మళ్లీ మొదలుపెట్టండి.
+4. **తర్వాత బాగుచేయండి:** fan పాడైంది. Node తిరిగి వచ్చే ముందు చిన్న test pass అవ్వాలి.
+
+కొన్ని dollars fan ఒకటి 64 GPUs ని నెమ్మది చేసింది. గంటకి $2.50 చొప్పున, ఎవరూ చూడని **ప్రతి గంటా** దాదాపు $64 వృథా. అందుకే "ఒక worker మిగతావాటి కంటే చాలా slow" అనే alert మొదటి రోజే తన ఖర్చు రాబడుతుంది.
+
+ఒక్కో node కి చిన్న list పెట్టండి: తేదీ, problem, ఏం చేశారు. కొన్ని machines కి అదృష్టం ఉండదు. నెలలో మూడో entry వస్తే vendor కి తిరిగి పంపమని అర్థం.
 
 ---
 
@@ -261,6 +359,20 @@ for busy in (1.0, 0.6, 0.1):
 ```
 
 అదే GPU, అదే model, **పది రెట్ల** ధర. "Self-hosting చవకా?" అనేదానికి నిజాయితీ జవాబు అదే: busy గా ఉంచితేనే. Engineers సమయం కూడా కలపండి.
+
+### From a big number to a useful one {#from-a-big-number-to-a-useful-one}
+
+నెల bill $32,000 నుంచి $40,000 అయింది. చెడ్డదా? సరిగ్గా చూద్దాం:
+
+| | పోయిన నెల | ఈ నెల |
+|---|---|---|
+| మొత్తం ఖర్చు | $32,000 | $40,000 |
+| పరిష్కరించిన tickets | 800,000 | 1,330,000 |
+| **ఒక ticket కి ఖర్చు** | **$0.040** | **$0.030** |
+
+Bill 25% పెరిగింది, కానీ ఒక ticket కి ఖర్చు 25% **తగ్గింది**. చివరి line లేకపోతే "ఖర్చు problem" గురించి ఎవరినో సంజాయిషీ అడిగేవారు.
+
+మంచి unit ఎలా ఎంచుకోవాలి? **వ్యాపారం** ఇప్పటికే లెక్కపెట్టేది అయ్యుండాలి: పరిష్కరించిన ticket, process చేసిన document, active user. Engineers కి "tokens" మంచి unit ఏ, కానీ అక్కర్లేని token కి ఏ customer కూడా ఇష్టంగా డబ్బు కట్టరు. **సరిగ్గా అయినవే** లెక్కపెట్టండి. అన్ని ప్రయత్నాలూ లెక్కపెడితే, ticket కి ఐదుసార్లు ప్రయత్నించే bot అద్భుతంగా చవకగా కనిపిస్తుంది.
 
 ---
 

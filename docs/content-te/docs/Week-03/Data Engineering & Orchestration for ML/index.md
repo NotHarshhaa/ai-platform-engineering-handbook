@@ -53,6 +53,21 @@ Data lakes లో tables ని మామూలుగా **Parquet** files గ�
 - **Safe schema మార్పులు:** మొత్తం మళ్లీ రాయకుండానే column కలపొచ్చు, పేరు మార్చొచ్చు.
 - **Time travel:** ఒక తేదీన table **ఎలా ఉందో** అలాగే చదవొచ్చు. ML లో దీని అర్థం, పాత model ఏ data తో train అయిందో సరిగ్గా అదే తిరిగి తెచ్చుకోవచ్చు (పాత versions ఉంచినంతకాలం).
 
+### Why columns beat rows for analysis {#why-columns-beat-rows-for-analysis}
+
+200 columns, 100 GB ఉన్న payments table తీసుకుందాం. మీకు **ఒక్క** column average కావాలి.
+
+- **Row by row (CSV):** ప్రతి row లో amount దాకా వెళ్లాలంటే చుట్టూ ఉన్నవన్నీ చదవాలి: మొత్తం 100 GB.
+- **Column by column (Parquet):** amounts అన్నీ పక్కపక్కనే ఉంటాయి. ఆ ఒక్క ముక్క, దాదాపు 0.5 GB చదివి మిగతాది వదిలేయండి.
+
+ఒకేలాంటి values పక్కపక్కనే ఉంటే బాగా compress అవుతాయి కూడా. "IN, IN, IN, US, US" ని "3 × IN, 2 × US" గా దాచొచ్చు. అందుకే అదే CSV కంటే Parquet files చాలాసార్లు ఎన్నో రెట్లు చిన్నగా ఉంటాయి.
+
+App database దీనికి ఉల్టా చేస్తుంది, దానికి మంచి కారణం ఉంది. ఒక order తెరిస్తే దాని **అన్ని** columns ఒకేసారి కావాలి. అంటే: shop నడపడానికి rows, దాన్ని అర్థం చేసుకోవడానికి columns.
+
+### Split files by day {#split-files-by-day}
+
+Lakes లో files ని మామూలుగా `payments/day=2026-03-15/` లాంటి folders లో పెడతారు. దీన్ని **partitioning** అంటారు. ఒక రోజు కావాలంటే మూడేళ్ల files బదులు ఒక్క folder తెరిస్తే చాలు. మీరు ఎక్కువగా filter చేసే column ఎంచుకోండి, అది దాదాపు ఎప్పుడూ date ఏ. మరీ చిన్నగా విడగొట్టకండి: customer కి ఒక folder పెడితే లక్షల చిన్న files వస్తాయి, చదవడం కంటే తెరవడానికే ఎక్కువ సమయం పడుతుంది.
+
 ---
 
 ## 2. Bronze, Silver, Gold {#2-bronze-silver-gold}
@@ -68,6 +83,20 @@ Data lakes లో tables ని మామూలుగా **Parquet** files గ�
 బియ్యం లాగా: పొలం నుంచి వచ్చిన వడ్లు (bronze), శుభ్రం చేసిన బియ్యం (silver), వండిన అన్నం (gold).
 
 Raw data ఎందుకు ఉంచాలి? ఎప్పుడో ఒకరోజు మీ cleaning code లో bug దొరుకుతుంది. Bronze ఉంటే code సరిచేసి మళ్లీ నడిపితే చాలు. లేకపోతే అసలు data ఎప్పటికీ పోయినట్టే.
+
+### One payment's journey {#one-payments-journey}
+
+ఒక్క payment ని మూడు layers లోంచి అనుసరిద్దాం:
+
+| Layer | మీకు కనిపించేది |
+|---|---|
+| **Bronze** | `{"id":"p-91","amt":"1,250.00","ctry":"in","ts":"15/03/2026 23:58"}`, అదే line **రెండుసార్లు**, ఎందుకంటే phone మళ్లీ పంపింది |
+| **Silver** | ఒకే row: `payment_id=p-91, amount=1250.00, country=IN, paid_at=2026-03-15 18:28 UTC` |
+| **Gold** | **Customer** కి ఒక row: `payments_90d=14, average_amount_90d=310.50` |
+
+Silver step లో ఎంత జరిగిందో చూడండి: text number అయింది, country code standard రూపంలోకి వచ్చింది, local time UTC అయింది, duplicate పోయింది. Payments వాడే ప్రతి team కి సరిగ్గా ఈ పనే కావాలి. Silver layer లేకపోతే ఐదు teams ఐదు రకాలుగా చేసి, తర్వాత ఎవరి revenue number సరైనదో వాదించుకుంటాయి.
+
+Gold వేరు. అది **ఒక్క పని కోసం** తయారుచేసింది. ఒకే silver table నుంచి చాలా gold tables రావడం మామూలే, మంచిదే.
 
 ---
 
@@ -91,6 +120,30 @@ changes: announce breaking changes 14 days ahead
 దీన్ని **data ఇచ్చేవాళ్ల** CI లోనే automatic గా check చేయండి. అప్పుడు పాడుచేసే మార్పు ఎవరికీ చేరకముందే ఆగిపోతుంది. Data ని check చేసే Great Expectations లాంటి tools తర్వాత page లో ఉన్నాయి.
 
 **Lineage** అంటే ఏది దేని నుంచి వచ్చిందో చెప్పే map: ఈ model ఆ feature వాడింది, అది ఆ tables నుంచి వచ్చింది. ఒక table తప్పని తెలిస్తే, ఏ models కి దెబ్బ తగిలిందో lineage చెప్తుంది. **OpenLineage** దీనికి ఎక్కువగా వాడే open standard.
+
+### The change that broke nothing, and everything {#the-change-that-broke-nothing-and-everything}
+
+Payments team `amount` ని dollars నుంచి cents కి మార్చింది. అర్థం ఉన్న మార్పే, వాళ్ల tests అన్నీ pass. ఆ రాత్రి మీ pipeline ఒక్క error లేకుండా నడిచింది. Column పేరు అదే, ఇంకా number ఏ. కానీ ఇప్పుడు fraud model కి $12 coffee, $1,200 లాగా కనిపిస్తోంది. పొద్దునకి వేల మంది మంచి customers ని block చేసేసింది.
+
+ఏదీ **crash అవ్వలేదు**. Code problems కి, data problems కి తేడా ఇదే. అందుకే పైన contract లో రకం మాత్రమే కాదు, **unit** కూడా రాశాం.
+
+Check కి కొన్ని lines చాలు. ఇది ఈరోజుని మామూలు రోజులతో పోలుస్తుంది:
+
+```python
+def check_amounts(amounts: list[float], usual_average: float) -> list[str]:
+    problems = []
+    average = sum(amounts) / len(amounts)
+    if min(amounts) < 0:
+        problems.append("negative amounts")
+    if not 0.5 < average / usual_average < 2:
+        problems.append(f"average is {average / usual_average:.0f}x the usual value")
+    return problems
+
+print(check_amounts([1200, 4500, 3100], usual_average=29))
+# ['average is 101x the usual value']
+```
+
+మామూలు కంటే దాదాపు 100 రెట్లు అంటే "dollars cents అయ్యాయి" అనడానికి గుర్తు. Pipeline అక్కడే ఆపి, నిన్నటి features ఉంచుకుని, మనిషిని పిలవండి. తప్పు features కంటే కొంచెం పాత features ఎంతో మేలు.
 
 ---
 
@@ -153,6 +206,23 @@ where payment_id is not null
 
 `source()`, `ref()` తో ఏ table దేని మీద ఆధారపడుతుందో dbt కి తెలుస్తుంది. మీ SQL కి కూడా మామూలు code లాగే version control, tests, documentation వస్తాయి.
 
+### Seeing skew with numbers {#seeing-skew-with-numbers}
+
+10 కోట్ల rows, 10 machines అనుకుందాం. సమానంగా పంచితే ఒక్కోదానికి కోటి rows, 5 నిమిషాల్లో అయిపోతుంది. కానీ ఒక పెద్ద customer, marketplace లాంటిది, 4 కోట్ల rows కలిగి ఉంది. `groupBy("customer_id")` ఒక customer rows అన్నిటినీ **ఒకే** machine కి పంపుతుంది.
+
+తొమ్మిది machines దాదాపు 4 నిమిషాల్లో అయిపోతాయి. పదోదానికి 20 లేదా ఎక్కువ కావాలి. పది machines కి డబ్బు కడుతున్నారు, తొమ్మిది టీ తాగుతున్నాయి. Machines పెంచినా లాభం లేదు: ఆ slow దాని దగ్గర 4 కోట్ల rows అలాగే ఉంటాయి.
+
+ఎలా కనిపెట్టాలి? Spark web page లో ఒక stage లో ఒక్క task మిగతావాటి కంటే చాలాసేపు నడుస్తుంది. పనికొచ్చేవి:
+
+- **ముందే filter చేసి తగ్గించండి**, కదలాల్సిన data ఏ తగ్గుతుంది.
+- **Data కదిలే ముందు ఒక్కో machine తన భాగం కలుపుకోనివ్వండి.** Counts, sums కి Spark తనే చేస్తుంది. "అన్నీ ఒక list లో పెట్టు" అంటే చేయలేదు.
+- **ఆ పెద్ద customer ని విడిగా**, చిన్న job గా చేయండి.
+- **Adaptive query execution on లో ఉంచండి.** కొత్త Spark లో అదే default, బాగా skew ఉన్న joins ని తనే విడగొడుతుంది.
+
+### Do you need a cluster at all? {#do-you-need-a-cluster-at-all}
+
+ఎంచుకునే ముందు లెక్కేయండి. 5 కోట్ల rows × 10 columns × 8 bytes = **4 GB**. Laptop లో పడుతుంది. Memory కంటే పెద్ద data ఉన్నా DuckDB disk వాడి పనిచేయగలదు. Cluster అంటే మొదలవ్వడానికి సమయం, ఖర్చు, fail అవ్వడానికి కొత్త దారులు. నిజంగా అవసరం ఉంటేనే తీసుకోండి.
+
 ---
 
 ## 5. Streaming {#5-streaming}
@@ -188,6 +258,28 @@ payment app ──► [ topic: payments ] ──► fraud features ──► onl
 
 Streaming కట్టడం, test చేయడం, బాగుచేయడం అన్నీ కష్టం. Batch తో మొదలుపెట్టండి. నిజంగా fresh గా ఉండాల్సిన features ని మాత్రమే streaming కి మార్చండి.
 
+### Why events arrive twice {#why-events-arrive-twice}
+
+ఒక్కో workers group ఎంతదాకా చదివిందో Kafka గుర్తుంచుకుంటుంది. ఆ స్థానాన్ని **offset** అంటారు. Worker రెండు పనులు చేస్తుంది: event ని process చేయడం, తర్వాత కొత్త offset చెప్పడం. ఈ రెండిటి **మధ్యలో** current పోయింది అనుకోండి. Worker తిరిగి వచ్చాక, Kafka కి పాత offset మాత్రమే తెలుసు, అదే event మళ్లీ ఇస్తుంది. దీన్ని **at-least-once** delivery అంటారు.
+
+దీనికి మందు, రెండోసారి వచ్చినా ఏం కాకుండా చేయడం. ప్రతి event కి ID ఇచ్చి, అయిపోయినవి గుర్తుంచుకోండి:
+
+```python
+seen, total = set(), 0
+for event in [{"id": "p1", "amount": 50}, {"id": "p2", "amount": 20}, {"id": "p1", "amount": 50}]:
+    if event["id"] in seen:
+        continue                     # already counted
+    seen.add(event["id"])
+    total += event["amount"]
+print(total)                         # 70, not 120
+```
+
+నిజంగా `seen` ఒక database లో ఉంటుంది, మామూలుగా `UNIQUE` column గా. అప్పుడు restart అయినా పోదు.
+
+### When does an hour end? {#when-does-an-hour-end}
+
+"10:00 నుంచి 11:00 మధ్య payments" లెక్కపెట్టడం తేలిక అనిపిస్తుంది. కానీ 11:00 కి కొన్ని ఇంకా దారిలో ఉన్నాయి, tunnel లో ఉన్న phones నుంచి. వెంటనే గంట మూసేస్తే అవి మిస్. ఎప్పటికీ ఆగితే జవాబే రాదు. అందుకే stream processors మనం చెప్పినంతసేపు, 5 నిమిషాలు అనుకుందాం, ఆగి 11:05 కి window మూసేస్తాయి. ఆ కదిలే గీతని **watermark** అంటారు. ఇంకా ఆలస్యంగా వచ్చినవి వదిలేస్తారు, లేదా సవరణలుగా తీసుకుంటారు. ఇది **వ్యాపార** నిర్ణయం: ఇంకా పూర్తి number కోసం ఎంతసేపు ఆగొచ్చు?
+
 ---
 
 ## 6. Orchestration {#6-orchestration}
@@ -205,6 +297,17 @@ Linux లో ఉండే సింపుల్ scheduler `cron` తో jobs న
 | **Argo Workflows** | Kubernetes మీద ఏ containers అయినా |
 
 చాలామంది వాడే జోడీ: Airflow రోజూ **data** pipeline నడిపి, తర్వాత **training** కోసం ML pipeline ని మొదలుపెడుతుంది.
+
+### One bad night, with and without an orchestrator {#one-bad-night-with-and-without-an-orchestrator}
+
+మూడు cron jobs: 01:00 కి extract, 02:00 కి features, 03:00 కి train. నెలల తరబడి బాగానే ఉంది. ఒక రాత్రి extract slow అయ్యి 02:20 కి అయింది.
+
+- **Cron తో:** features job 02:00 కి టైమ్ కి మొదలై, సగం data చదివి, success అంది. చెత్త features మీద training కూడా success. మూడు green lights, ఒక పాడైన model. గురువారం customer చెప్తే తెలిసింది.
+- **Orchestrator తో:** features step గడియారం కోసం కాదు, extract **అయిపోవడం** కోసం ఆగుతుంది. అన్నీ 20 నిమిషాలు late, కానీ సరిగ్గా ఉన్నాయి. Extract fail అయితే మూడుసార్లు ప్రయత్నిస్తుంది, తర్వాత ఎవరికో message వెళ్తుంది, దాని తర్వాతవి ఏవీ నడవవు.
+
+తేడా ఒక్క మాటలో: cron కి **టైమ్** ఎంతో తెలుసు, orchestrator కి ఏం **జరిగిందో** తెలుసు.
+
+Orchestrator ని తేలిగ్గా ఉంచండి. బరువైన పని Spark, warehouse, లేదా Kubernetes job చేత చేయించాలి. Violin వాయించని conductor లాగా. Airflow worker లోపలే 50 GB నమిలితే, ఒక్క అత్యాశ task వల్ల company లోని మిగతా pipelines అన్నీ నెమ్మదిస్తాయి.
 
 ---
 
@@ -258,6 +361,31 @@ fraud_features()
 సమయానికే కాదు, **data రాగానే** కూడా pipeline మొదలుపెట్టొచ్చు. ఆ feature పేరు **Assets** (Airflow 2 లో "Datasets" అనేవాళ్లు).
 
 > ఈ example **Airflow 3** ది. పాత tutorials లో `airflow.decorators` నుంచి import చేస్తారు, అది Airflow 2 పద్ధతి.
+
+### Which day is this run about? {#which-day-is-this-run-about}
+
+ఈ ప్రశ్న నిజమైన bugs తెస్తుంది, మెల్లగా చూద్దాం. పైన pipeline March 16 న 02:00 కి మొదలవుతుంది. ఏ payments చూడాలి? March 16 వి కాదు: ఆ రోజుకి రెండు గంటలే అయింది. మీకు కావాల్సింది **నిన్న**, చివరి పూర్తి రోజు.
+
+Airflow 3 లో మనలాంటి మామూలు cron schedule, run **మొదలైన** రోజు date ఇస్తుంది. అంటే `ds` = `2026-03-16`. దానికి ముందు పూర్తి రోజు కోసం tasks లోపల ఒక రోజు వెనక్కి వెళ్లండి:
+
+```python
+import pendulum
+
+def day_to_process(ds: str) -> str:
+    """The last complete day before this run's date."""
+    return pendulum.parse(ds).subtract(days=1).to_date_string()
+
+print(day_to_process("2026-03-16"))    # 2026-03-15
+print(day_to_process("2026-03-01"))    # 2026-02-28
+```
+
+Paths కట్టేటప్పుడు `ds` బదులు `day_to_process(ds)` వాడండి. Result ఇప్పటికీ ఆ run date మీదే ఆధారపడుతుంది, అందుకే పాత రోజుని మళ్లీ run చేసినా సరిగ్గా వస్తుంది.
+
+Airflow 2 లో ఇదే schedule తనంతట తానే **నిన్నటి** date ఇచ్చేది. పాత pipelines ని version 3 కి మారుస్తుంటే ముందు ఇది చూడండి. ఏ error లేకుండా ఒక రోజు తేడా వచ్చేస్తుంది. (`CronDataIntervalTimetable` ఎంచుకుంటే Airflow 3 కూడా పాత పద్ధతిలో పనిచేస్తుంది.)
+
+### What a failure looks like {#what-a-failure-looks-like}
+
+మంగళవారం సగం rows లేవని `validate` fail అయింది అనుకుందాం. Airflow 5 నిమిషాలు ఆగి మళ్లీ ప్రయత్నిస్తుంది, మూడుసార్ల దాకా. చిన్న network problems దీనితో పోతాయి. అయినా fail అయితే task ఎర్రగా మారుతుంది, `build_features` "upstream failed" అయ్యి అసలు నడవదు. మీరు source సరిచేసి, fail అయిన task మీద **Clear** నొక్కితే, అక్కడి నుంచే కొనసాగుతుంది. Extract మళ్లీ చేయదు. ఒక్క పెద్ద step కంటే చాలా చిన్న steps మేలు అనేది ఇందుకే.
 
 ---
 
@@ -339,6 +467,22 @@ print(db.execute("""
 March 10 న ఆ customer కి complaints **0**. జాగ్రత్త లేని join **4** అంటుంది, అది భవిష్యత్తు నుంచి వచ్చిన సమాచారం.
 
 అందుకే features కి **history** కావాలి: పాత value మీద కొత్తది రాసేయకుండా, ఏ తేదీ నుంచి ఏ value నిజమో ఉంచండి. Feast లాంటి **feature store** (తర్వాత page) ఈ join మీ కోసం చేస్తుంది, production కి కూడా అవే features ఇస్తుంది.
+
+### How a team discovers this bug {#how-a-team-discovers-this-bug}
+
+మామూలుగా ఇలా జరుగుతుంది. Model offline లో 0.97 తెచ్చింది, అందరూ సంతోషం. Production లో బొమ్మా బొరుసా లాగా పనిచేస్తోంది. చివరికి ఎవరో **ఒక్క** customer ని చేతితో పోల్చారు: March 10 కి training table ఏం అంటోంది, ఆ రోజు live system నిజంగా ఏం చూసింది. రెండు rows కలవలేదు.
+
+ఆ పోలిక launch కి **ముందే** చేయండి. 20 random training rows తీసుకుని, ఒక్కోదాన్ని raw history నుంచి మళ్లీ కట్టండి. గంటసేపు విసుగు పని, కానీ ML లో అందరి ముందూ తలదించుకునే failure ని ఆపుతుంది.
+
+భవిష్యత్తు దాక్కునే మూడు చోట్లు:
+
+| ఎక్కడ | ఉదాహరణ |
+|---|---|
+| **మీదనే రాసేసే tables** | `customers.status` ఈరోజు status చూపిస్తుంది, పోయిన నెలది ఎప్పుడూ కాదు |
+| **అన్నిటి మీద మొత్తాలు** | "ఈ customer సగటు ఖర్చు", event *తర్వాత* చేసిన payments కూడా కలిపి |
+| **ఆలస్యంగా వచ్చిన data** | March 9 తేదీ complaint, March 12 న చేరింది. March 10 న దాని సంగతి ఎవరికీ తెలియదు |
+
+మూడోది అన్నిటికంటే మోసపూరితం. ప్రతి విషయానికీ **రెండు** dates దాచండి: ఎప్పుడు జరిగింది, **మీకు ఎప్పుడు తెలిసింది**. Training కి రెండోది వాడండి.
 
 ---
 

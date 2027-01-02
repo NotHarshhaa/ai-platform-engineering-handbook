@@ -69,6 +69,46 @@ You already use classes constantly, even if you didn't notice: `client = OpenAI(
 
 > **Don't overdo inheritance.** Deep chains (A → B → C → D) become hard to follow. Many experienced developers prefer **composition**: an object that *has* other objects (an `Agent` that has a `Memory` and a list of `Tool`s) rather than one that *is* a deeply inherited type.
 
+### What is `self`, really?
+
+`self` confuses nearly everyone at first. Here's the trick: these two lines do the same thing.
+
+```python
+support_bot.send_message("Hello")
+Agent.send_message(support_bot, "Hello")
+```
+
+The class holds **one** copy of the function `send_message`. When you call it through an object, Python passes that object in as the first argument, and by habit we call it `self`. So `self.history` means "the history of whichever agent this call is about".
+
+### Composition in practice
+
+The note above recommends objects that **have** other objects. Here's what that looks like:
+
+```python
+class Memory:
+    def __init__(self, limit: int = 3):
+        self.limit = limit
+        self.items: list[str] = []
+
+    def add(self, text: str) -> None:
+        self.items = (self.items + [text])[-self.limit:]   # keep only the newest
+
+class SupportAgent:
+    def __init__(self, memory: Memory):
+        self.memory = memory                               # "has a" memory
+
+    def send_message(self, text: str) -> int:
+        self.memory.add(text)
+        return len(self.memory.items)
+
+bot = SupportAgent(memory=Memory(limit=2))
+for text in ("Hi", "My order is late", "Order 48213"):
+    bot.send_message(text)
+print(bot.memory.items)    # ['My order is late', 'Order 48213']
+```
+
+Why is this better than inheriting? You can swap the parts. In production, you pass a memory that saves to a database. In a test, you pass a tiny fake one. `SupportAgent` doesn't change at all. This is the pattern behind most agent frameworks in Week 8.
+
 ---
 
 ## 2. Dataclasses
@@ -105,6 +145,42 @@ class ModelConfig:
 ```
 
 > **Dataclass or Pydantic?** A dataclass **doesn't check** types: `DocumentChunk(text=123, source=None)` is accepted without complaint. Use dataclasses for data **you** create inside your program. Use **Pydantic** (section 8) for data coming **from outside**: users, APIs, files, and LLM outputs.
+
+### Why `field(default_factory=dict)`?
+
+That strange-looking line avoids one of Python's most famous traps. Watch what happens with a plain function:
+
+```python
+def add_tag(tag, tags=[]):      # the same list is reused on every call!
+    tags.append(tag)
+    return tags
+
+print(add_tag("urgent"))        # ['urgent']
+print(add_tag("billing"))       # ['urgent', 'billing']   <- surprise
+```
+
+The default value is created **once**, when Python reads the function, and then shared by every call. In a dataclass, this would mean that all your document chunks share one `metadata` dictionary: change one, and you've changed them all. Python protects you here and refuses `metadata: dict = {}` with an error. `default_factory=dict` means "call `dict()` to make a fresh one each time".
+
+For ordinary functions, use `None` instead:
+
+```python
+def add_tag(tag, tags=None):
+    tags = [] if tags is None else tags
+    tags.append(tag)
+    return tags
+```
+
+### Changing a frozen object
+
+You can't edit a frozen dataclass, and that's the point: a config that changes halfway through a run is very hard to debug. To get a variation, make a changed copy:
+
+```python
+from dataclasses import replace
+
+base = ModelConfig("gpt-5-mini")
+creative = replace(base, temperature=1.0)
+print(base.temperature, creative.temperature)    # 0.7 1.0
+```
 
 ---
 
@@ -158,6 +234,36 @@ for batch in batched(read_lines("huge_dataset.jsonl"), 100):
 The most visible use in AI: **streaming responses**. When an LLM shows text word by word, the SDK gives you an iterator of chunks, and you loop over it as pieces arrive. You'll see this on the GenAI page and again in Week 6.
 
 > **One catch:** a generator can be used only **once**. After you loop through it, it's empty. If you need the values again, create a new generator or store them in a list.
+
+### Watching a generator pause
+
+The word "pauses" is easier to believe when you see it. `next()` asks a generator for one value:
+
+```python
+def countdown():
+    print("starting")
+    yield 2
+    print("back again")
+    yield 1
+    print("done")
+
+steps = countdown()      # nothing is printed yet!
+print(next(steps))       # starting, then 2
+print(next(steps))       # back again, then 1
+```
+
+Calling `countdown()` runs **none** of the code inside it. It only gives you a generator object. Each `next()` runs up to the following `yield`, hands over the value, and freezes there, with all its variables remembered. A `for` loop simply calls `next()` for you until there's nothing left.
+
+That explains a common surprise: an error inside a generator appears when you **loop** over it, not where you created it.
+
+### Which one should I use?
+
+| Situation | Use |
+|---|---|
+| A few thousand items, used several times | A list. Simple, and you can look inside it |
+| A huge file, or an endless stream | A generator |
+| You need the length, or item number 500 | A list |
+| You'll probably stop early ("find the first match") | A generator: it never does the rest of the work |
 
 ---
 
@@ -230,6 +336,34 @@ You'll mostly **use** decorators written by others:
 | `@tool` | Agent frameworks (Week 8) | Turns a function into a tool an LLM can call |
 | `@ray.remote` | Ray (Week 13) | Runs a function on a distributed cluster |
 
+### Following one call through a decorator
+
+Decorators feel like magic until you follow a single call. When Python reads this:
+
+```python
+@timed
+def summarize(text): ...
+```
+
+it does three things:
+
+1. It creates your original `summarize` function.
+2. It calls `timed(summarize)`, which builds and returns `wrapper`.
+3. It gives the name `summarize` to `wrapper`.
+
+From then on, when you call `summarize("...")`, you're really calling `wrapper`. It notes the time, calls your original function, notes the time again, prints the difference, and hands back the result. Your function never knows.
+
+Two lines cause most of the bugs in home-made decorators:
+
+- **Forgetting `return result`.** The function runs, but every caller gets `None`.
+- **Forgetting `@wraps(func)`.** Everything works, but every function now says its name is "wrapper". That ruins error messages, and it can break frameworks that read the name and docstring, such as agent tools.
+
+### What should you retry?
+
+The `retry` example catches only `ConnectionError`, and that's deliberate. Retrying helps when the problem is **temporary**: a network blip, a busy server, a rate limit. It doesn't help when your API key is wrong or the prompt is too long. The same request will fail the same way, three times as slowly.
+
+Waiting a fixed half second has a weakness too. If a thousand programs fail together, they all come back together and knock the server over again. So real code waits longer each time and adds a little randomness: about 1 second, then 2, then 4. That's called **exponential backoff with jitter**, and it returns in Week 6.
+
 ---
 
 ## 5. Context Managers
@@ -286,6 +420,39 @@ with tracer.start_as_current_span("llm-call"):     # OpenTelemetry (Week 1): tim
     answer = call_model(prompt)
 ```
 
+### What happens when something breaks inside
+
+Here's the order of events, with and without an error. Run it once and the whole idea becomes clear:
+
+```python
+@contextmanager
+def connection():
+    print("1. open")
+    try:
+        yield "db"
+    finally:
+        print("3. close")
+
+try:
+    with connection() as db:
+        print("2. using", db)
+        raise RuntimeError("query failed")
+except RuntimeError as e:
+    print("4. handled:", e)
+# 1. open
+# 2. using db
+# 3. close
+# 4. handled: query failed
+```
+
+"Close" is printed **before** the error reaches your `except`. The door is shut on the way out, even when you leave in a panic.
+
+If you forget the `try` / `finally` inside your own context manager, the cleanup is skipped exactly when you need it most. That's the mistake to look for in code reviews.
+
+### Why this matters more on a server
+
+A script that forgets to close a file gets away with it, because everything is cleaned up when the script ends. A server runs for weeks. If each request leaks one database connection, and the database allows 100, then request number 101 hangs, and your app is "mysteriously" down at 3 a.m. Resource leaks like this are easy to prevent with `with`, and miserable to find later.
+
 ---
 
 ## 6. Async Python (`asyncio`)
@@ -316,6 +483,23 @@ Important limits on what async helps with:
 | **CPU-bound**: training a model, heavy number crunching | ❌ No | The CPU is busy the whole time; use multiple processes or a GPU instead |
 
 Concurrency is not the same as parallelism: async runs on **one thread**, switching between tasks whenever one of them is waiting. That's exactly what network-heavy AI apps need.
+
+### What's going on behind the scenes
+
+There's a manager inside your program called the **event loop**. It keeps a list of tasks and does something very simple, forever:
+
+1. Pick a task that's ready, and run it.
+2. When that task says "I'm waiting for the network" (`await`), put it aside.
+3. Pick the next ready task.
+4. When the network answers, mark the waiting task as ready again.
+
+Nothing here is truly simultaneous. One pair of hands moves quickly between jobs, and that works because each job is mostly waiting. An LLM call might take 3 seconds, but your program works for only a few milliseconds of that: sending the request and reading the answer.
+
+This also explains the most painful async bug. If one task does heavy calculation for 5 seconds, or calls something slow that can't pause, the manager is stuck with it, and **every** user waits. In the restaurant, one customer has grabbed the waiter's arm and won't let go.
+
+### When you can skip async
+
+You don't have to use it everywhere. A script that makes one call, a notebook, or a nightly job that isn't in a hurry is easier to write and debug in plain Python. Async pays off when you have **many waits at the same time**: a web server with many users, or one program that needs 500 LLM answers today.
 
 ---
 
@@ -373,6 +557,48 @@ async def main():
 ```
 
 Web frameworks like FastAPI, most LLM SDKs (`AsyncOpenAI`, `AsyncAnthropic`), and agent frameworks all support async, so this pattern appears again on the GenAI page and throughout the rest of the course.
+
+### When one of fifty calls fails
+
+By default, `gather` raises the first error it sees, and you lose sight of the other 49 answers. For batch work, you usually want to keep the good ones:
+
+```python
+async def flaky(n: int) -> str:
+    await asyncio.sleep(0.01)
+    if n == 2:
+        raise ConnectionError("network blip")
+    return f"answer {n}"
+
+async def main():
+    results = await asyncio.gather(*(flaky(n) for n in range(4)), return_exceptions=True)
+    good = [r for r in results if not isinstance(r, Exception)]
+    failed = [i for i, r in enumerate(results) if isinstance(r, Exception)]
+    print(good, "| try again:", failed)
+
+asyncio.run(main())
+# ['answer 0', 'answer 1', 'answer 3'] | try again: [2]
+```
+
+With `return_exceptions=True`, errors come back as ordinary items in the list, in their original places. So you know exactly which questions to send again.
+
+### Always set a time limit
+
+Sometimes a call doesn't fail. It just never comes back. Without a limit, your user stares at a spinner forever:
+
+```python
+async def main():
+    try:
+        async with asyncio.timeout(0.05):
+            await asyncio.sleep(10)          # a call that hangs
+    except TimeoutError:
+        print("Sorry, that took too long. Please try again.")
+
+asyncio.run(main())
+```
+
+(`asyncio.timeout` needs Python 3.11 or newer. On older versions, use `asyncio.wait_for`.)
+
+A good rule for anything that crosses a network: give it a **time limit**, a **limited number of retries**, and a **plan B** for when both run out.
 
 ---
 
@@ -438,6 +664,41 @@ Why Pydantic matters so much for AI engineering:
 - **Agent frameworks** (Week 8) use Pydantic to define tool inputs.
 
 > **Version note:** this page uses **Pydantic v2** (`model_dump`, `model_validate_json`, `field_validator`). Older tutorials use v1 names like `.dict()`, `parse_raw()` and `@validator`; those are deprecated.
+
+### Pydantic as the guard at the door
+
+Here's the situation where you'll use it most. You ask an LLM for JSON, and it returns something **almost** right:
+
+```python
+replies = [
+    '{"title": "GPU node down", "priority": "high"}',
+    '{"title": "Login slow", "priority": "super urgent"}',
+    'Sure! Here is your ticket: {"title": "..."}',
+]
+for reply in replies:
+    try:
+        print("ok:", Ticket.model_validate_json(reply))
+    except ValidationError as e:
+        print("rejected:", e.errors()[0]["msg"])
+# ok: title='GPU node down' priority='high' tags=[]
+# rejected: Value error, priority must be low, medium or high
+# rejected: Invalid JSON: expected value at line 1 column 1
+```
+
+Without validation, "super urgent" would travel into your database and surface as a strange bug three systems later. With it, the problem is caught at the door, with a message that says what's wrong.
+
+That message has a second use. Send it **back to the model**: "Your answer was rejected: priority must be low, medium or high. Please correct it." Models are good at fixing a clear, specific mistake, so one retry often solves it. Limit it to two or three attempts, and then hand the case to a person.
+
+### How strict should you be?
+
+Pydantic converts sensible values, such as the text `"0.2"` into the number 0.2. That's handy for web forms. Two settings let you tighten things up when a silent conversion would be dangerous:
+
+| Setting | Effect |
+|---|---|
+| `Field(strict=True)` | No conversion: the text `"5"` is refused where a number is expected |
+| `model_config = ConfigDict(extra="forbid")` | Refuse fields you didn't ask for, such as a misspelled `temprature` |
+
+The second one catches a nasty kind of bug. By default, unknown fields are ignored, so a typo in a config file means your setting quietly does nothing.
 
 ---
 

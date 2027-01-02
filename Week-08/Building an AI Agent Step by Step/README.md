@@ -51,6 +51,31 @@ Three habits are already visible here:
 - **Error messages help the model.** "Ask the customer to check the number" tells it what to do next. "KeyError" doesn't.
 - **Running it twice does no harm.** Agents repeat themselves, so this matters.
 
+### Try the tools by hand first
+
+Before any AI is involved, call the functions yourself, with good **and** bad input:
+
+```python
+print(get_order("A17"))                       # {'status': 'delivered', 'total': 40}
+
+for order_id, amount in [("A71", 40), ("A17", 400), ("A17", -5)]:
+    try:
+        issue_refund(order_id, amount)
+    except ValueError as error:
+        print(order_id, amount, "->", error)
+# A71 40 -> No order A71. Ask the customer to check the number.
+# A17 400 -> The refund must be above 0 and no more than the order total.
+# A17 -5 -> The refund must be above 0 and no more than the order total.
+```
+
+It looks too simple to bother with. But when the agent misbehaves later, you'll know for sure that the tools aren't the problem, and that halves the search.
+
+### How big should one tool be?
+
+Think of the tool as a button on a machine. `issue_refund` is a good button: one clear job, a few inputs. `run_sql(query)` is a dangerous one, because it can do anything. `set_order_field(order, field, value)` is confusing: the model has to know all your column names.
+
+Aim for tools that match what a **person in that job** would say: "look up the order", "give a refund", "send a message". If you'd need a paragraph to explain when to press the button, split it.
+
 ---
 
 ## 2. Describe the Tools to the Model
@@ -72,6 +97,21 @@ SCHEMAS = [
 ```
 
 Write a description the way you'd explain the task to a new colleague. When an agent picks the wrong tool, **improve the description first**. It's the cheapest fix there is.
+
+### A weak description, and a strong one
+
+Small differences in these sentences change the agent's behavior more than almost anything else:
+
+| | Description |
+|---|---|
+| ❌ | "Gets order." |
+| ✅ | "Get the status and total of one order by its ID, e.g. 'A17'. Use this when the customer mentions an order. If they haven't given an ID, ask for it. Don't guess." |
+
+The strong one answers four questions: **what** does it do, **when** should I use it, what does the input **look like**, and what if something is **missing**? Without the last sentence, many models happily invent an order number, because they want to be helpful.
+
+Use the types to help, too. If a value can only be one of three words, say so with an `enum`: `{"type": "string", "enum": ["damaged", "late", "wrong_item"]}`. Then you don't get "it arrived a bit broken" in your database.
+
+One warning about numbers of tools. With 5 tools, models choose well. With 50, they start to mix up similar ones, and all 50 descriptions are sent (and paid for) on every step. Give each agent only what its job needs.
 
 ---
 
@@ -123,6 +163,28 @@ That's a complete agent. Everything you read about on the first page this week i
 
 Never leave out `max_steps`. An agent without a limit can repeat the same call all night, and you pay for every one.
 
+### What's in `messages` at the end?
+
+The whole agent lives in that one list, so it's worth seeing it once. After a successful refund, it looks like this (shortened):
+
+```text
+1. system     You are a support agent for a small shop. Be brief.
+2. user       My order A17 arrived broken. I want my money back.
+3. assistant  (no text)  wants: get_order(order_id="A17")           id: call_1
+4. tool       {"status": "delivered", "total": 40}                  for: call_1
+5. assistant  (no text)  wants: issue_refund(order_id="A17", amount=40)   id: call_2
+6. tool       {"refunded": 40}                                      for: call_2
+7. assistant  I've refunded $40 for order A17.
+```
+
+Three things become clear when you look at it:
+
+- **The model never runs anything.** In line 3 it only writes a wish. Your code made it happen.
+- **The IDs connect question and answer.** If the model asks for two tools at once, the IDs say which result belongs to which wish. Lose one, and the API returns an error.
+- **The list grows.** In step 7, the model read all six lines above. That's why long tasks get slower and more expensive, as you saw in Week 6.
+
+When something goes wrong, print this list. Find the **first** strange line. Everything after it is usually just a result of that one.
+
 ---
 
 ## 4. Test It Without a Real Model
@@ -165,6 +227,34 @@ assert run_agent("Hello", stuck, max_steps=3).startswith("Stopped")
 
 These tests are free, take milliseconds, and give the same answer every time, so they can run on every commit. They check **your code**. Whether the real model makes good decisions is a different question, and that needs evals (Week 10).
 
+### More tests worth having
+
+Each strange thing you can imagine becomes three lines with the scripted model:
+
+```python
+REFUNDS.clear()
+
+greedy = scripted_model([
+    wants("issue_refund", order_id="A17", amount=4000),
+    {"role": "assistant", "content": "Sorry, I can't refund that much."},
+])
+run_agent("Refund me $4,000!", greedy)
+assert REFUNDS == {}                              # the rule in the code held
+
+confused = scripted_model([
+    wants("delete_everything"),
+    {"role": "assistant", "content": "Let me try another way."},
+])
+run_agent("Hello", confused)                      # an invented tool doesn't crash the program
+```
+
+```text
+step 1: issue_refund -> Error: The refund must be above 0 and no more than the order total.
+step 1: delete_everything -> Error: there is no tool called delete_everything.
+```
+
+Notice what the first test really proves. We **assumed** that the model was completely fooled, and no money left the shop anyway. That's a much stronger promise than "our prompt tells it not to".
+
 ---
 
 ## 5. Connect a Real Model
@@ -191,6 +281,24 @@ To change provider, you change only this function. The tools, the loop, and the 
 
 Now play with it. Ask about an order that doesn't exist. Ask for a refund of $400. Ask for a poem. Read the printed steps each time. An hour of this teaches more than any article.
 
+### When the real model behaves strangely
+
+It will. Here are the usual problems, and where to fix them:
+
+| What you see | Likely reason | Fix |
+|---|---|---|
+| It answers without calling any tool | It doesn't see a need | Say in the system prompt: "Never state an order's status without calling get_order" |
+| It invents an order ID | The description doesn't say what to do when it's missing | "If you don't have the ID, ask" |
+| It calls the same tool again and again | The result doesn't help it | Return a clearer result or error message |
+| It says "refunded", but nothing happened | It skipped the tool | Check the database, not the text |
+| It works nine times out of ten | That's how models are | Measure it with evals (Week 10), then improve |
+
+Change **one** thing at a time, and run the same five questions after each change. Otherwise you'll fix one problem, cause another, and not know which change did it.
+
+### What did that cost?
+
+Add up `response.usage` over all steps, and print it at the end of each run. A small support task may take four model calls. That's perfectly fine at one cent, and worth knowing **before** 10,000 customers use it.
+
 ---
 
 ## 6. When the Simple Loop Isn't Enough
@@ -215,6 +323,22 @@ start ──► look_up ──┤                             └─ no ──�
 | **Edge** | What comes next. A **conditional** edge decides using the state |
 | **Checkpointer** | Saves the state after every step |
 | **Thread** | One conversation or case, with its own ID |
+
+### Do you really need the framework?
+
+An honest comparison, for the same support agent:
+
+| You need… | Your own loop | LangGraph |
+|---|---|---|
+| A few tools, answers within seconds | ✅ 40 lines, and you understand all of them | More than you need |
+| To pause for a person until tomorrow | You write the saving and loading yourself | ✅ Built in |
+| To continue after a crash | The same work again | ✅ Built in |
+| Several paths with clear rules | `if` statements that grow and grow | ✅ A graph you can draw and show |
+| To find a bug quickly | ✅ It's all your code | You also have to know the framework |
+
+There's no shame in the left column. Plenty of useful agents in real companies are a simple loop with good tools. Move when you notice that you're **building a framework yourself**: saving states, resuming, drawing the steps on a whiteboard for colleagues.
+
+And moving isn't starting over. Your tools, their descriptions, and your tests come with you.
 
 ---
 
@@ -281,6 +405,32 @@ The `thread_id` is how LangGraph finds the right case again. Two things to know 
 - After a pause, the node runs again **from its first line**. So don't send an email or charge a card above the `interrupt` line, or it will happen twice.
 
 To build a full agent, one node calls the model, another runs the tools, and an edge loops back. It's your loop from section 3, drawn as a graph.
+
+### The run, in slow motion
+
+Let's watch the notebook (the **state**) as it travels through the graph:
+
+| After | State |
+|---|---|
+| Start | `order_id="A17"` |
+| `look_up` | `order_id="A17", amount=250.0` |
+| *the edge checks: 250 > 100, so go to `ask_human`* | |
+| `ask_human` pauses | The same, **saved**, waiting for an answer |
+| Resume with "yes" | `order_id="A17", amount=250.0, approved=True` |
+| `refund` | ..., `result="refunded $250"` |
+
+What if the person says no? Use a new `thread_id`, and take the other path:
+
+```python
+other = {"configurable": {"thread_id": "customer-43"}}
+app.invoke({"order_id": "A17"}, other)
+print(app.get_state(other).next)                              # ('ask_human',)
+print(app.invoke(Command(resume="no"), other)["result"])      # refund declined
+```
+
+`get_state` shows where a case is waiting. In a real shop, that's how you'd build the page that lists all refunds waiting for approval.
+
+A classic beginner mistake is to reuse the same `thread_id` for a different customer. The new case would then start with the old notebook, including the old `approved=True`. One case, one ID.
 
 ---
 

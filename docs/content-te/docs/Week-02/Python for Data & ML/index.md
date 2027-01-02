@@ -71,6 +71,32 @@ rng.normal(size=3)               # 3 random numbers from a normal (bell-curve) d
 
 Images, audio, embeddings అన్నీ arrays ఏ. Color image అంటే `(height, width, 3)` array. Embedding అంటే వందలు, వేల floats ఉన్న 1-D array.
 
+### What "shape" and "dtype" really tell you {#what-shape-and-dtype-really-tell-you}
+
+NumPy లో ఏదైనా తేడా కొడితే ముందు ఈ రెండూ print చేయండి. చాలా సమస్యలు ఇక్కడే తేలిపోతాయి.
+
+- `shape` అంటే "ఒక్కో దిశలో ఎన్ని?" `(1000, 384)` array అంటే 1,000 sentences, ఒక్కోదానికి 384 numbers కావచ్చు.
+- `dtype` అంటే "ఎలాంటి number?" `object` లేదా `<U5` (text) అని ఉంటే, మీ numbers text లాగా load అయ్యాయి. లెక్కలు fail అవుతాయి, లేదా వింతగా వస్తాయి.
+
+ఈ రెండిటితో memory కూడా లెక్కేయొచ్చు: 1,000,000 embeddings × 384 numbers × 4 bytes (`float32`) దాదాపు 1.5 GB. Decimals కి NumPy మామూలుగా వాడే `float64` అయితే రెట్టింపు. Embeddings కి `float32` చాలు. `.astype("float32")` అనే ఒక్క line తో memory సగం అవుతుంది.
+
+### A trap: slices share memory {#a-trap-slices-share-memory}
+
+List లో slice తీసుకుంటే copy వస్తుంది. **Array** లో slice తీసుకుంటే అవే numbers మీద ఒక కిటికీ వస్తుంది:
+
+```python
+stock = np.array([10, 20, 30, 40])
+first_two = stock[:2]
+first_two[0] = 999
+print(stock)                  # [999  20  30  40]
+
+safe = stock[:2].copy()
+safe[0] = 1
+print(stock[0])               # 999
+```
+
+NumPy కావాలనే ఇలా చేస్తుంది. ప్రతి slice కి 5 GB array ని copy చేస్తే చాలా నెమ్మది అయిపోతుంది. గుర్తుంచుకోండి: slice ని **మార్చాలంటే** `.copy()` కలపండి.
+
 ---
 
 ## 2. Arrays & Vectorization {#2-arrays--vectorization}
@@ -144,6 +170,37 @@ print(cosine_similarity(cat, car))      # ≈ 0.27  (not similar)
 ```
 
 Cat, kitten దాదాపు 1 (చాలా దగ్గర). Cat, car చాలా తక్కువ. Semantic search వెనక ఉన్న రహస్యం ఇంతే.
+
+### Getting `axis` right {#getting-axis-right}
+
+`axis` దాదాపు అందరినీ తికమక పెడుతుంది. ఇలా గుర్తుంచుకోండి: **మీరు చెప్పిన axis మాయమైపోతుంది.**
+
+మన `scores` table shape `(2, 3)`: 2 students, 3 exams.
+
+- `mean(axis=0)` ఆ 2 ని తీసేస్తుంది. 3 numbers మిగులుతాయి, ఒక్కో exam కి ఒకటి.
+- `mean(axis=1)` ఆ 3 ని తీసేస్తుంది. 2 numbers మిగులుతాయి, ఒక్కో student కి ఒకటి.
+
+అనుమానం ఉంటే result shape చూడండి. ఒక్కో student కి ఒక number కావాలా? అయితే result లో students ఎంతమందో అన్ని ఉండాలి.
+
+### A real use: searching with NumPy {#a-real-use-searching-with-numpy}
+
+Semantic search అంటే గొప్పగా వినిపిస్తుంది కానీ, కొన్ని వేల texts కి మూడు lines చాలు. ఒక్కో row ఒక help article embedding అనుకుందాం:
+
+```python
+articles = np.array([[0.9, 0.1, 0.2],     # "Reset your password"
+                     [0.1, 0.8, 0.3],     # "Refund policy"
+                     [0.8, 0.2, 0.1]])    # "Change your login email"
+question = np.array([0.85, 0.15, 0.2])    # "I can't sign in"
+
+unit = articles / np.linalg.norm(articles, axis=1, keepdims=True)
+similarity = unit @ (question / np.linalg.norm(question))
+print(similarity.round(3))                # [0.998 0.348 0.992]
+print(np.argsort(similarity)[::-1][:2])   # [0 2]
+```
+
+ఒక్కో line: ప్రతి vector పొడవుని 1 చేయి, `@` తో అన్ని dot products ఒకేసారి తీయి, మంచిదాని నుంచి వరుసలో పెట్టు. Login గురించి ఉన్న రెండు articles గెలిచాయి. `keepdims=True` వల్ల పొడవులు `(3, 1)` column గా ఉంటాయి, అప్పుడు broadcasting ప్రతి row ని దాని సొంత పొడవుతో భాగిస్తుంది.
+
+Vector database (Week 7) చేసే పని కూడా ఇదే. లక్షల rows ఉన్నా fast గా ఉండటానికి కొన్ని tricks వాడుతుంది.
 
 ---
 
@@ -220,6 +277,39 @@ df = df.merge(plans, on="plan", how="left")
 
 > **Rows మీద loop వేయకండి** (`for i, row in df.iterrows()`). పెద్ద tables మీద చాలా slow. దాదాపు అన్నీ column మొత్తం మీద ఒకేసారి చేయొచ్చు.
 
+### What `groupby` does, step by step {#what-groupby-does-step-by-step}
+
+దీన్ని **split, apply, combine** అంటారు:
+
+1. **Split:** table ని plan బట్టి కుప్పలు చేయి: basic, pro, enterprise.
+2. **Apply:** ప్రతి కుప్ప మీద ఒక లెక్క: count, average, sum.
+3. **Combine:** జవాబులన్నీ కలిపి కొత్త చిన్న table చేయి.
+
+Table మీద paper forms తో మీరు చేసేది కూడా ఇదే. వ్యాపారంలో చాలా ప్రశ్నలు ఇలాగే ఉంటాయి: **ఒక్కో** team కి ఖర్చు, **ఒక్కో** రోజు errors, **ఒక్కో** product కి rating. "ఒక్కో" అని వినిపిస్తే `groupby` గుర్తుకి రావాలి.
+
+### The merge that quietly multiplies your rows {#the-merge-that-quietly-multiplies-your-rows}
+
+`merge` లో అందరూ పడే ఒక గొయ్యి ఉంది. కలుపుతున్న table లో ఆ key ఒకటి కంటే ఎక్కువసార్లు ఉంటే, rows **రెట్టింపు** అవుతాయి:
+
+```python
+orders = pd.DataFrame({"customer": ["Asha", "Ben"], "amount": [100, 50]})
+emails = pd.DataFrame({"customer": ["Asha", "Asha", "Ben"], "email": ["a@x.com", "asha@y.com", "b@x.com"]})
+
+joined = orders.merge(emails, on="customer")
+print(orders["amount"].sum(), joined["amount"].sum())    # 150 250
+```
+
+Asha కి రెండు emails ఉన్నాయి. అందుకే ఆమె order రెండుసార్లు వచ్చింది, revenue report 100 తప్పు. Crash అవ్వలేదు, warning కూడా రాలేదు.
+
+రెండు అలవాట్లు కాపాడతాయి. ప్రతి merge కి ముందు, తర్వాత `len(df)` పోల్చండి. మీరు అనుకున్నది `validate` తో చెప్పండి, అది నిజం కాకపోతే Pandas error ఇస్తుంది:
+
+```python
+try:
+    orders.merge(emails, on="customer", validate="one_to_one")
+except pd.errors.MergeError:
+    print("emails has the same customer twice")
+```
+
 ---
 
 ## 4. Data Cleaning & Transformation {#4-data-cleaning--transformation}
@@ -271,6 +361,35 @@ pd.get_dummies(clean["plan"], prefix="plan", dtype=int)
 
 > **లేని values నింపేటప్పుడు ఆలోచించండి.** Median తో నింపడం మామూలే, కానీ అది **ఎందుకు** లేదో ముందు చూడండి. కొత్త customer ఇంకా ఖర్చు పెట్టలేదా? లేక pipeline పాడై data రాలేదా? రెండూ వేరు వేరు. కొన్నిసార్లు "value లేదు" అనేదే model కి పనికొచ్చే సమాచారం.
 
+### Clean like a detective, not like a vacuum cleaner {#clean-like-a-detective-not-like-a-vacuum-cleaner}
+
+`dropna()` కొట్టి ముందుకెళ్లిపోవాలనిపిస్తుంది. కానీ data లో ప్రతి ఖాళీ వెనక ఒక కథ ఉంటుంది, ఏం చేయాలో ఆ కథే చెప్తుంది:
+
+| మీకు దొరికింది | కథ ఇది కావచ్చు | ఏం చేయాలి |
+|---|---|---|
+| 30% `phone` లేవు | ఆ field తప్పనిసరి కాదు | Rows ఉంచి, "phone ఉందా" column కలపండి |
+| `monthly_spend` March లో మాత్రమే లేదు | Export పాడైంది | Data మళ్లీ అడగండి. కల్పించకండి |
+| Age 999 నాలుగొందల సార్లు | పాత system లో "తెలియదు" కి గుర్తు | Missing గా మార్చండి |
+| ఒకే customer కి రోజుకి 5,000 orders | Test account, లేదా bot | తీసేయండి, తీసేశామని రాసుకోండి |
+
+ఆ చివరి అలవాటు, **రాసుకోవడం**, అంచనాల పనికి, నిజమైన పనికి తేడా. ఆరు నెలల తర్వాత మీ మొత్తం, finance వాళ్ల మొత్తం ఎందుకు వేరుగా ఉందని ఎవరో అడుగుతారు. Cleaning steps ని code లోనే ఉంచండి, చేతితో మార్చిన Excel files లో కాదు. అసలు file ని ఎప్పుడూ ముట్టుకోకండి.
+
+### Count what you lose {#count-what-you-lose}
+
+Filters తమ తప్పులని తామే దాచేస్తాయి. అందుకే ప్రతి step ఎంత తీసేసిందో చెప్పేలా చేయండి:
+
+```python
+def keep(df, condition, why):
+    print(f"{why}: removed {(~condition).sum()} of {len(df)} rows")
+    return df[condition]
+
+ages = pd.DataFrame({"age": [34, 29, 999, 41, -3]})
+ages = keep(ages, ages["age"].between(0, 120), "impossible age")
+# impossible age: removed 2 of 5 rows
+```
+
+కొన్ని rows తీసేస్తుందనుకున్న filter ఒక్కసారిగా 60% తీసేస్తే, ఆ సంగతి model train అయ్యాక కాదు, ఈరోజే తెలియాలి.
+
 ---
 
 ## 5. Scikit-learn Fundamentals {#5-scikit-learn-fundamentals}
@@ -316,6 +435,30 @@ model = RandomForestClassifier(n_estimators=100, random_state=42).fit(X, y)
 
 > **Classic ML ఎప్పుడు, LLM ఎప్పుడు?** Table లో data, స్పష్టమైన target ఉంటే (fraud, churn, pricing), classic ML తక్కువ ఖర్చు, fast (milliseconds లో), వివరించడం సులువు, చాలాసార్లు ఎక్కువ accurate. Text, మామూలు భాష, reasoning కావాలంటే LLM. చాలా నిజమైన systems రెండూ వాడతాయి.
 
+### What happens in `fit` and `predict` {#what-happens-in-fit-and-predict}
+
+`fit` అంటే చదువుకోవడం, `predict` అంటే పరీక్ష అనుకోండి. `fit` లో model ప్రశ్నలని (`X`), జవాబులని (`y`) కలిపి చూసి తన లోపలి numbers సర్దుకుంటుంది. `predict` లో ప్రశ్నలు మాత్రమే ఇస్తాం.
+
+ఏం నేర్చుకుందో చూడొచ్చు. Logistic regression కి ఒక్కో column కి ఒక weight:
+
+```python
+model = LogisticRegression().fit(X, y)
+print(model.coef_.round(2))
+```
+
+Positive weight "churned" వైపు లాగుతుంది, negative దూరంగా లాగుతుంది. ఇక్కడ support tickets weight positive: మన ఆరు rows లో వెళ్లిపోయినవాళ్లు మళ్లీ మళ్లీ సాయం అడిగినవాళ్లే. Spend weight negative, ఎందుకంటే ఎక్కువ ఖర్చుపెట్టేవాళ్లు ఉండిపోయారు.
+
+Model ని ఇలా చదవగలగడం నిజంగా ఒక లాభం. వ్యాపారం తెలిసిన మనిషికి చూపించి "ఇది సరిగ్గా అనిపిస్తోందా?" అని అడగొచ్చు. "లేదు, ఉల్టా ఉంది" అంటే, బహుశా data లో problem దొరికినట్టే. మీ customers కంటే ముందు మీకే దొరికింది.
+
+### Choosing your first model {#choosing-your-first-model}
+
+| మీ పరిస్థితి | దీనితో మొదలుపెట్టండి |
+|---|---|
+| ప్రతి నిర్ణయాన్నీ వివరించాలి | Logistic లేదా linear regression |
+| పెద్దగా tuning లేకుండా మంచి result కావాలి | Random forest |
+| Table మీద అన్నిటికంటే మంచి result కావాలి, tuning కి సమయం ఉంది | Gradient boosting |
+| 200 rows ఏ ఉన్నాయి | ఏదైనా సింపుల్. Complex models వాటిని బట్టీ పట్టేస్తాయి |
+
 ---
 
 ## 6. ML Data Pipelines {#6-ml-data-pipelines}
@@ -360,6 +503,32 @@ pipeline = joblib.load("churn_pipeline.joblib")
 ```
 
 ఇలాంటి models ని సరిగ్గా save, version, serve చేయడం (MLflow, ONNX, containers) Week 3 లో ఉంది. నమ్మే model files నే ఎందుకు load చేయాలో కూడా అక్కడే చూద్దాం.
+
+### The bug this prevents {#the-bug-this-prevents}
+
+Pipeline లేకపోతే ఎలా తప్పుతుందో చూడండి. లేని spend ని **మొత్తం** table median తో నింపి, తర్వాత training, test గా విడగొట్టారు. ఏం కాదనిపిస్తుంది. కానీ ఆ median లో test rows కూడా ఉన్నాయి, అంటే పరీక్ష పేపర్ లో కొంచెం పుస్తకంలోకి వచ్చేసింది. Test score నిజం కంటే కొంచెం ఎక్కువ కనిపిస్తుంది, ఎంతో చెప్పలేరు.
+
+తర్వాత production. API లో ఇదే పనిని colleague మళ్లీ రాశారు, లేని spend ని 0 తో నింపారు, ఎందుకంటే median సంగతి ఎవరూ చెప్పలేదు. Model ఒక ప్రపంచంలో నేర్చుకుంది, ప్రశ్నలు ఇంకో ప్రపంచం నుంచి వస్తున్నాయి. Crash అవ్వదు. నెలల తరబడి చెప్పకుండా చెత్త జవాబులు ఇస్తుంది.
+
+Pipeline ఉంటే ఈ రెండు bugs రావడమే కుదరదు: median ని `fit` లోపల, training rows నుంచి మాత్రమే నేర్చుకుంటుంది, model ఉన్న file లోనే ఉంటుంది.
+
+### Adding your own step {#adding-your-own-step}
+
+Table తీసుకుని table ఇచ్చే ఏ function అయినా ఒక step కావచ్చు:
+
+```python
+from sklearn.preprocessing import FunctionTransformer
+
+def add_ratio(df):
+    return df.assign(tickets_per_month=df["support_tickets"] / df["tenure_months"].clip(lower=1))
+
+print(add_ratio(pd.DataFrame({"support_tickets": [6], "tenure_months": [3]})))
+#    support_tickets  tenure_months  tickets_per_month
+# 0                6              3                2.0
+step = FunctionTransformer(add_ratio)
+```
+
+`("ratio", step)` ని `"preprocess"` ముందు పెట్టి, కొత్త column పేరుని `numeric_cols` లో కలపండి. ఇక production లో ఎవరూ మర్చిపోలేరు.
 
 ---
 
@@ -430,6 +599,41 @@ print(f"F1: {scores.mean():.3f} ± {scores.std():.3f}")
 "±" చిన్నగా ఉంటే model నిలకడగా ఉంది. పెద్దగా ఉంటే, ఏ data చూసిందో దాన్ని బట్టి result మారిపోతోంది.
 
 Week 3 లో ఇంకా లోతుగా వెళ్తాం: confusion matrix ని చేత్తో లెక్కించడం, overfitting, underfitting, MLflow తో experiments, model ని production service చేయడం.
+
+### Reading the confusion matrix {#reading-the-confusion-matrix}
+
+`confusion_matrix` నాలుగు numbers ని చతురస్రంలో ఇస్తుంది. ఇలా వచ్చింది అనుకుందాం:
+
+```text
+[[290  20]
+ [ 30  60]]
+```
+
+Rows నిజం, columns model చెప్పింది. అంటే:
+
+| | Model "ఉంటారు" అంది | Model "వెళ్తారు" అంది |
+|---|---|---|
+| **నిజంగా ఉన్నారు** | 290 సరైనవి | 20 false alarms |
+| **నిజంగా వెళ్లారు** | 30 మిస్ | 60 పట్టుకుంది |
+
+ఇప్పుడు scores మీరే లెక్కేయండి:
+
+- **Accuracy:** (290 + 60) ÷ 400 = 88%
+- **Precision:** flag చేసిన 80 మందిలో నిజంగా వెళ్లినవాళ్లు 60 = 75%
+- **Recall:** వెళ్లిపోయిన 90 మందిలో పట్టుకున్నది 60 = 67%
+
+దీన్ని ఎవరికైనా అర్థమయ్యే మాటలో చెప్పండి: "ఈ list లో ఉన్న 80 మందికి ఫోన్ చేస్తే, 60 మంది నిజంగా వెళ్లిపోబోతున్నవాళ్లే. కానీ ఇంకో 30 మందిని మనం మిస్ అవుతాం." Meeting లో ఏ score కంటే ఈ మాటే ఎక్కువ పనికొస్తుంది.
+
+### Which mistakes does your model make? {#which-mistakes-does-your-model-make}
+
+Numbers తర్వాత నిజమైన rows చూడండి. Model ని అన్నిటికంటే తొందరగా బాగుచేసే అలవాటు ఇదే:
+
+```python
+mistakes = X_test.assign(truth=y_test, guess=predictions).query("truth != guess")
+print(mistakes.head())
+```
+
+ఇరవై చదివి, ఏదైనా pattern ఉందా చూడండి. అందరూ కొత్త customers ఆ? అందరూ ఒకే region ఆ? ప్రతి pattern మీకు ఒక పని: లేని column, తప్పు label, లేదా ఎక్కువ examples కావాల్సిన group.
 
 ---
 
