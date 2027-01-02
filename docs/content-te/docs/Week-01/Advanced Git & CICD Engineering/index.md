@@ -23,7 +23,7 @@ Handbook లోకి welcome. AI platforms కట్టే ముందు, ఇ
                                                merge to main ──► CD: deploy to staging ──► production
 ```
 
-Week 1 లో ఐదు pages ఉన్నాయి. ఒక్కోటి ఒక్కో layer:
+Week 1 లో ఏడు pages ఉన్నాయి. ఒక్కోటి ఒక్కో layer:
 
 | Page | ఏం నేర్చుకుంటారు? |
 |---|---|
@@ -31,7 +31,9 @@ Week 1 లో ఐదు pages ఉన్నాయి. ఒక్కోటి ఒ�
 | **Advanced Git & CI/CD Engineering** (ఈ page) | Git ఎలా పనిచేస్తుంది, team గా ఎలా వాడాలి, releases, automatic pipelines |
 | **Docker & Container Security Engineering** | Apps ని secure containers లో pack చేయడం |
 | **Kubernetes Production Concepts** | ఎక్కువ containers ని నమ్మకంగా నడపడం |
+| **Kubernetes Troubleshooting & Operators** | ఏం తప్పో కనిపెట్టడం, Kubernetes కి కొత్త పనులు నేర్పడం |
 | **Observability & Monitoring** | నడుస్తున్న systems లోపల ఏం జరుగుతోందో తెలుసుకోవడం |
+| **Site Reliability & Incident Management** | నమ్మకంగా నడపడం, పాడైనప్పుడు ప్రశాంతంగా ఉండటం |
 
 ఈ course లో తర్వాత వచ్చేవన్నీ (Week 3 లో ML pipelines, Week 4 లో infrastructure automation, Week 6 నుంచి LLM apps) ఈ tools తోనే deliver అవుతాయి.
 

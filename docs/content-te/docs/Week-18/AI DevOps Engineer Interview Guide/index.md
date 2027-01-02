@@ -31,13 +31,15 @@ Interviewers మామూలుగా నాలుగు విషయాలు �
 |---|---|
 | Linux, shell, networking | Week 1: Linux, Shell & Networking Fundamentals |
 | Git, CI/CD, containers, Kubernetes, observability | Week 1 |
+| Kubernetes troubleshooting, operators | Week 1: Kubernetes Troubleshooting & Operators |
+| SLOs, on-call, incidents, postmortems | Week 1: Site Reliability & Incident Management |
 | Model packaging, serving, ML కి CI/CD | Week 3 |
-| Cloud, Terraform, GitOps, internal platforms | Week 4 |
+| Cloud, Terraform, Ansible, GitOps, internal platforms | Week 4 |
 | Deployment strategies, security | Week 5 |
 | LLM observability, guardrails, LLMOps, evals | Week 10 |
-| AI gateway, AIOps | Week 11 |
+| AI gateway, AIOps, AI in CI/CD, DevOps assistants | Week 11 |
 | AI security | Week 12 |
-| GPUs, model serving, clusters, FinOps | Week 13 |
+| GPUs, model serving, LLMs on Kubernetes, FinOps | Week 13 |
 
 ---
 
@@ -62,6 +64,22 @@ Pod కి **traffic** రావాలా అని readiness నిర్ణయ
 **"A Pod is stuck in Pending. Why?"**
 
 Scheduler దాన్ని ఎక్కడా పెట్టలేకపోతోంది. `kubectl describe pod` కారణం చెప్తుంది: CPU, memory, GPU సరిపోవట్లేదు; toleration లేని taint; దేనికీ సరిపోని node selector; లేదా attach అవ్వని disk.
+
+**"All Pods are Running, but the Service doesn't answer. Where do you look?"**
+
+ముందు endpoints చూస్తాను: `kubectl get endpointslices`. List ఖాళీగా ఉంటే, Service selector కి Pod labels కలవట్లేదు. Pods ఉన్నా ready కాకపోతే, readiness probe fail అవుతోంది. రెండూ బాగుంటే, `targetPort` ని app వింటున్న port తో పోల్చి, తర్వాత NetworkPolicies చూస్తాను.
+
+**"What's an operator, and when would you write one?"**
+
+ఒక custom resource, దాంతో పాటు నిజాన్ని దానికి తగ్గట్టు ఎప్పుడూ సరిచేసే program. Databases, certificates కి ఇప్పటికే ఉన్న operators వాడతాను. జనం ప్రతి వారం అవే steps ని సరైన వరుసలో, check చేస్తూ చేతితో చేస్తుంటేనే సొంతది రాస్తాను. Values మాత్రమే వేరైతే Helm చాలు.
+
+**"Terraform or Ansible?"**
+
+రెండూ, వేరే వేరే పనులకి. Terraform infrastructure తయారుచేసి, state లో గుర్తుపెట్టుకుంటుంది. Machines లోపల ఉన్నదాన్ని Ansible సెట్ చేస్తుంది. Cloud లో అయితే చాలాసార్లు image కట్టి, servers ని మార్చే బదులు కొత్తవి పెడతాను.
+
+**"What's an error budget for?"**
+
+అది వాదనని number గా మారుస్తుంది. Target 99.9% అయితే 0.1% fail అవ్వొచ్చు. Budget మిగిలి ఉన్నంతవరకు మామూలుగా release చేస్తాం. అయిపోతే, reliability పని ముందు. ఆ rule ని incident మధ్యలో కాదు, ప్రశాంతమైన రోజు ఒప్పుకుంటాం.
 
 **"How do you manage secrets?"**
 
@@ -126,6 +144,10 @@ print(weights_gb(70, 4))    # 35.0
 
 MIG, GPU ని hardware లోనే, విడి memory తో విడదీస్తుంది, కాబట్టి production కి, కొన్ని teams కి సరిపోతుంది. Time-slicing వంతులవారీగా నడుపుతుంది, memory రక్షణ లేదు, కాబట్టి notebooks కి పర్వాలేదు.
 
+**"How do you update a model server without cutting off anyone's answer?"**
+
+ముందు కొత్త copy మొదలుపెడతాను (`maxSurge: 1`, `maxUnavailable: 0`), దానికి కొన్ని నిమిషాలు ఖాళీ GPU కావాలి. తర్వాత పాతదాన్ని ప్రశాంతంగా ఆపుతాను: చిన్న `preStop` ఆగడం, engine లో shutdown timeout, రెండూ కలిపిన దానికంటే పొడవైన grace period. SIGTERM నిజంగా engine కి చేరుతోందో చూస్తాను, మధ్యలో shell ఉంటే అది మింగేస్తుంది.
+
 **"How do you scale GPU workloads?"**
 
 CPU కాదు, queue పొడవు లేదా నడుస్తున్న requests బట్టి. Start అవ్వడం నెమ్మది కాబట్టి కనీసం కొన్ని servers సిద్ధంగా ఉంచుతాను, ఖర్చు కోసం గట్టి గరిష్ట హద్దు పెడతాను, batch పనిని Kueue లాంటి queue లో పెడతాను.
@@ -155,6 +177,10 @@ Monitoring system ని చూస్తోంది, quality ని కాద�
 
 ఒకే node లోనా? XID errors, నెమ్మదైన workers చూడండి. Job ని ఆ node నుంచి మార్చి, చివరి checkpoint నుంచి కొనసాగించండి. Checkpoints లేకపోతే, ముందు సరిచేయాల్సింది అదే.
 
+**"Checkout is down, and six people have joined the call. What do you do?"**
+
+"ఇది నేను నడిపిస్తున్నా" అని చెప్పి, పాత్రలు పంచుతాను: ఒకరు problem వెతుకుతారు, ఒకరు customers కి రాస్తారు, ఒకరు notes రాస్తారు. తర్వాత ఏం మారిందో అడిగి, ముందు నొప్పి ఆపుతాను, మామూలుగా rollback తో. కొత్తది ఏమీ లేకపోయినా ప్రతి 30 నిమిషాలకి update పంపుతాం. తర్వాత blameless postmortem రాస్తాం, ఒక్కో పనికి పేరు, తేదీ తో.
+
 **"Someone committed an API key."**
 
 **ముందు దాన్ని రద్దు చేయండి.** Commit delete చేస్తే చాలదు, key ని ఇప్పటికే ఎవరైనా copy చేసి ఉండొచ్చు. దాని usage logs చూడండి, కొత్తది తయారుచేయండి, తర్వాత commits ముందు, CI లో secret scanning చేర్చండి. ఇంటి తాళం పోతే ముందు తాళం మార్చినట్టు.
@@ -183,6 +209,14 @@ Release చేయాల్సినవి **మూడు**: code, prompts, **ind
 
 ముందు చదివే access మాత్రమే: alerts ని కలపడం, ఈమధ్య మార్పులు సేకరించడం, ఆధారంతో కారణం సూచించడం. పాత incidents మీద test చేయడం. తర్వాత, అనుమతి తీసుకున్నాక, వెనక్కి తీసుకోగల కొన్ని పనులు. Limits prompt లో కాదు, code లో, permissions లో ఉంటాయి (Week 11).
 
+**"How would you add AI to a CI/CD pipeline without creating a new risk?"**
+
+నిర్ణయం మామూలు code ది, వివరించడం AI ది. Fail అయిన builds ని వివరించడంతో మొదలుపెడతాను, ఎందుకంటే అది దేన్నీ పాడుచేయలేదు. ముందు logs నుంచి secrets తీసేస్తాను. Pull request code నడిపే job కి model key కనిపించదు, key ఉన్న job ఆ code ని నడపదు. AI comments రాస్తుంది, approve చేసేది మనిషి. Terraform లో databases delete అవ్వడాన్ని AI లేని చిన్న script ఆపుతుంది.
+
+**"What may a DevOps assistant do in your cluster?"**
+
+చదవడం, అంతే. Secrets చూడలేని సొంత ServiceAccount ఇస్తాను, దాన్ని `kubectl auth can-i` తో నిరూపిస్తాను. బాగుచేయాలంటే request రాస్తుంది. వేరే మనిషి పది నిమిషాల్లోపు, సరిగ్గా ఆ arguments కే approve చేస్తారు, విడిగా ఉన్న చిన్న program ఆ పని చేస్తుంది.
+
 ---
 
 ## 7. Practical Tests {#7-practical-tests}
@@ -192,6 +226,7 @@ Release చేయాల్సినవి **మూడు**: code, prompts, **ind
 - [ ] Python API కి Dockerfile రాయండి: చిన్నది, root గా నడవనిది, dependencies cache అయ్యేది
 - [ ] చెడిపోయిన Kubernetes manifest సరిచేయండి (తప్పు label, port, probe)
 - [ ] Private storage bucket కి Terraform module రాయండి
+- [ ] రెండోసారి run చేస్తే `changed=0` చూపించే Ansible playbook రాయండి
 - [ ] Log లో ఎక్కువగా వచ్చే errors కనుక్కునే bash, Python script రాయండి
 - [ ] GitHub Actions workflow కి evaluation step చేర్చండి
 - [ ] Grafana dashboard చదివి, ఏం తప్పో చెప్పండి

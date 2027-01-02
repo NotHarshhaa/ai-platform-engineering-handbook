@@ -878,4 +878,4 @@ spec:
 
 The key idea: **the reconciliation loop.** Kubernetes continuously compares what you declared with what actually exists and works to close the gap. The scheduler, the Deployment controller, the HPA: each is a specialized loop making reality match your declarations. Once that clicks, Kubernetes stops being a pile of confusing objects and becomes one coherent system. (Week 4's GitOps applies the same idea one level up, with Git as the declaration.)
 
-Next, in **Observability & Monitoring**, we'll learn how to see what's happening inside all of this: metrics, logs, traces, dashboards, and alerts that tell you when something is wrong, ideally before your users do.
+Next, in **Kubernetes Troubleshooting & Operators**, we'll look at the other days: what to do when Pods, Services, or nodes misbehave, and how to teach Kubernetes new tricks with custom resources.

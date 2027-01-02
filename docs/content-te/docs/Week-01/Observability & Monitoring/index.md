@@ -758,4 +758,4 @@ ML లో: 500ms లోపు వచ్చిన predictions శాతం, error
 
 ముఖ్యంగా గుర్తుపెట్టుకోవాల్సింది: **కొలవలేనిదాన్ని మెరుగుపరచలేం, కనిపించనిదాన్ని debug చేయలేం.** మొదటి నుంచే observability పెట్టుకుంటే, సమస్య వచ్చాక పరిగెత్తే బదులు, రాకముందే చూసుకోవచ్చు.
 
-ఇక్కడితో Week 1 పూర్తయింది! Version control, automatic pipelines, containers, Kubernetes, observability: DevOps పునాది మొత్తం మీ దగ్గర ఉంది. **Week 2** లో చాలా AI systems రాసే language నేర్చుకుందాం: **Python**. Basics నుంచి data, ML libraries దాకా, చివరికి మీ మొదటి AI API దాకా.
+తర్వాత **Site Reliability & Incident Management** లో ఈ signals ని పనిలో పెడదాం: అందరూ ఒప్పుకునే targets, స్పష్టమైన పాత్రలతో ప్రశాంతమైన incidents, జరిగిన తప్పుల నుంచి నేర్చుకోవడం.

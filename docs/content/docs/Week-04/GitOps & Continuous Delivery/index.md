@@ -7,7 +7,7 @@ toc: true
 
 ## The Big Picture First
 
-On the previous page, Terraform built the foundation: the network, the Kubernetes cluster, and the storage. Now we need to put **applications** on that cluster (your model server, feature store, MLflow, monitoring stack) and keep them updated safely, many times a day.
+Earlier this week, Terraform built the foundation: the network, the Kubernetes cluster, and the storage. Now we need to put **applications** on that cluster (your model server, feature store, MLflow, monitoring stack) and keep them updated safely, many times a day.
 
 In Week 1 you saw CI/CD pipelines that build, test, and push a Docker image, and maybe run `kubectl apply` at the end. GitOps changes that last step.
 

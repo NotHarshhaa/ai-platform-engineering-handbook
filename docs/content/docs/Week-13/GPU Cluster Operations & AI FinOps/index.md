@@ -429,4 +429,4 @@ Thirty minutes, with the same questions each time:
 
 The key idea: **the most expensive GPU is the one doing nothing.** Good operations and good cost control are the same habit.
 
-That completes Week 13's picture of AI infrastructure: from a single GPU, to serving engines, to whole clusters that are shared, healthy, and affordable. Next, in **Week 14**, we'll use this infrastructure for something new: **changing the model itself**, through fine-tuning.
+Next, in **Deploying an LLM on Kubernetes**, we'll put the whole week together: one open model, from the first memory calculation to an update that no user notices.

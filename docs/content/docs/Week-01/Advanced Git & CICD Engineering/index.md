@@ -22,7 +22,7 @@ A helpful analogy: think of a team writing a book together.
                                                merge to main ──► CD: deploy to staging ──► production
 ```
 
-Week 1 has five pages, each one a layer of the foundation:
+Week 1 has seven pages, each one a layer of the foundation:
 
 | Page | What you'll learn |
 |---|---|
@@ -30,7 +30,9 @@ Week 1 has five pages, each one a layer of the foundation:
 | **Advanced Git & CI/CD Engineering** (this page) | How Git works, team workflows, releases, and automated pipelines |
 | **Docker & Container Security Engineering** | Packaging applications into secure, portable containers |
 | **Kubernetes Production Concepts** | Running containers reliably at scale |
+| **Kubernetes Troubleshooting & Operators** | Finding out what's wrong, and extending Kubernetes |
 | **Observability & Monitoring** | Knowing what your running systems are doing |
+| **Site Reliability & Incident Management** | Staying reliable, and staying calm when things break |
 
 Everything later in the course (ML pipelines in Week 3, infrastructure automation in Week 4, LLM applications from Week 6 on) is delivered through exactly these tools.
 

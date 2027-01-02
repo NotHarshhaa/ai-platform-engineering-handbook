@@ -447,4 +447,4 @@ Assistant ఇచ్చిన **తప్పు** సూచనల list కూడ�
 
 ముఖ్యంగా గుర్తుపెట్టుకోవాల్సింది: **పోగేయడం, వివరించడం AI కి ఇవ్వండి, హద్దులు code అమలు చేయాలి, ముఖ్యమైన నిర్ణయాలు మనుషులు తీసుకోవాలి.**
 
-దీంతో Week 11 పూర్తయింది. తర్వాత **Week 12** లో attacker లా ఆలోచించడం మొదలుపెడదాం: AI systems మీద attacks ఎలా జరుగుతాయి (prompt injection, jailbreaks, data poisoning), వాటిని ఎలా test చేయాలి, ఎలా కాపాడుకోవాలి, AI ని బాధ్యతగా, చట్టం లోపల ఉంచే governance, compliance rules.
+తర్వాత **AI in the CI/CD Pipeline** లో మీరు రోజూ పనిచేసే చోటికి లోతుగా వెళ్దాం: fail అయిన builds వివరించడం, pull requests review చేయడం, risky మార్పుల్ని production చేరకముందే పట్టుకోవడం.

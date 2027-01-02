@@ -430,4 +430,4 @@ Commitments ఎందుకు చివర్లో? ముందే commit అ
 
 ముఖ్యంగా గుర్తుపెట్టుకోవాల్సింది: **అన్నిటికంటే ఖరీదైన GPU, ఏమీ చేయకుండా కూర్చున్నదే.** మంచి operations, మంచి ఖర్చు అదుపు రెండూ ఒకే అలవాటు.
 
-దీంతో Week 13 పూర్తయింది. ఒక్క GPU నుంచి, serving engines, అందరూ పంచుకునే, ఆరోగ్యంగా, అందుబాటు ధరలో ఉండే మొత్తం clusters దాకా AI infrastructure చూశాం. తర్వాత **Week 14** లో ఈ infrastructure ని కొత్త పనికి వాడదాం: fine-tuning తో **model నే మార్చడం**.
+తర్వాత **Deploying an LLM on Kubernetes** లో ఈ వారం నేర్చుకున్నదంతా కలుపుదాం: ఒక open model, మొదటి memory లెక్క నుంచి ఏ user కీ తెలియని update దాకా.

@@ -749,4 +749,4 @@ A worked example: with a 99.9% SLO, the allowed error rate is 0.1%. A 14.4x burn
 
 The key idea: **you can't improve what you can't measure, and you can't debug what you can't observe.** Building observability in from the start turns operations from reactive firefighting into proactive engineering.
 
-That wraps up Week 1. You now have the full DevOps foundation: version control and automated pipelines, containers, Kubernetes, and observability. In **Week 2**, we'll learn the language that most AI systems are written in: **Python**, from the fundamentals through data and ML libraries to building your first AI-powered API.
+Next, in **Site Reliability & Incident Management**, we'll put these signals to work: targets that everyone agrees on, calm incidents with clear roles, and learning from what went wrong.

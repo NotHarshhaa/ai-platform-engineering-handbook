@@ -4,12 +4,13 @@
 
 Everything we've discussed so far (RAG, agents, LLMOps, security) has assumed that somewhere underneath it all, physical hardware is doing the heavy lifting of running the models. Week 13 finally opens the hood and looks at what's happening at the hardware level.
 
-This week has four pages:
+This week has five pages:
 
 1. **GPU computing fundamentals** (this page): the hardware and the software layers that make it usable.
 2. **Production AI serving:** the tools and tricks for serving models efficiently to many users.
 3. **Distributed AI infrastructure:** coordinating many machines and GPUs together.
 4. **GPU cluster operations and AI FinOps:** sharing a cluster fairly, keeping it healthy, and controlling its cost.
+5. **Deploying an LLM on Kubernetes:** putting it all together with one real model, step by step.
 
 Here is the one fact that explains almost everything in this page. Training and running large language models involves an **enormous number of simple calculations**, mostly multiplying and adding numbers, repeated billions of times. Regular computer processors are powerful and flexible, but they aren't the best tool for this kind of repetitive work. A different kind of processor, the **GPU**, turns out to be dramatically better at it. Understanding why is the foundation for this whole week.
 

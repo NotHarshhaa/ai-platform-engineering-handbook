@@ -16,6 +16,7 @@ telugu: true
 2. **Production AI serving:** చాలామంది users కి models ని సమర్థంగా serve చేసే tools, పద్ధతులు.
 3. **Distributed AI infrastructure:** చాలా machines, GPUs ని కలిపి పనిచేయించడం.
 4. **GPU cluster operations, AI FinOps:** cluster ని న్యాయంగా పంచుకోవడం, ఆరోగ్యంగా ఉంచడం, ఖర్చు అదుపులో పెట్టడం.
+5. **Deploying an LLM on Kubernetes:** ఒక నిజమైన model తో step by step అన్నీ కలపడం.
 
 ఈ page లో దాదాపు అన్నిటినీ వివరించే ఒక్క నిజం ఇది. పెద్ద language models ని train చేయడం, నడపడం అంటే **లెక్కలేనన్ని సింపుల్ లెక్కలు**, ఎక్కువగా గుణించడం, కూడటం, కోట్ల సార్లు మళ్లీ మళ్లీ. మామూలు computer processors శక్తివంతమైనవే, ఏ పనైనా చేస్తాయి, కానీ ఇలా ఒకే పని మళ్లీ మళ్లీ చేయడానికి అవి సరైన tool కాదు. వేరే రకం processor, **GPU**, దీనిలో చాలా చాలా మెరుగు. ఎందుకో అర్థమైతే ఈ వారం మొత్తానికి పునాది పడినట్టే.
 

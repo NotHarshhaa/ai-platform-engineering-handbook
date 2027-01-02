@@ -25,13 +25,15 @@ Interviewers usually check four things:
 |---|---|
 | Linux, shell, networking | Week 1: Linux, Shell & Networking Fundamentals |
 | Git, CI/CD, containers, Kubernetes, observability | Week 1 |
+| Kubernetes troubleshooting, operators | Week 1: Kubernetes Troubleshooting & Operators |
+| SLOs, on-call, incidents, postmortems | Week 1: Site Reliability & Incident Management |
 | Model packaging, serving, and CI/CD for ML | Week 3 |
-| Cloud, Terraform, GitOps, internal platforms | Week 4 |
+| Cloud, Terraform, Ansible, GitOps, internal platforms | Week 4 |
 | Deployment strategies and security | Week 5 |
 | LLM observability, guardrails, LLMOps, evals | Week 10 |
-| AI gateway, AIOps | Week 11 |
+| AI gateway, AIOps, AI in CI/CD, DevOps assistants | Week 11 |
 | AI security | Week 12 |
-| GPUs, model serving, clusters, FinOps | Week 13 |
+| GPUs, model serving, LLMs on Kubernetes, FinOps | Week 13 |
 
 ---
 
@@ -51,6 +53,18 @@ Readiness decides whether a Pod gets **traffic**. Liveness decides whether it ge
 
 **"A Pod is stuck in Pending. Why?"**
 The scheduler can't place it. `kubectl describe pod` gives the reason: not enough CPU, memory, or GPU; a taint with no toleration; a node selector that matches nothing; or a disk that can't be attached.
+
+**"All Pods are Running, but the Service doesn't answer. Where do you look?"**
+I'd look at the endpoints first: `kubectl get endpointslices`. If the list is empty, the Service's selector doesn't match the Pod labels. If the Pods are there but not ready, the readiness probe is failing. If both are fine, I'd compare `targetPort` with the port the app listens on, and then check NetworkPolicies.
+
+**"What's an operator, and when would you write one?"**
+A custom resource plus a program that keeps making reality match it. I'd use existing operators for databases or certificates. I'd write my own only if people repeat the same steps, in the right order with checks, by hand every week. Helm is enough when only the values differ.
+
+**"Terraform or Ansible?"**
+Both, for different jobs. Terraform creates the infrastructure and remembers it in its state. Ansible configures what's inside the machines. In the cloud, I'd often bake an image with both, and replace servers instead of changing them.
+
+**"What's an error budget for?"**
+It turns an argument into a number. With a 99.9% target, 0.1% may fail. While there's budget left, we release normally. When it's used up, reliability work comes first. We agree on that rule on a calm day, not during an incident.
 
 **"How do you manage secrets?"**
 Never in Git or images. They're kept in a secrets manager and given to workloads at runtime. Better still, avoid long-lived secrets completely, using workload identity and OIDC.
@@ -106,6 +120,9 @@ That number only says something was running. I'd check batch size, power use, wh
 **"MIG or time-slicing?"**
 MIG splits the GPU in hardware, with separate memory, so it suits production and several teams. Time-slicing takes turns and has no memory protection, so it's fine for notebooks.
 
+**"How do you update a model server without cutting off anyone's answer?"**
+Start the new copy first (`maxSurge: 1`, `maxUnavailable: 0`), which needs a free GPU for a few minutes. Then end the old one calmly: a short `preStop` wait, a shutdown timeout in the engine, and a grace period longer than both together. And I'd make sure the engine really receives the SIGTERM, because a shell in between swallows it.
+
 **"How do you scale GPU workloads?"**
 On queue length or requests in progress, not CPU. I'd keep a minimum of warm servers because starting is slow, set a hard maximum for cost, and put batch work in a queue such as Kueue.
 
@@ -130,6 +147,9 @@ Monitoring covers the system, not the quality. I'd read recent traces with bad f
 
 **"A training job fails after 9 hours."**
 Is it one node? Check for XID errors and slow workers. Move the job off that node, and continue from the last checkpoint. If there were no checkpoints, that's the first thing to fix.
+
+**"Checkout is down, and six people have joined the call. What do you do?"**
+I'd say, "I'm leading this", and give out the roles: one person looks for the problem, one writes to customers, one keeps notes. Then I'd ask what changed, and stop the pain first, usually with a rollback. We send an update every 30 minutes, even without news. Afterwards, we write a blameless postmortem with a name and a date for each action.
 
 **"Someone committed an API key."**
 **Revoke it first.** Deleting the commit isn't enough, because the key may already be copied. Check its usage logs, create a new one, and then add secret scanning before commits and in CI.
@@ -156,6 +176,12 @@ There are **three** things to release: code, prompts, and the **index**. Code ge
 **"How would you use AI to help the on-call team?"**
 Start read-only: group alerts, collect recent changes, and suggest a cause with evidence. Test on past incidents. Then allow a few reversible actions after approval. The limits are in code and permissions, not in the prompt (Week 11).
 
+**"How would you add AI to a CI/CD pipeline without creating a new risk?"**
+Ordinary code decides, and AI explains. I'd start with explaining failed builds, because it can't break anything. Secrets are removed from the logs first. The job that runs code from a pull request never sees the model key, and the job with the key never runs that code. AI comments, but a person approves. For Terraform, a small script blocks the deletion of databases, with no AI involved.
+
+**"What may a DevOps assistant do in your cluster?"**
+Read, and nothing else. It gets its own ServiceAccount without access to secrets, and I'd prove that with `kubectl auth can-i`. For repairs, it writes a request. Another person approves it within ten minutes, for exactly those arguments, and a separate small program carries it out.
+
 ---
 
 ## 7. Practical Tests
@@ -165,6 +191,7 @@ You may be asked to **do** something. Practice these until they're comfortable:
 - [ ] Write a Dockerfile for a Python API: small, not running as root, with dependencies cached
 - [ ] Fix a broken Kubernetes manifest (wrong label, port, or probe)
 - [ ] Write a Terraform module for a private storage bucket
+- [ ] Write an Ansible playbook that shows `changed=0` on the second run
 - [ ] Write a bash or Python script that finds the most common errors in a log
 - [ ] Add an evaluation step to a GitHub Actions workflow
 - [ ] Read a Grafana dashboard and explain what's wrong

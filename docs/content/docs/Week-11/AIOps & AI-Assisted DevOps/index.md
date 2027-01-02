@@ -446,4 +446,4 @@ Keep a list of the assistant's **wrong** suggestions as well, with the reason fo
 
 The key idea: **let AI do the gathering and explaining, let code enforce the limits, and let people make the decisions that matter.**
 
-That wraps up Week 11. In **Week 12**, we switch to thinking like an attacker: how AI systems get attacked (prompt injection, jailbreaks, data poisoning), how to test and defend against those attacks, and the governance and compliance rules that keep AI responsible and legal.
+Next, in **AI in the CI/CD Pipeline**, we'll go deeper into the place where you work every day: explaining failed builds, reviewing pull requests, and checking risky changes before they reach production.

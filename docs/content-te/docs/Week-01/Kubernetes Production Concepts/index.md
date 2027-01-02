@@ -892,4 +892,4 @@ spec:
 
 ముఖ్యంగా గుర్తుపెట్టుకోవాల్సింది: **reconciliation loop.** మీరు అడిగింది, నిజంగా ఉన్నది రెండిటినీ Kubernetes ఎప్పుడూ పోల్చుతూ, తేడా ఉంటే సరిచేస్తూ ఉంటుంది. Scheduler, Deployment controller, HPA అన్నీ అలాంటి loops ఏ. ఇది ఒక్కసారి అర్థమైతే Kubernetes ఒక గందరగోళంలా కాకుండా, ఒకే ఆలోచన మీద నడిచే system లా కనిపిస్తుంది. (Week 4 లో GitOps కూడా ఇదే ఆలోచన, అక్కడ మీరు అడిగేది Git లో ఉంటుంది.)
 
-తర్వాత **Observability & Monitoring** లో, వీటన్నిటి లోపల ఏం జరుగుతుందో ఎలా చూడాలో నేర్చుకుందాం: metrics, logs, traces, dashboards, alerts. Users కంటే ముందే సమస్య మీకు తెలియాలి కదా.
+తర్వాత **Kubernetes Troubleshooting & Operators** లో మిగతా రోజుల గురించి చూద్దాం: Pods, Services, nodes సరిగ్గా పనిచేయనప్పుడు ఏం చేయాలి, custom resources తో Kubernetes కి కొత్త పనులు ఎలా నేర్పాలి.

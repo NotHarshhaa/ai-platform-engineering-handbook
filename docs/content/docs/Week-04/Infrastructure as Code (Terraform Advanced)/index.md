@@ -9,14 +9,15 @@ toc: true
 
 In Week 3 you learned how ML models are trained, packaged, deployed, and monitored. All of that needs **somewhere to run**: networks, Kubernetes clusters, GPU nodes, storage buckets, databases, and permissions. Week 4 is about creating and operating that foundation **automatically and safely**.
 
-Week 4 has four pages, and they build on each other:
+Week 4 has five pages, and they build on each other:
 
 | Page | Question it answers | Main tools |
 |---|---|---|
 | **1. Cloud Platforms for AI** | **Where** does it all run, and which services do we choose? | AWS, Azure, Google Cloud |
 | **2. Infrastructure as Code** (this page) | How do we **create the infrastructure** reliably? | Terraform |
-| **3. GitOps & Continuous Delivery** | How do we **deploy applications** onto it reliably? | Argo CD, Helm, Kustomize |
-| **4. Internal Developer Platform** | How do we make all of this **self-service** for other teams? | Backstage, templates, policy as code |
+| **3. Configuration Management** | How do we **set up the machines** the same way every time? | Ansible |
+| **4. GitOps & Continuous Delivery** | How do we **deploy applications** onto it reliably? | Argo CD, Helm, Kustomize |
+| **5. Internal Developer Platform** | How do we make all of this **self-service** for other teams? | Backstage, templates, policy as code |
 
 A helpful analogy for Infrastructure as Code: think of the difference between **building a house from memory** and **building it from blueprints**. From memory, every house comes out slightly different, and nobody else can repeat your work. With blueprints, anyone can build the exact same house again, changes are reviewed on paper before any wall moves, and the blueprints themselves document what was built. Terraform files are your infrastructure's blueprints.
 
@@ -812,4 +813,4 @@ Terraform can create or delete your whole production setup. That power makes it 
 
 The key idea: **infrastructure is code.** Everything that makes application code better (version control, review, testing, modularity, least privilege) applies equally to the code that builds your infrastructure.
 
-Next, in **GitOps & Continuous Delivery**, we'll move up one layer: once Terraform has built the Kubernetes cluster, how do you deploy and update **applications** on it, using Git as the single source of truth?
+Next, in **Configuration Management With Ansible**, we'll look **inside** the machines: Terraform has created the servers, but who installs the packages, writes the config files, and keeps forty of them identical?

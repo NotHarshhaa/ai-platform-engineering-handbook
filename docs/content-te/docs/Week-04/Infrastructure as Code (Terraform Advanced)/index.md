@@ -10,14 +10,15 @@ telugu: true
 
 Week 3 లో ML models ని train, pack, deploy, monitor చేయడం చూశాం. వాటన్నిటికీ **నడవడానికి ఒక చోటు** కావాలి: networks, Kubernetes clusters, GPU nodes, storage buckets, databases, permissions. ఆ పునాదిని **automatic గా, జాగ్రత్తగా** కట్టి నడపడమే Week 4.
 
-ఈ week లో నాలుగు pages, ఒకదాని మీద ఒకటి:
+ఈ week లో ఐదు pages, ఒకదాని మీద ఒకటి:
 
 | Page | ఏ ప్రశ్నకి జవాబు? | ముఖ్యమైన tools |
 |---|---|---|
 | **1. Cloud Platforms for AI** | అన్నీ **ఎక్కడ** నడుస్తాయి, ఏ services ఎంచుకోవాలి? | AWS, Azure, Google Cloud |
 | **2. Infrastructure as Code** (ఈ page) | **Infrastructure ని** నమ్మకంగా ఎలా తయారుచేయాలి? | Terraform |
-| **3. GitOps & Continuous Delivery** | దాని మీద **apps ని** నమ్మకంగా ఎలా deploy చేయాలి? | Argo CD, Helm, Kustomize |
-| **4. Internal Developer Platform** | వేరే teams **తమంతట తామే** వాడుకునేలా ఎలా చేయాలి? | Backstage, templates, policy as code |
+| **3. Configuration Management** | **Machines లోపల** ప్రతిసారీ ఒకేలా ఎలా సెట్ చేయాలి? | Ansible |
+| **4. GitOps & Continuous Delivery** | దాని మీద **apps ని** నమ్మకంగా ఎలా deploy చేయాలి? | Argo CD, Helm, Kustomize |
+| **5. Internal Developer Platform** | వేరే teams **తమంతట తామే** వాడుకునేలా ఎలా చేయాలి? | Backstage, templates, policy as code |
 
 ఇల్లు కట్టడం ఊహించుకోండి. **గుర్తున్నట్టు** కడితే ప్రతి ఇల్లు కొంచెం తేడాగా వస్తుంది, ఇంకెవరూ అలాగే కట్టలేరు. **Plan గీసి** కడితే ఎవరైనా సరిగ్గా అదే ఇల్లు మళ్లీ కట్టొచ్చు. గోడ కదిపే ముందు కాగితం మీదే మార్పు చూసుకోవచ్చు. ఏం కట్టారో ఆ plan ఏ చెప్తుంది. Terraform files మీ infrastructure కి ఆ plan.
 
@@ -825,4 +826,4 @@ Terraform production ని తయారుచేయగలదు, పూర్�
 
 ముఖ్యంగా గుర్తుపెట్టుకోవాల్సింది: **infrastructure కూడా code ఏ.** App code ని బాగుచేసే version control, review, testing, చిన్న ముక్కలు, తక్కువ permissions అన్నీ ఇక్కడ కూడా అంతే వర్తిస్తాయి.
 
-తర్వాత **GitOps & Continuous Delivery** లో ఒక మెట్టు పైకి వెళ్దాం: Terraform Kubernetes cluster కట్టేసింది. ఇప్పుడు దాని మీద **apps** ని ఎలా deploy చేయాలి, update చేయాలి, Git నే ఏకైక నిజంగా పెట్టుకుని?
+తర్వాత **Configuration Management With Ansible** లో machines **లోపలికి** చూద్దాం: Terraform servers తయారుచేసింది. Packages install చేసేది, config files రాసేది, నలభై servers ని ఒకేలా ఉంచేది ఎవరు?

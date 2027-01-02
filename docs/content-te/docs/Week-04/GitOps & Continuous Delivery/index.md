@@ -8,7 +8,7 @@ telugu: true
 
 ## ముందు అసలు విషయం ఏంటో చూద్దాం {#the-big-picture-first}
 
-ముందు page లో Terraform పునాది కట్టింది: network, Kubernetes cluster, storage. ఇప్పుడు ఆ cluster మీద **apps** పెట్టాలి (model server, feature store, MLflow, monitoring), రోజుకి చాలాసార్లు జాగ్రత్తగా update చేయాలి.
+ఈ వారం ముందు Terraform పునాది కట్టింది: network, Kubernetes cluster, storage. ఇప్పుడు ఆ cluster మీద **apps** పెట్టాలి (model server, feature store, MLflow, monitoring), రోజుకి చాలాసార్లు జాగ్రత్తగా update చేయాలి.
 
 Week 1 లో చూసిన CI/CD pipeline: build, test, Docker image push, చివర్లో `kubectl apply`. GitOps ఆ **చివరి step ని** మారుస్తుంది.
 
